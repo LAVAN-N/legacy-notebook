@@ -37,9 +37,17 @@ flutter run --dart-define-from-file=dart_defines.json
 
 ### 4. Analyze & Test
 ```bash
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 ```
+
+---
+
+## Authentication & Security
+
+- **Login-Only Flow:** The app uses Supabase Email + Password authentication (`lib/features/auth/login_screen.dart` + `auth_controller.dart`). Public sign-ups are disabled in Supabase Dashboard; accounts are provisioned by an admin under **Authentication → Users**.
+- **Route Guard:** `appRouterProvider` gates all routes behind Splash → `/login` when unauthenticated, and redirects to `/` once signed in.
+- **Offline-First Sessions:** `supabase_flutter` caches the session locally on the device so field agents can still open and use the app offline until they explicitly sign out (via the Account button on the Dashboard app bar).
 
 ---
 
@@ -61,9 +69,10 @@ flutter build apk --release \
 
 ---
 
-## Database & SQL Seeds
+## Database, Migrations & SQL Seeds
 
-PostgreSQL schema and seed references live under `supabase/seed/`:
+PostgreSQL schema, migrations, and seed references live under `supabase/`:
+- `supabase/migrations/002_lock_rls_authenticated.sql` — revokes `anon` access and restricts all `public` tables, views, and storage buckets (`customer-photos`, `product-photos`, `customer-proofs`) to `authenticated` users
 - `supabase/seed/001_schema_placeholder.sql`
 - `supabase/seed/002_sample_data.sql`
 - `supabase/seed/README.md`

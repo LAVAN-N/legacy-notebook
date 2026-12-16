@@ -50,13 +50,13 @@ Direct pushes to `main` should be disabled via GitHub Branch Protection.
    ```bash
    cd app
    dart run build_runner build --delete-conflicting-outputs
-   flutter analyze
+   flutter analyze --no-fatal-infos
    flutter test
    ```
 3. Open a Pull Request to `main` using the PR checklist.
 4. `.github/workflows/ci.yml` automatically verifies:
-   - Generated files (`*.freezed.dart`, `*.g.dart`) are up to date (`git diff --exit-code`)
-   - `flutter analyze` passes cleanly
+   - `build_runner` code generation succeeds cleanly
+   - `flutter analyze --no-fatal-infos` passes cleanly
    - `flutter test` passes
 
 ---
@@ -83,7 +83,9 @@ Add the following **Repository Secrets** in **GitHub → Settings → Secrets an
 
 ### Releasing a New Version
 
-1. **Database migrations first:** Apply any additive Supabase SQL migrations to production *before* releasing a new APK.
+1. **Database & Auth security:**
+   - Ensure public sign-ups are disabled in **Supabase Dashboard → Authentication → Sign In / Providers** and accounts are managed in **Authentication → Users**.
+   - Apply any additive Supabase SQL migrations (including `app/supabase/migrations/002_lock_rls_authenticated.sql` once login-enabled builds are deployed) *before* or alongside the release.
 2. **Tag `main`:**
    ```bash
    git checkout main && git pull

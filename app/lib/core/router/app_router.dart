@@ -17,6 +17,8 @@ import '../../features/collection/collect_screen.dart';
 import '../../features/sale/sale_screen.dart';
 import '../../features/splash/splash_screen.dart';
 import '../../features/splash/splash_controller.dart';
+import '../../features/auth/auth_controller.dart';
+import '../../features/auth/login_screen.dart';
 import '../../features/transactions/transactions_screen.dart';
 import '../../features/inventory/inventory_categories_screen.dart';
 import '../../features/inventory/inventory_products_screen.dart';
@@ -26,11 +28,15 @@ final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>(de
 final GlobalKey<NavigatorState> _shellNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'shell');
 
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final refreshListenable = ValueNotifier<bool>(true);
-  
+  final refreshListenable = ValueNotifier<int>(0);
+
   ref.listen<SplashState>(splashControllerProvider, (previous, next) {
-    refreshListenable.value = next.isSplashVisible;
+    refreshListenable.value++;
   });
+  ref.listen(authSessionProvider, (previous, next) {
+    refreshListenable.value++;
+  });
+  ref.onDispose(refreshListenable.dispose);
 
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
@@ -38,12 +44,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshListenable,
     redirect: (context, state) {
       final splashVisible = ref.read(splashControllerProvider).isSplashVisible;
-      
-      if (state.matchedLocation == Routes.splash && !splashVisible) {
-        return Routes.dashboard;
+      if (splashVisible) {
+        return state.matchedLocation == Routes.splash ? null : Routes.splash;
       }
-      if (state.matchedLocation != Routes.splash && splashVisible) {
-        return Routes.splash;
+
+      final session = ref.read(authSessionProvider).asData?.value;
+      final isAuthenticated = session != null;
+
+      if (!isAuthenticated) {
+        return state.matchedLocation == Routes.login ? null : Routes.login;
+      }
+
+      if (state.matchedLocation == Routes.splash ||
+          state.matchedLocation == Routes.login) {
+        return Routes.dashboard;
       }
       return null;
     },
@@ -52,6 +66,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.splash,
         builder: (context, state) => const SplashScreen(),
+      ),
+      // Login screen (root route, no bottom navigation)
+      GoRoute(
+        path: Routes.login,
+        builder: (context, state) => const LoginScreen(),
       ),
       ShellRoute(
         navigatorKey: _shellNavigatorKey,
