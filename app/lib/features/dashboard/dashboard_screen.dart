@@ -20,6 +20,7 @@ import 'widgets/hero_outstanding_card.dart';
 import 'widgets/weekday_scroller.dart';
 import 'widgets/todays_places_list.dart';
 import 'widgets/quick_actions_row.dart';
+import '../auth/auth_controller.dart';
 import '../transactions/widgets/transaction_card.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
@@ -68,6 +69,96 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return false;
   }
 
+  void _showAccountSheet(BuildContext context) {
+    final colors = context.colors;
+    final authController = ref.read(authControllerProvider.notifier);
+    final email = ref.read(authSessionProvider).asData?.value?.user.email ?? 'Signed in';
+
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            systemNavigationBarColor: Colors.transparent,
+            systemNavigationBarContrastEnforced: false,
+          ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      backgroundColor: colors.primary.withValues(alpha: 0.12),
+                      child: Icon(Icons.person_outline_rounded, color: colors.primary),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Account',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.mutedFg,
+                            ),
+                          ),
+                          Text(
+                            email,
+                            style: AppTypography.titleMedium.copyWith(
+                              color: colors.foreground,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colors.danger,
+                    side: BorderSide(color: colors.danger.withValues(alpha: 0.4)),
+                    minimumSize: const Size.fromHeight(48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.logout_rounded),
+                  label: const Text('Sign Out'),
+                  onPressed: () async {
+                    Navigator.of(sheetContext).pop();
+                    await authController.signOut();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
@@ -89,7 +180,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           greeting(),
           style: AppTypography.headlineMedium.copyWith(color: colors.foreground),
         ),
-        appBarActions: const [ThemeToggleButton()],
+        appBarActions: [
+          const ThemeToggleButton(),
+          IconButton(
+            icon: Icon(Icons.account_circle_outlined, color: colors.foreground),
+            tooltip: 'Account',
+            onPressed: () => _showAccountSheet(context),
+          ),
+        ],
         body: AppPullToRefresh(
           onRefresh: () => ref.read(dashboardControllerProvider.notifier).refresh(),
           color: colors.primary,

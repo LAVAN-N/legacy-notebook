@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import '../../core/router/routes.dart';
 import 'splash_controller.dart';
 
 /// Exact Editorial Splash Screen for Legacy Notebook (Design S1)
@@ -66,12 +64,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(splashControllerProvider, (previous, next) {
-      if (!next.isSplashVisible) {
-        context.go(Routes.dashboard);
-      }
-    });
-
     final disableAnimations = MediaQuery.of(context).disableAnimations;
 
     return Scaffold(
