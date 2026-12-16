@@ -44,4 +44,12 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Release signing & local secrets
+*.jks
+*.keystore
+/android/key.properties
+.env*
+dart_defines.json
+!dart_defines.example.json
+
 ../.agents

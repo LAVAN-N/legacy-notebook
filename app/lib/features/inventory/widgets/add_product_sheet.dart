@@ -1340,7 +1340,7 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
+                      initialValue: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
                       decoration: InputDecoration(
                         labelText: 'Category *',
                         prefixIcon: Icon(Icons.category_outlined, color: colors.primary),
@@ -1442,8 +1442,9 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                      key: ValueKey('brand_${_selectedCategoryId ?? ''}_${_selectedBrand ?? ''}'),
                       menuMaxHeight: 200,
-                      value: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
+                      initialValue: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
                       decoration: InputDecoration(
                         labelText: 'Brand *',
                         prefixIcon: Icon(Icons.branding_watermark_outlined, color: colors.primary),
@@ -2840,7 +2841,7 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      value: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
+                      initialValue: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
                       decoration: InputDecoration(
                         labelText: 'Category *',
                         prefixIcon: Icon(Icons.category_outlined, color: colors.primary),
@@ -2942,8 +2943,9 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                      key: ValueKey('brand_${_selectedCategoryId ?? ''}_${_selectedBrand ?? ''}'),
                       menuMaxHeight: 200,
-                      value: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
+                      initialValue: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
                       decoration: InputDecoration(
                         labelText: 'Brand *',
                         prefixIcon: Icon(Icons.branding_watermark_outlined, color: colors.primary),

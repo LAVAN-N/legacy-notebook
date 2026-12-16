@@ -492,33 +492,6 @@ class DatabaseHelper {
     }
   }
 
-  Future _dropAll(Database db) async {
-    final tables = [
-      'inventory_transactions',
-      'sale_items',
-      'sales',
-      'collections',
-      'customers',
-      'products',
-      'weekdays',
-      'config',
-    ];
-    for (var t in tables) {
-      await db.execute('DROP TABLE IF EXISTS $t');
-    }
-    final views = [
-      'customer_outstanding_view',
-      'product_stock_view',
-      'route_summary_view',
-      'customer_route_view',
-      'places',
-      'areas',
-    ];
-    for (var v in views) {
-      await db.execute('DROP VIEW IF EXISTS $v');
-    }
-  }
-
   Future close() async {
     final db = await database;
     db.close();

@@ -1,61 +1,69 @@
-# Field Credit Collection & Home Appliance Sales Management System
+# Legacy Notebook — Flutter App
 
-A mobile-first, offline-first Flutter application scaffolding designed for collection agents and sales tracking.
-
-## Architecture
-
-This prototype is built using modern Flutter and Dart patterns:
-- **State Management**: [Riverpod 2.x](https://pub.dev/packages/flutter_riverpod) using `AsyncNotifier` to isolate side effects from the UI layer.
-- **Routing**: [GoRouter 14.x](https://pub.dev/packages/go_router) with Shell Routing supporting a bottom navigation bar layout.
-- **Code Generation**: [Freezed](https://pub.dev/packages/freezed) models for fully immutable and serializable data models.
-- **Design System**: Tailored light theme using a warm paper background (`#F8F5EE`), deep teal primary, currency green, warning marigolds, and danger vermilion. Numeric fonts are displayed using Google Fonts' `Space Grotesk` with tabular figures, ensuring clean tabular lists for outstanding balance sheets.
-
-## Technical Specifications
-- Flutter SDK: `^3.24.0` (Dart `^3.5.0`)
-- Indian numbering grouping formats for Rupee indicators (e.g., `₹12,00,000`).
-- No raw `Colors.*` hex definitions exist inside screen features; all widgets retrieve colors from context extensions (`context.colors.primary` etc.) to guarantee seamless light/dark styling transitions.
+Offline-first Flutter application for field credit collection, route navigation, inventory tracking, and home appliance sales.
 
 ---
 
-## How to Compile & Run
+## Architecture & Stack
 
-### 1. Generate Models & Freezed Classes
-Before running the app, you need to run `build_runner` to generate the code-generated classes (`*.freezed.dart`, `*.g.dart`):
+- **SDK:** Dart `^3.8.0` (Flutter stable)
+- **State Management:** `flutter_riverpod` (`^3.4.2`) + `riverpod_annotation`
+- **Routing:** `go_router` (`^14.2.0`) with shell navigation and URL-derived breadcrumb back-targets
+- **Models:** `freezed` + `json_serializable` (generated `*.freezed.dart` and `*.g.dart` files are committed in git)
+- **Local Storage:** `sqflite` (`LocalSqliteRepository`) for offline-first writes + reactive stream broadcasting
+- **Remote Backend:** `supabase_flutter` (`^2.6.0`), configured via `--dart-define` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`)
+- **Theme & Formatting:** Context-driven `AppColors` theme extension (no raw `Colors.*` in `lib/features/`), Indian Rupee `en_IN` grouping (`₹12,00,000`)
 
+---
+
+## Local Setup & Running
+
+### 1. Environment Variables
+```bash
+cp dart_defines.example.json dart_defines.json
+```
+Fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `dart_defines.json` (gitignored).
+
+### 2. Install & Generate Code
 ```bash
 flutter pub get
-flutter pub run build_runner build --delete-conflicting-outputs
+dart run build_runner build --delete-conflicting-outputs
 ```
 
-### 2. Launch Local Emulator
-Run standard start actions:
+### 3. Run Locally
 ```bash
-flutter run
+flutter run --dart-define-from-file=dart_defines.json
+```
+
+### 4. Analyze & Test
+```bash
+flutter analyze
+flutter test
 ```
 
 ---
 
-## Database Seeding & Mock Swapping
+## Android Release Builds (Local)
 
-### SQL Migrations Location
-PostgreSQL seeds and views reside under:
+For local signed APK builds, create `android/key.properties` from the template:
+```bash
+cp android/key.properties.example android/key.properties
+```
+Then build with obfuscation and debug symbols:
+```bash
+flutter build apk --release \
+  --dart-define-from-file=dart_defines.json \
+  --obfuscate \
+  --split-debug-info=build/symbols
+```
+
+*(Production releases should be triggered via Git tags on `main` so GitHub Actions builds, signs, and publishes the GitHub Release automatically. See the root [README.md](../README.md).)*
+
+---
+
+## Database & SQL Seeds
+
+PostgreSQL schema and seed references live under `supabase/seed/`:
 - `supabase/seed/001_schema_placeholder.sql`
 - `supabase/seed/002_sample_data.sql`
 - `supabase/seed/README.md`
-
-### Swapping Mock Data for Real Supabase Backend
-Currently, all repository providers are bound to the `MockRepository` implementation.
-To swap them out for the real Supabase implementation when you build it, locate the provider declarations at the bottom of `lib/data/mock/mock_repository.dart` and swap them out:
-
-```diff
-// File: lib/data/mock/mock_repository.dart
-
--final customerRepositoryProvider = Provider<CustomerRepository>((ref) {
--  return ref.watch(mockRepositoryProvider);
--});
-+final customerRepositoryProvider = Provider<CustomerRepository>((ref) {
-+  return SupabaseCustomerRepository(); // Swap to real database repository
-+});
-```
-
-Repeat this change for all other provider interfaces: `RouteRepository`, `CollectionRepository`, `SaleRepository`, and `ProductRepository`.
