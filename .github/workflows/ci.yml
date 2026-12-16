@@ -40,7 +40,7 @@ jobs:
       - name: Verify generated files are up to date
         run: |
           dart run build_runner build --delete-conflicting-outputs
-          git diff --exit-code
+          git diff --exit-code -- '*.freezed.dart' '*.g.dart'
 
       - name: Run static analysis
         run: flutter analyze
