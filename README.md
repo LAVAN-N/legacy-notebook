@@ -30,15 +30,13 @@
 
 ## 📱 App Preview
 
-> Drop your device screenshots into `docs/screenshots/` to display them here automatically.
+| Sign In | Dashboard & Route Summary | Clients Directory | Customer Ledger |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/signin.png" alt="Sign In" width="200" /> | <img src="docs/screenshots/dashboard.jpg" alt="Dashboard" width="200" /> | <img src="docs/screenshots/clients.jpg" alt="Clients" width="200" /> | <img src="docs/screenshots/customer_detail.jpg" alt="Customer Ledger" width="200" /> |
 
-| Dashboard & Summary | Route Drill-Down | Customer Ledger |
+| New Credit Sale & Map | Transactions Ledger | Inventory Categories |
 | :---: | :---: | :---: |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Routes](docs/screenshots/routes.png) | ![Customer Detail](docs/screenshots/customer_detail.png) |
-
-| Credit & Ready Sale | Collection Entry | Inventory & SKU |
-| :---: | :---: | :---: |
-| ![Sale](docs/screenshots/sale.png) | ![Collection](docs/screenshots/collection.png) | ![Inventory](docs/screenshots/inventory.png) |
+| <img src="docs/screenshots/new_credit_sale.jpg" alt="New Credit Sale & Location" width="220" /> | <img src="docs/screenshots/transactions.jpg" alt="Transactions" width="220" /> | <img src="docs/screenshots/inventory.jpg" alt="Inventory" width="220" /> |
 
 ---
 
