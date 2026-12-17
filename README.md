@@ -4,8 +4,8 @@
 
 **Field Credit Collection, Route Tracking & Home Appliance Sales — Built for Speed in the Field.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?label=CI&style=flat-square)](.github/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/OWNER/REPO?style=flat-square&color=0F5D6B)](../../releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/LAVAN-N/legacy-notebook/ci.yml?label=CI&style=flat-square)](.github/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/LAVAN-N/legacy-notebook?style=flat-square&color=0F5D6B)](../../releases)
 [![Flutter](https://img.shields.io/badge/Flutter-Stable-02569B?style=flat-square&logo=flutter)](https://flutter.dev)
 [![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com)
 
