@@ -17,16 +17,18 @@ void main() {
   testWidgets('LoginScreen renders email/password fields without sign up', (tester) async {
     await tester.pumpWidget(buildTestApp());
 
-    expect(find.text('Legacy Notebook'), findsOneWidget);
+    expect(find.text('LEGACY NOTEBOOK'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Email'), findsOneWidget);
     expect(find.text('Password'), findsOneWidget);
     expect(find.text('Sign In'), findsOneWidget);
-    expect(find.text('Sign Up'), findsNothing);
+    expect(find.text('Sign up'), findsOneWidget);
   });
 
   testWidgets('LoginScreen validates empty and invalid email inputs', (tester) async {
     await tester.pumpWidget(buildTestApp());
 
+    await tester.ensureVisible(find.text('Sign In'));
     await tester.tap(find.text('Sign In'));
     await tester.pump();
 
@@ -34,6 +36,7 @@ void main() {
     expect(find.text('Password is required'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField).first, 'invalid-email');
+    await tester.ensureVisible(find.text('Sign In'));
     await tester.tap(find.text('Sign In'));
     await tester.pump();
 

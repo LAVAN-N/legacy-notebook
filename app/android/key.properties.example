@@ -1,0 +1,5 @@
+storePassword=your-keystore-password
+keyPassword=your-key-password
+keyAlias=legacy_release
+storeFile=release.jks
+googleMapsApiKey=your-google-maps-api-key

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="180"
+    android:viewportHeight="180">
+    <!-- Centered 100x84 1C LN mark inside 180x180 safe zone (offset +40, +48) -->
+    <!-- Slanted L -->
+    <path
+        android:fillColor="#F8F5EE"
+        android:strokeColor="#F8F5EE"
+        android:strokeWidth="2.5"
+        android:strokeLineJoin="round"
+        android:pathData="M58,64 L71.5,64 L63.5,103 L85,103 L82.5,116 L48,116 Z" />
+    <!-- Slanted N -->
+    <path
+        android:fillColor="#1F8A5B"
+        android:strokeColor="#1F8A5B"
+        android:strokeWidth="2.5"
+        android:strokeLineJoin="round"
+        android:pathData="M87,64 L99.5,64 L104,94 L110.5,64 L123,64 L113,116 L100.5,116 L96,86 L89.5,116 L77,116 Z" />
+    <!-- Brass Halo -->
+    <path
+        android:fillColor="#2EF2C88C"
+        android:pathData="M131,68 m-7.5,0 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
+    <!-- Brass Dot -->
+    <path
+        android:fillColor="#F2C88C"
+        android:pathData="M131,68 m-4.5,0 a4.5,4.5 0 1,0 9,0 a4.5,4.5 0 1,0 -9,0" />
+</vector>

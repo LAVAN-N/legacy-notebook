@@ -10,13 +10,11 @@ import 'app.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  // Enable modern renderer for Google Maps on Android
+  // Enable modern renderer for Google Maps on Android without blocking first frame
   final GoogleMapsFlutterPlatform mapsImplementation = GoogleMapsFlutterPlatform.instance;
   if (mapsImplementation is GoogleMapsFlutterAndroid) {
     mapsImplementation.useAndroidViewSurface = true;
-    try {
-      await mapsImplementation.initializeWithRenderer(AndroidMapRenderer.latest);
-    } catch (_) {}
+    mapsImplementation.initializeWithRenderer(AndroidMapRenderer.latest).catchError((_) => AndroidMapRenderer.latest);
   }
 
   // Initialize Supabase
