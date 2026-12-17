@@ -1,10 +1,70 @@
+<div align="center">
+
 # Legacy Notebook
 
-Offline-first **Field Credit Collection & Home Appliance Sales Management System** built with Flutter, Riverpod, SQLite (`sqflite`), and Supabase.
+**Field Credit Collection, Route Tracking & Home Appliance Sales — Built for Speed in the Field.**
+
+[![CI](https://img.shields.io/github/actions/workflow/status/OWNER/REPO/ci.yml?label=CI&style=flat-square)](.github/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/OWNER/REPO?style=flat-square&color=0F5D6B)](../../releases)
+[![Flutter](https://img.shields.io/badge/Flutter-Stable-02569B?style=flat-square&logo=flutter)](https://flutter.dev)
+[![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E?style=flat-square&logo=supabase)](https://supabase.com)
+
+*Offline-first mobile ledger for collection agents and appliance distributors—manage daily routes, track one running customer balance, record sales & collections in seconds, and sync securely when online.*
+
+[Download Latest APK](../../releases/latest) · [Features](#-why-legacy-notebook) · [App Preview](#-app-preview) · [Developer Setup](#-developer-setup)
+
+</div>
 
 ---
 
-## Repository Structure
+## ✨ Why Legacy Notebook?
+
+- **⚡ Offline-First, Zero Downtime:** Built on local SQLite + Supabase so field agents can record collections, sales, and new clients even in zero-signal zones.
+- **📒 One Running Balance Per Customer:** Crystal-clear Indian Rupee (`₹12,00,000`) accounting—no confusing per-product EMIs.
+- **🗺️ Route-First Workflow:** Drill down smoothly from **Weekday → Place → Area → Customer** with tap-anywhere breadcrumbs.
+- **📦 Smart Inventory & SKU Control:** Dual product photos, stock & low-stock alerts, warranty tracking, and ATM-style `XXX-XXX-XXX` SKU validation with duplicate checks.
+- **🔐 Locked-Down Access:** Email/Password authentication with cached offline sessions and `authenticated`-only database policies.
+- **🌗 Editorial Light & Dark Themes:** Warm paper aesthetic by day, high-contrast dark mode by night.
+
+---
+
+## 📱 App Preview
+
+| Sign In | Dashboard & Route Summary | Clients Directory | Customer Ledger |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/signin.png" alt="Sign In" width="200" /> | <img src="docs/screenshots/dashboard.jpg" alt="Dashboard" width="200" /> | <img src="docs/screenshots/clients.jpg" alt="Clients" width="200" /> | <img src="docs/screenshots/customer_detail.jpg" alt="Customer Ledger" width="200" /> |
+
+| New Credit Sale & Map | Transactions Ledger | Inventory Categories |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/new_credit_sale.jpg" alt="New Credit Sale & Location" width="220" /> | <img src="docs/screenshots/transactions.jpg" alt="Transactions" width="220" /> | <img src="docs/screenshots/inventory.jpg" alt="Inventory" width="220" /> |
+
+---
+
+## 🚀 Core Capabilities
+
+| Module | What It Does |
+|---|---|
+| **Dashboard** | Today's collections, outstanding summary, quick actions, and Light/Dark theme + Account sign-out |
+| **Routes** | Weekly schedule organized by Weekday → Place → Area with customer counts and area outstandings |
+| **Customers** | Full client profiles, profile photo & ID proof attachments, GPS location links, and unified activity timeline |
+| **Sales** | Ready & Credit sales with automatic sale-type derivation and `Advance ≤ Sale Total` enforcement |
+| **Collections** | Record `PAYMENT`, `PARTIAL_PAYMENT`, or `CARRY_FORWARD` visits with remarks |
+| **Inventory** | Category & brand filtering, stock thresholds, warranty/mfg dates, and real-time duplicate SKU prevention |
+| **Transactions** | Searchable, filterable ledger across all collections and sales |
+
+---
+
+## 🛠️ Tech Stack
+
+- **Framework:** Flutter & Dart (`^3.8.0`)
+- **State & Routing:** Riverpod (`^3.4.2`) + GoRouter (`^14.2.0`)
+- **Models:** Freezed + JSON Serializable
+- **Persistence:** SQLite (`sqflite`) local-first store + Supabase PostgreSQL & Storage
+- **CI/CD:** GitHub Actions (`ci.yml` on PRs to `main`, `release.yml` for signed & obfuscated `v*.*.*` APKs)
+
+---
+
+## 📂 Repository Structure
 
 | Path | Purpose |
 |---|---|
@@ -17,7 +77,7 @@ Offline-first **Field Credit Collection & Home Appliance Sales Management System
 
 ---
 
-## Local Development
+## 💻 Developer Setup
 
 1. **Configure local defines (never commit):**
    ```bash
@@ -28,69 +88,36 @@ Offline-first **Field Credit Collection & Home Appliance Sales Management System
 2. **Optional local release signing & Maps key:**
    ```bash
    cp android/key.properties.example android/key.properties
-   # Fill in keystore details and googleMapsApiKey
    ```
-3. **Install dependencies, generate models, and run:**
+3. **Install, generate models, and run:**
    ```bash
    flutter pub get
    dart run build_runner build --delete-conflicting-outputs
    flutter run --dart-define-from-file=dart_defines.json
    ```
 
-See [app/README.md](app/README.md) for full architecture, code-generation, and testing details.
+See [app/README.md](app/README.md) for architecture, auth details, and testing commands.
 
 ---
 
-## Contributing & PR Workflow (`main`)
+<details>
+<summary><strong>🔀 Contributing & Release Pipeline (Maintainers)</strong></summary>
 
-Direct pushes to `main` should be disabled via GitHub Branch Protection.
+### PR Workflow (`main`)
+1. Branch off `main` (`feat/<short-name>`), run `dart run build_runner build --delete-conflicting-outputs`, `flutter analyze --no-fatal-infos`, and `flutter test`.
+2. Open a Pull Request to `main`; `.github/workflows/ci.yml` verifies code generation, static analysis, and tests.
 
-1. Branch off `main`: `git checkout -b feat/<short-name>`
-2. Make changes and regenerate Freezed/JSON files if models changed:
+### Automated Git Releases (`v*.*.*`)
+Required **GitHub Repository Secrets** (**Settings → Secrets and variables → Actions**):
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `GOOGLE_MAPS_API_KEY`, `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+
+1. Ensure public sign-ups are disabled in Supabase Dashboard and any database changes are applied.
+2. Tag `main`:
    ```bash
-   cd app
-   dart run build_runner build --delete-conflicting-outputs
-   flutter analyze --no-fatal-infos
-   flutter test
+   git checkout main && git pull origin main
+   git tag -a v1.0.0 -m "Release v1.0.0"
+   git push origin v1.0.0
    ```
-3. Open a Pull Request to `main` using the PR checklist.
-4. `.github/workflows/ci.yml` automatically verifies:
-   - `build_runner` code generation succeeds cleanly
-   - `flutter analyze --no-fatal-infos` passes cleanly
-   - `flutter test` passes
+3. `.github/workflows/release.yml` builds a signed, obfuscated APK (`com.legacynotebook.app`) + `.sha256` checksum on GitHub Releases and saves debug symbols as a private workflow artifact.
 
----
-
-## Release & Deployment (Git Releases)
-
-Releases are built and signed automatically by `.github/workflows/release.yml` when a semantic version tag (`v*.*.*`) is pushed.
-
-### One-Time GitHub Repository Setup
-
-Add the following **Repository Secrets** in **GitHub → Settings → Secrets and variables → Actions**:
-
-| Secret | Description |
-|---|---|
-| `SUPABASE_URL` | Production Supabase project URL |
-| `SUPABASE_ANON_KEY` | Production Supabase anon/publishable key |
-| `GOOGLE_MAPS_API_KEY` | Restricted Android Google Maps SDK key |
-| `ANDROID_KEYSTORE_BASE64` | Base64-encoded `.jks` release keystore (`base64 -i release.jks \| pbcopy`) |
-| `KEYSTORE_PASSWORD` | Release keystore store password |
-| `KEY_ALIAS` | Key alias inside the keystore |
-| `KEY_PASSWORD` | Key password for the alias |
-
-> **Important:** Back up your `.jks` keystore and passwords outside GitHub. Losing the keystore prevents installing updates over existing field-device APKs.
-
-### Releasing a New Version
-
-1. **Database & Auth security:**
-   - Ensure public sign-ups are disabled in **Supabase Dashboard → Authentication → Sign In / Providers** and accounts are managed in **Authentication → Users**.
-   - Apply any additive Supabase SQL migrations (including `app/supabase/migrations/002_lock_rls_authenticated.sql` once login-enabled builds are deployed) *before* or alongside the release.
-2. **Tag `main`:**
-   ```bash
-   git checkout main && git pull
-   git tag -a v1.0.1 -m "Release v1.0.1"
-   git push origin v1.0.1
-   ```
-   *(Use a pre-release suffix like `v1.0.1-rc.1` to publish a GitHub Pre-release for pilot testing.)*
-3. **Verify outputs:** The workflow runs `analyze` + `test`, signs and obfuscates the APK (`com.legacynotebook.app`), attaches `legacy-notebook-v1.0.1.apk` + `.sha256` to the GitHub Release, and stores `debug-symbols-v1.0.1` as a private workflow artifact.
+</details>
