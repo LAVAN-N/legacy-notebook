@@ -87,6 +87,7 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
   void initState() {
     super.initState();
     Future.microtask(() {
+      if (!mounted) return;
       final state = ref.read(collectControllerProvider(widget.customerId));
       _amountController.text = state.amount.toString();
     });

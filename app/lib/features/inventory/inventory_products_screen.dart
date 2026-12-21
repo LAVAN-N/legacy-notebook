@@ -1,10 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/product_image_helper.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_scaffold.dart';
@@ -492,23 +492,7 @@ class _InventoryProductsScreenState
                         decoration: BoxDecoration(
                           color: colors.primary.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(8),
-                          image: product.imageUrl != null &&
-                                  product.imageUrl!.isNotEmpty
-                              ? (product.imageUrl!.startsWith('assets/')
-                                  ? DecorationImage(
-                                      image: AssetImage(product.imageUrl!),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : (product.imageUrl!.startsWith('http')
-                                      ? DecorationImage(
-                                          image: NetworkImage(product.imageUrl!),
-                                          fit: BoxFit.cover,
-                                        )
-                                      : DecorationImage(
-                                          image: FileImage(File(product.imageUrl!)),
-                                          fit: BoxFit.cover,
-                                        )))
-                              : null,
+                          image: resolveProductDecorationImage(product.imageUrl),
                         ),
                         child: product.imageUrl == null || product.imageUrl!.isEmpty
                             ? Center(

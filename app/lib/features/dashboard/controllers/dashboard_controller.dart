@@ -127,12 +127,25 @@ class DashboardController extends StateNotifier<AsyncValue<DashboardData>> {
       final todayAreas = allAreas.where((a) => placeIds.contains(a.placeId)).toList();
       final areaCount = todayAreas.length;
 
-      // 3. Compute pending visits in-memory
-      final todayStr = DateTime.now().toIso8601String().split('T').first;
+      // 3. Compute pending visits in-memory for the selected weekday's most recent occurrence
+      const weekdayOrder = {
+        'monday': DateTime.monday,
+        'tuesday': DateTime.tuesday,
+        'wednesday': DateTime.wednesday,
+        'thursday': DateTime.thursday,
+        'friday': DateTime.friday,
+        'saturday': DateTime.saturday,
+        'sunday': DateTime.sunday,
+      };
+      final now = DateTime.now();
+      final targetWeekday = weekdayOrder[_selectedWeekdayName?.toLowerCase()] ?? now.weekday;
+      final daysDiff = (now.weekday - targetWeekday) % 7;
+      final targetDate = DateTime(now.year, now.month, now.day).subtract(Duration(days: daysDiff));
+      final targetDateStr = targetDate.toIso8601String().split('T').first;
       final visitedTodayCustomerIds = <String>{};
       for (final col in allCollections) {
         final colDate = col.visitDatetime.toIso8601String().split('T').first;
-        if (colDate == todayStr) {
+        if (colDate == targetDateStr) {
           visitedTodayCustomerIds.add(col.customerId);
         }
       }

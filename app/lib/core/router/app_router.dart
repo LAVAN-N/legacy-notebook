@@ -49,7 +49,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return state.matchedLocation == Routes.splash ? null : Routes.splash;
       }
 
-      final session = ref.read(authSessionProvider).asData?.value;
+      final authState = ref.read(authSessionProvider);
+      if (authState.isLoading) {
+        return null;
+      }
+      final session = authState.asData?.value;
       final isAuthenticated = session != null;
 
       if (!isAuthenticated) {

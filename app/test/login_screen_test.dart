@@ -14,7 +14,7 @@ void main() {
     );
   }
 
-  testWidgets('LoginScreen renders email/password fields without sign up', (tester) async {
+  testWidgets('LoginScreen renders email/password fields and sign up link', (tester) async {
     await tester.pumpWidget(buildTestApp());
 
     expect(find.text('LEGACY NOTEBOOK'), findsOneWidget);

@@ -16,7 +16,6 @@ class Routes {
   // Inventory routes
   static const String inventory = '/inventory';
   static const String inventoryCategoryPattern = '/inventory/:categoryId';
-  static const String inventoryProductPattern = '/inventory/:categoryId/:productId';
 
   static String weekday(String day) => '/weekday/$day';
   static String place(String day, String placeId) => '/weekday/$day/place/$placeId';
@@ -26,5 +25,4 @@ class Routes {
   static String sale(String day, String placeId, String areaId, String customerId) => '/weekday/$day/place/$placeId/area/$areaId/customer/$customerId/sale';
   
   static String inventoryCategory(String categoryId) => '/inventory/${Uri.encodeComponent(categoryId)}';
-  static String inventoryProduct(String categoryId, String productId) => '/inventory/${Uri.encodeComponent(categoryId)}/$productId';
 }

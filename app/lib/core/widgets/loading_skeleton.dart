@@ -65,7 +65,7 @@ class _LoadingSkeletonState extends State<LoadingSkeleton>
   }
 }
 
-class SkeletonList extends StatelessWidget {
+class SkeletonList extends StatefulWidget {
   const SkeletonList({
     super.key,
     this.itemCount = 6,
@@ -76,47 +76,77 @@ class SkeletonList extends StatelessWidget {
   final double itemHeight;
 
   @override
+  State<SkeletonList> createState() => _SkeletonListState();
+}
+
+class _SkeletonListState extends State<SkeletonList>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+    _animation = Tween<double>(begin: 0.3, end: 0.7).animate(
+      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _box(double width, double height, {double borderRadius = 8}) {
+    final colors = context.colors;
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: colors.muted,
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: itemCount,
-      separatorBuilder: (_, __) => const Divider(),
-      itemBuilder: (context, index) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-          child: Row(
-            children: [
-              const LoadingSkeleton(
-                width: 44,
-                height: 44,
-                borderRadius: AppRadius.full,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    LoadingSkeleton(
-                      width: MediaQuery.of(context).size.width * 0.4,
-                      height: 16,
-                    ),
-                    const SizedBox(height: 8),
-                    LoadingSkeleton(
-                      width: MediaQuery.of(context).size.width * 0.25,
-                      height: 12,
-                    ),
-                  ],
+    final screenWidth = MediaQuery.of(context).size.width;
+    return FadeTransition(
+      opacity: _animation,
+      child: ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: widget.itemCount,
+        separatorBuilder: (_, __) => const Divider(),
+        itemBuilder: (context, index) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+            child: Row(
+              children: [
+                _box(44, 44, borderRadius: AppRadius.full),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _box(screenWidth * 0.4, 16),
+                      const SizedBox(height: 8),
+                      _box(screenWidth * 0.25, 12),
+                    ],
+                  ),
                 ),
-              ),
-              const LoadingSkeleton(
-                width: 60,
-                height: 20,
-              ),
-            ],
-          ),
-        );
-      },
+                _box(60, 20),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

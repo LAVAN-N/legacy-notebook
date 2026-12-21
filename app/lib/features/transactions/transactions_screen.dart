@@ -444,19 +444,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final startOfDay =
           DateTime(startOfWeek.year, startOfWeek.month, startOfWeek.day);
       filtered =
-          filtered.where((item) => item.date.isAfter(startOfDay)).toList();
+          filtered.where((item) => !item.date.isBefore(startOfDay)).toList();
     } else if (rangeParam == 'This month') {
       filtered = filtered
           .where((item) =>
               item.date.year == now.year && item.date.month == now.month)
           .toList();
     } else if (rangeParam == 'Custom...' && _selectedDateRange != null) {
+      final startDay = DateTime(_selectedDateRange!.start.year,
+          _selectedDateRange!.start.month, _selectedDateRange!.start.day);
+      final endExclusive = DateTime(_selectedDateRange!.end.year,
+              _selectedDateRange!.end.month, _selectedDateRange!.end.day)
+          .add(const Duration(days: 1));
       filtered = filtered
           .where((item) =>
-              item.date.isAfter(_selectedDateRange!.start
-                  .subtract(const Duration(days: 1))) &&
-              item.date.isBefore(
-                  _selectedDateRange!.end.add(const Duration(days: 1))))
+              !item.date.isBefore(startDay) &&
+              item.date.isBefore(endExclusive))
           .toList();
     }
 
@@ -561,7 +564,10 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             padding: const EdgeInsets.all(AppSpacing.md),
             child: TextField(
               controller: _searchController,
-              onChanged: (val) => setState(() {}),
+              onChanged: (val) {
+                _updateFilters(q: val);
+                setState(() {});
+              },
               decoration: InputDecoration(
                 hintText: 'Search customer, note, or product...',
                 prefixIcon: Icon(Icons.search, color: colors.mutedFg),

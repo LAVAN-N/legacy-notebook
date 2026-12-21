@@ -402,11 +402,15 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                               },
                               itemBuilder: (context, index) {
                                 final item = filtered[index];
-                                return _buildClientCard(
-                                  context,
-                                  item,
-                                  getDisplayOutstanding(item),
-                                  colors,
+                                return ReorderableDragStartListener(
+                                  key: ValueKey('drag_${item.customer.id}'),
+                                  index: index,
+                                  child: _buildClientCard(
+                                    context,
+                                    item,
+                                    getDisplayOutstanding(item),
+                                    colors,
+                                  ),
                                 );
                               },
                             )

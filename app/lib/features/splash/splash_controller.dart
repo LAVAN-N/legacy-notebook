@@ -22,6 +22,8 @@ class SplashController extends StateNotifier<SplashState> {
   static const _maximumDuration = Duration(milliseconds: 3500); // 3.5s maximum safety limit
 
   bool _timerStarted = false;
+  Timer? _minTimer;
+  Timer? _maxTimer;
 
   /// Start the splash display timer (called once the screen mounts)
   void startSplashTimer() {
@@ -29,21 +31,25 @@ class SplashController extends StateNotifier<SplashState> {
     _timerStarted = true;
 
     // Start the minimum timer
-    Future.delayed(_minimumDuration, () {
-      _dismissSplash();
-    });
+    _minTimer = Timer(_minimumDuration, _dismissSplash);
 
     // Safety timeout to ensure splash dismisses
-    Future.delayed(_maximumDuration, () {
-      _dismissSplash();
-    });
+    _maxTimer = Timer(_maximumDuration, _dismissSplash);
   }
 
   /// Dismiss splash screen
   void _dismissSplash() {
+    if (!mounted) return;
     if (state.isSplashVisible) {
       state = state.copyWith(isSplashVisible: false);
     }
+  }
+
+  @override
+  void dispose() {
+    _minTimer?.cancel();
+    _maxTimer?.cancel();
+    super.dispose();
   }
 
   /// Force dismiss (e.g., for testing or early exit)

@@ -12,16 +12,16 @@ class BreadcrumbsBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final breadcrumbs = context.getBreadcrumbs();
+    if (breadcrumbs.length <= 1) {
+      return const SizedBox.shrink();
+    }
+
     ref.watch(placesStreamProvider);
     ref.watch(areasStreamProvider);
     ref.watch(customersStreamProvider);
 
-    final breadcrumbs = context.getBreadcrumbs();
     final colors = context.colors;
-
-    if (breadcrumbs.length <= 1) {
-      return const SizedBox.shrink();
-    }
 
     return SizedBox(
       height: 24,

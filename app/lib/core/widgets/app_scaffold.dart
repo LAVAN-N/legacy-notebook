@@ -158,20 +158,9 @@ class _AppScaffoldState extends State<AppScaffold> {
       floatingActionButton: widget.floatingActionButton,
     );
 
-    final resultWidget = (backTarget != null && widget.appBarLeading == null)
-        ? PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, result) {
-              if (didPop) return;
-              context.go(backTarget);
-            },
-            child: scaffoldContent,
-          )
-        : scaffoldContent;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: systemOverlayStyle,
-      child: resultWidget,
+      child: scaffoldContent,
     );
   }
 }

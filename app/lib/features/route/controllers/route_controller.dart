@@ -316,7 +316,10 @@ class AreaCustomersNotifier extends AsyncNotifier<List<CustomerProgress>> {
       bool isVisitedToday = false;
       String? lastStatus;
 
-      for (final col in custCollections) {
+      final sortedCollections = List.of(custCollections)
+        ..sort((a, b) => a.visitDatetime.compareTo(b.visitDatetime));
+
+      for (final col in sortedCollections) {
         final isPayment = col.status == 'PAYMENT' || col.status == 'PARTIAL_PAYMENT';
         if (isPayment) {
           final amount = col.amount.round();

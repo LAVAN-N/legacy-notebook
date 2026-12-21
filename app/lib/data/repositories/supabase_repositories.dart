@@ -636,8 +636,7 @@ class SupabaseCustomerRepository implements CustomerRepository {
       return created!;
     });
     if (result != null) return result;
-    final all = await getAllCustomers();
-    return all.firstWhere((c) => c.phone == phone && c.name == name);
+    throw StateError('Duplicate addCustomer request in flight for $phone');
   }
 
   @override
@@ -778,6 +777,7 @@ class SupabaseRouteRepository implements RouteRepository {
     controller.onCancel = () {
       localSub?.cancel();
       remoteSub?.cancel();
+      controller.close();
     };
 
     return controller.stream;
@@ -1269,102 +1269,14 @@ class SupabaseSaleRepository implements SaleRepository {
     int? tallyAmount,
   }) async {
     await IdempotencyLock.instance.run('return_product_$saleItemId', () async {
-      await _client.from('sale_items').update({'status': 'returned'}).eq('id', saleItemId);
-
-      final itemRes = await _client.from('sale_items').select().eq('id', saleItemId).single();
-      final saleId = itemRes['sale_id'] as String;
-      final productId = itemRes['product_id'] as String;
-      final quantity = itemRes['quantity'] as int;
-      final totalPrice = itemRes['total_price'] as int;
-
-      final saleRes = await _client.from('sales').select().eq('id', saleId).single();
-      final customerId = saleRes['customer_id'] as String;
-      final totalAmount = saleRes['total_amount'] as int;
-      final financedAmount = saleRes['financed_amount'] as int;
-
-      int actualTallyAmount = 0;
-      int creditRemainder = collectedAmount;
-
-      if (tallyOut) {
-        if (tallyAmount != null) {
-          actualTallyAmount = tallyAmount;
-        } else {
-          final salesRes = await _client.from('sales').select('financed_amount').eq('customer_id', customerId);
-          final totalFinanced = (salesRes as List).fold<int>(0, (sum, s) => sum + (s['financed_amount'] as int));
-
-          final colRes = await _client.from('collections').select('amount').eq('customer_id', customerId).inFilter('status', ['PAYMENT', 'PARTIAL_PAYMENT']);
-          final totalCollected = (colRes as List).fold<int>(0, (sum, c) => sum + ((c['amount'] as num).toInt()));
-          final outstanding = totalFinanced - totalCollected;
-
-          final unpaidPortion = totalPrice - collectedAmount;
-          final otherOutstanding = outstanding - unpaidPortion;
-          final actualOtherOutstanding = otherOutstanding < 0 ? 0 : otherOutstanding;
-          actualTallyAmount = collectedAmount < actualOtherOutstanding ? collectedAmount : actualOtherOutstanding;
-        }
-        creditRemainder = collectedAmount - actualTallyAmount;
-      }
-
-      final productRes = await _client.from('products').select('name').eq('id', productId).single();
-      final productName = productRes['name'] as String? ?? 'Product';
-
-      if (actualTallyAmount > 0) {
-        final reasonText = tallyProductName != null
-            ? 'Return Tally Out: $productName applied to $tallyProductName'
-            : 'Return Tally Out: $productName';
-
-        final Map<String, int> allocationMap = {};
-        if (tallySaleItemId != null) {
-          allocationMap[tallySaleItemId] = actualTallyAmount;
-        }
-
-        final finalReason = reasonText + (tallySaleItemId != null ? '&allocations=${jsonEncode(allocationMap)}' : '');
-
-        await _client.from('collections').insert({
-          'id': UuidUtils.generate(),
-          'customer_id': customerId,
-          'visit_datetime': DateTime.now().toIso8601String(),
-          'status': 'PAYMENT',
-          'amount': actualTallyAmount.toDouble(),
-          'reason': finalReason,
-          'collected_by': processedBy,
-        });
-
-        if (tallySaleItemId != null) {
-          final itemMaps = await _client.from('sale_items').select('collected_amount').eq('id', tallySaleItemId);
-          if (itemMaps.isNotEmpty) {
-            final current = (itemMaps.first['collected_amount'] as num?)?.toInt() ?? 0;
-            await _client.from('sale_items').update({
-              'collected_amount': current + actualTallyAmount,
-            }).eq('id', tallySaleItemId);
-          }
-        }
-      }
-
-      if (creditRemainder > 0) {
-        final custRes = await _client.from('customers').select('credit').eq('id', customerId).single();
-        final currentCredit = custRes['credit'] as int? ?? 0;
-        await _client.from('customers').update({'credit': currentCredit + creditRemainder}).eq('id', customerId);
-      }
-
-      final unpaidPortion = (totalPrice - collectedAmount).clamp(0, totalPrice);
-      final financedReduction = unpaidPortion;
-
-      final nextTotal = (totalAmount - unpaidPortion).clamp(0, 9999999);
-      final nextFinanced = (financedAmount - financedReduction).clamp(0, 9999999);
-
-      await _client.from('sales').update({
-        'total_amount': nextTotal,
-        'financed_amount': nextFinanced,
-      }).eq('id', saleId);
-
-      await _client.from('inventory_transactions').insert({
-        'id': UuidUtils.generate(),
-        'product_id': productId,
-        'transaction_type': 'ADJUSTMENT',
-        'quantity': quantity,
-        'reference_id': saleItemId,
-        'remarks': 'Customer return adjustment',
-        'created_by': processedBy,
+      await _client.rpc('return_product', params: {
+        'p_sale_item_id': saleItemId,
+        'p_collected_amount': collectedAmount,
+        'p_processed_by': processedBy,
+        'p_tally_out': tallyOut,
+        'p_tally_sale_item_id': tallySaleItemId,
+        'p_tally_product_name': tallyProductName,
+        'p_tally_amount': tallyAmount,
       });
     });
   }
@@ -1581,7 +1493,7 @@ class SupabaseProductRepository implements ProductRepository {
       return prod!;
     });
     if (result != null) return result;
-    return (await getProducts()).first;
+    throw StateError('Duplicate addProduct request in flight');
   }
 
   @override
@@ -1885,6 +1797,7 @@ class SupabaseConfigRepository implements ConfigRepository {
     controller.onCancel = () {
       localSub?.cancel();
       remoteSub?.cancel();
+      controller.close();
     };
 
     return controller.stream;
@@ -1932,6 +1845,7 @@ class SupabaseConfigRepository implements ConfigRepository {
     controller.onCancel = () {
       localSub?.cancel();
       remoteSub?.cancel();
+      controller.close();
     };
 
     return controller.stream;
@@ -1979,6 +1893,7 @@ class SupabaseConfigRepository implements ConfigRepository {
     controller.onCancel = () {
       localSub?.cancel();
       remoteSub?.cancel();
+      controller.close();
     };
 
     return controller.stream;
@@ -2030,6 +1945,7 @@ class SupabaseConfigRepository implements ConfigRepository {
     controller.onCancel = () {
       localSub?.cancel();
       remoteSub?.cancel();
+      controller.close();
     };
 
     return controller.stream;

@@ -363,30 +363,8 @@ class _NavigationShellState extends State<NavigationShell> {
     final backTarget = context.getBackTarget();
     final isDashboard = _isDashboard(context);
 
-    // Dynamically adjust system navigation bar overlay transparency globally
-    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Theme.of(context).brightness == Brightness.light
-          ? Brightness.dark
-          : Brightness.light,
-      statusBarBrightness: Theme.of(context).brightness,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Theme.of(context).brightness == Brightness.light
-          ? Brightness.dark
-          : Brightness.light,
-      systemNavigationBarContrastEnforced: false,
-    ));
-
-    // Ensure bottom nav is always visible on non-dashboard screens
-    if (!isDashboard) {
-      _isBottomNavVisible = true;
-    }
-
-    // Reset visibility if the tab selection changes
-    if (selectedIndex != _lastSelectedIndex) {
-      _lastSelectedIndex = selectedIndex;
-      _isBottomNavVisible = true;
-    }
+    final bool effectiveNavVisible = !isDashboard ||
+        (selectedIndex != _lastSelectedIndex ? true : _isBottomNavVisible);
 
     final scaffold = Scaffold(
       extendBody: showBottomNav, // Extend body behind bottom nav bar on all nav screens
@@ -399,7 +377,7 @@ class _NavigationShellState extends State<NavigationShell> {
           : widget.child,
       bottomNavigationBar: showBottomNav
           ? AnimatedSlide(
-              offset: _isBottomNavVisible ? Offset.zero : const Offset(0, 2.0),
+              offset: effectiveNavVisible ? Offset.zero : const Offset(0, 2.0),
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeInOutCubic,
               child: FloatingBottomNav(

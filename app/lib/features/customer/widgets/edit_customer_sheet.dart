@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/confirm_snackbar.dart';
 import '../../../data/models/customer.dart';
+import '../../../data/providers.dart';
+import '../controllers/customer_controller.dart';
 
 class EditCustomerSheet extends ConsumerStatefulWidget {
   const EditCustomerSheet({super.key, required this.customer});
@@ -40,22 +42,52 @@ class _EditCustomerSheetState extends ConsumerState<EditCustomerSheet> {
     super.dispose();
   }
 
-  void _save() async {
-    final updated = widget.customer.copyWith(
-      name: _nameController.text.trim(),
-      phone: _phoneController.text.trim(),
-      alternatePhone: _altPhoneController.text.trim(),
-      address: _addressController.text.trim(),
-      landmark: _landmarkController.text.trim(),
-    );
+  bool _isSaving = false;
 
-    // For now, let's just pop.
-    ConfirmSnackbar.show(
-      context,
-      message: 'Customer updated',
-      onUndo: () {},
-    );
-    Navigator.pop(context, updated);
+  Future<void> _save() async {
+    if (_isSaving) return;
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
+    final altPhone = _altPhoneController.text.trim();
+    final address = _addressController.text.trim();
+    final landmark = _landmarkController.text.trim();
+
+    if (name.isEmpty || phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Name and phone are required')),
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    try {
+      final updated = widget.customer.copyWith(
+        name: name,
+        phone: phone,
+        alternatePhone: altPhone.isEmpty ? null : altPhone,
+        address: address,
+        landmark: landmark.isEmpty ? null : landmark,
+      );
+
+      await ref.read(customerRepositoryProvider).updateCustomer(updated);
+      ref.invalidate(customerDetailControllerProvider(widget.customer.id));
+
+      if (!mounted) return;
+      ConfirmSnackbar.show(
+        context,
+        message: 'Customer updated',
+        onUndo: () {},
+      );
+      Navigator.pop(context, updated);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to update customer: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -104,93 +136,22 @@ class _EditCustomerSheetState extends ConsumerState<EditCustomerSheet> {
               decoration: const InputDecoration(labelText: 'Landmark', border: OutlineInputBorder()),
             ),
             const SizedBox(height: 16),
-            
-            // Location Placeholder
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.location_on, color: Theme.of(context).primaryColor),
-                      const SizedBox(width: 8),
-                      Text('Location', style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text('Map / Get Current Location (Placeholder)', style: AppTypography.bodyMedium),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.my_location),
-                    label: const Text('Fetch Location'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Nominees Placeholder
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Nominees', style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  Text('No nominees added.', style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600)),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add Nominee'),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // ID Proofs Placeholder
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.grey.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('ID Proofs', style: AppTypography.labelLarge.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  Text('No ID proofs uploaded.', style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600)),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.upload_file),
-                    label: const Text('Add ID Proof'),
-                  ),
-                ],
-              ),
+            Text(
+              'Location, nominees, and ID proofs can be managed from the customer profile.',
+              style: AppTypography.bodySmall.copyWith(color: Colors.grey.shade600),
             ),
             const SizedBox(height: 24),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
-                onPressed: _save,
-                child: const Text('Save Changes'),
+                onPressed: _isSaving ? null : _save,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Save Changes'),
               ),
             ),
           ],

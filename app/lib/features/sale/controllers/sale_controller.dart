@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import '../../../data/domain/ledger_math.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/outstanding.dart';
 import '../../../data/models/product.dart';
@@ -110,38 +111,32 @@ class SaleScreenState {
     final int netAdjustment = creditChargeAmount - discountAmount;
     final int totalInitialPaid = advanceAmount + appliedCreditAmount;
 
-    final List<SaleItemAllocation> list = [];
-    int remainingPaid = totalInitialPaid;
-
+    final List<int> itemCosts = [];
     for (int i = 0; i < lineItems.length; i++) {
       final item = lineItems[i];
       final baseItemTotal = item.subtotal ~/ 100;
       final int itemAdjustment = (totalBase > 0)
           ? ((baseItemTotal * netAdjustment) / totalBase).round()
           : 0;
-      final itemCost = baseItemTotal + itemAdjustment;
-
-      int allocated;
-      if (allocationType == 'INDIVIDUALLY') {
-        allocated = (customAllocations[item.product.id] ?? 0).clamp(0, itemCost);
-      } else {
-        if (i == lineItems.length - 1) {
-          allocated = remainingPaid.clamp(0, itemCost);
-        } else {
-          final share = (totalInitialPaid / lineItems.length).floor();
-          allocated = share.clamp(0, itemCost);
-          remainingPaid -= allocated;
-        }
-      }
-
-      list.add(SaleItemAllocation(
-        productId: item.product.id,
-        productName: item.product.name,
-        itemSaleCost: itemCost,
-        allocatedAmount: allocated,
-      ));
+      itemCosts.add((baseItemTotal + itemAdjustment).clamp(0, 1 << 30));
     }
-    return list;
+
+    final List<int> allocatedAmounts = allocationType == 'INDIVIDUALLY'
+        ? [
+            for (int i = 0; i < lineItems.length; i++)
+              (customAllocations[lineItems[i].product.id] ?? 0).clamp(0, itemCosts[i]),
+          ]
+        : LedgerMath.distributeEqually(totalInitialPaid, itemCosts);
+
+    return [
+      for (int i = 0; i < lineItems.length; i++)
+        SaleItemAllocation(
+          productId: lineItems[i].product.id,
+          productName: lineItems[i].product.name,
+          itemSaleCost: itemCosts[i],
+          allocatedAmount: allocatedAmounts[i],
+        ),
+    ];
   }
 
   SaleScreenState copyWith({
