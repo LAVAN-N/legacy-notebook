@@ -847,44 +847,30 @@ class SupabaseRouteRepository implements RouteRepository {
     return (maps.first['outstanding_amount'] as num?)?.toInt() ?? 0;
   }
 
-  @override
-  Future<int> getActualCollectionForWeekday(String weekdayId) async {
-    final customerMaps = await _client.from('customers').select('id').eq('weekday_id', weekdayId);
+  Future<int> _getActualCollectionByCustomerField(String field, String value) async {
+    final customerMaps = await _client.from('customers').select('id').eq(field, value);
     final customerIds = customerMaps.map((c) => c['id'] as String).toList();
     if (customerIds.isEmpty) return 0;
 
-    final maps = await _client.from('collections')
+    final maps = await _client
+        .from('collections')
         .select('amount')
-        .eq('status', 'PAYMENT')
+        .inFilter('status', ['PAYMENT', 'PARTIAL_PAYMENT'])
         .inFilter('customer_id', customerIds);
     return maps.fold<int>(0, (sum, row) => sum + ((row['amount'] as num?)?.toInt() ?? 0));
   }
 
   @override
-  Future<int> getActualCollectionForPlace(String placeId) async {
-    final customerMaps = await _client.from('customers').select('id').eq('place_id', placeId);
-    final customerIds = customerMaps.map((c) => c['id'] as String).toList();
-    if (customerIds.isEmpty) return 0;
-
-    final maps = await _client.from('collections')
-        .select('amount')
-        .eq('status', 'PAYMENT')
-        .inFilter('customer_id', customerIds);
-    return maps.fold<int>(0, (sum, row) => sum + ((row['amount'] as num?)?.toInt() ?? 0));
-  }
+  Future<int> getActualCollectionForWeekday(String weekdayId) =>
+      _getActualCollectionByCustomerField('weekday_id', weekdayId);
 
   @override
-  Future<int> getActualCollectionForArea(String areaId) async {
-    final customerMaps = await _client.from('customers').select('id').eq('area_id', areaId);
-    final customerIds = customerMaps.map((c) => c['id'] as String).toList();
-    if (customerIds.isEmpty) return 0;
+  Future<int> getActualCollectionForPlace(String placeId) =>
+      _getActualCollectionByCustomerField('place_id', placeId);
 
-    final maps = await _client.from('collections')
-        .select('amount')
-        .eq('status', 'PAYMENT')
-        .inFilter('customer_id', customerIds);
-    return maps.fold<int>(0, (sum, row) => sum + ((row['amount'] as num?)?.toInt() ?? 0));
-  }
+  @override
+  Future<int> getActualCollectionForArea(String areaId) =>
+      _getActualCollectionByCustomerField('area_id', areaId);
 
   @override
   Future<Place> addPlace({required String weekdayId, required String name}) async {
@@ -1007,39 +993,35 @@ class SupabaseCollectionRepository implements CollectionRepository {
   }) async {
     await IdempotencyLock.instance.run('save_collection_$customerId', () async {
       final date = customDate ?? DateTime.now();
-      final adjustedAmount = (status == 'CARRY_FORWARD') ? 0.0 : amount;
+      final int adjustedAmount = (status == 'CARRY_FORWARD') ? 0 : amount.round();
 
       String finalReason = reason ?? '';
       if (allocations != null && allocations.isNotEmpty) {
         finalReason += '&allocations=${jsonEncode(allocations)}';
       }
 
-      await _client.from('collections').insert({
-        'id': UuidUtils.generate(),
-        'customer_id': customerId,
-        'visit_datetime': date.toIso8601String(),
-        'status': status,
-        'amount': adjustedAmount,
-        'reason': finalReason,
-        'collected_by': collectedBy,
-      });
+      final allocList = (allocations ?? const <String, int>{})
+          .entries
+          .map((e) => {'sale_item_id': e.key, 'amount': e.value})
+          .toList();
 
-      if (allocations != null && allocations.isNotEmpty) {
-        for (var entry in allocations.entries) {
-          final itemMaps = await _client.from('sale_items').select('collected_amount').eq('id', entry.key);
-          if (itemMaps.isNotEmpty) {
-            final current = (itemMaps.first['collected_amount'] as num?)?.toInt() ?? 0;
-            await _client.from('sale_items').update({
-              'collected_amount': current + entry.value,
-            }).eq('id', entry.key);
-          }
-        }
-      }
+      await _client.rpc('record_collection', params: {
+        'p_customer_id': customerId,
+        'p_status': status,
+        'p_amount': adjustedAmount,
+        'p_reason': finalReason,
+        'p_collected_by': collectedBy,
+        'p_payment_method': 'CASH',
+        'p_payment_reference': null,
+        'p_allocations': allocList,
+        'p_visit_datetime': date.toIso8601String(),
+      });
     });
   }
 
   @override
   Future<void> undoCollection(String collectionId) async {
+    final List<Map<String, dynamic>> allocList = [];
     final maps = await _client.from('collections').select('reason').eq('id', collectionId);
     if (maps.isNotEmpty) {
       final reason = maps.first['reason'] as String?;
@@ -1047,26 +1029,23 @@ class SupabaseCollectionRepository implements CollectionRepository {
         try {
           final parts = reason.split('&allocations=');
           if (parts.length > 1) {
-            final jsonStr = parts[1];
-            final allocations = Map<String, dynamic>.from(jsonDecode(jsonStr));
-            for (var entry in allocations.entries) {
-              final amount = (entry.value as num).toInt();
-              final itemMaps = await _client.from('sale_items').select('collected_amount').eq('id', entry.key);
-              if (itemMaps.isNotEmpty) {
-                final current = (itemMaps.first['collected_amount'] as num?)?.toInt() ?? 0;
-                final next = (current - amount).clamp(0, 99999999);
-                await _client.from('sale_items').update({
-                  'collected_amount': next,
-                }).eq('id', entry.key);
-              }
+            final allocations = Map<String, dynamic>.from(jsonDecode(parts[1]));
+            for (final entry in allocations.entries) {
+              allocList.add({
+                'sale_item_id': entry.key,
+                'amount': (entry.value as num).toInt(),
+              });
             }
           }
-        } catch (e) {
-          // fail-silent
+        } catch (_) {
+          // Proceed with deleting collection even if legacy reason string is malformed
         }
       }
     }
-    await _client.from('collections').delete().eq('id', collectionId);
+    await _client.rpc('undo_collection', params: {
+      'p_collection_id': collectionId,
+      'p_allocations': allocList,
+    });
   }
 }
 
@@ -1153,53 +1132,39 @@ class SupabaseSaleRepository implements SaleRepository {
     int appliedCredit = 0,
   }) async {
     await IdempotencyLock.instance.run('save_sale_$customerId', () async {
-      final saleId = UuidUtils.generate();
       final date = customDate ?? DateTime.now();
 
       int totalAmount = 0;
       if (lendAmount != null) {
         totalAmount = lendAmount;
       } else {
-        for (var item in items) {
+        for (final item in items) {
           totalAmount += (item['quantity'] as int) * (item['unitPrice'] as int);
         }
       }
       totalAmount = totalAmount - discount + creditCharge;
 
-      // Fetch customer's credit from Supabase
+      // Business Rule 5: Enforce advance <= totalAmount before RPC call
+      if (advanceAmount > totalAmount) {
+        throw ArgumentError('Advance amount (₹$advanceAmount) cannot exceed sale total (₹$totalAmount)');
+      }
+
       final custRes = await _client.from('customers').select('credit').eq('id', customerId).single();
       final currentCredit = custRes['credit'] as int? ?? 0;
       final int creditUsed = appliedCredit.clamp(0, currentCredit < totalAmount ? currentCredit : totalAmount);
 
-      if (creditUsed > 0) {
-        await _client.from('customers').update({'credit': currentCredit - creditUsed}).eq('id', customerId);
-      }
+      final finalAdvanceAmount = (advanceAmount + creditUsed).clamp(0, totalAmount);
 
-      final finalAdvanceAmount = advanceAmount + creditUsed;
-      final finalFinancedAmount = totalAmount - finalAdvanceAmount < 0 ? 0 : totalAmount - finalAdvanceAmount;
-      final finalSaleType = lendAmount != null ? 'LEND' : (finalFinancedAmount == 0 ? 'READY' : 'CREDIT');
-
-      // 1. Save Sale
-      await _client.from('sales').insert({
-        'id': saleId,
-        'customer_id': customerId,
-        'sale_datetime': date.toIso8601String(),
-        'sale_type': finalSaleType,
-        'total_amount': totalAmount,
-        'advance_amount': finalAdvanceAmount,
-        'financed_amount': finalFinancedAmount,
-        'sold_by': soldBy,
-        'remarks': creditUsed > 0 
-            ? '${remarks ?? ""}\n(Credit used: ₹$creditUsed)'.trim() 
-            : remarks,
-      });
-
-      // 2. Save Sale Items and Inventory Transactions
-      final int totalBaseAmount = items.fold<int>(0, (sum, i) => sum + ((i['quantity'] as int) * (i['unitPrice'] as int)));
+      final int totalBaseAmount = items.fold<int>(
+        0,
+        (sum, i) => sum + ((i['quantity'] as int) * (i['unitPrice'] as int)),
+      );
       final int netAdjustment = creditCharge - discount;
 
       int remainingAdvance = finalAdvanceAmount;
       int adjustmentRemaining = netAdjustment;
+      final List<Map<String, dynamic>> rpcItems = [];
+
       for (int i = 0; i < items.length; i++) {
         final item = items[i];
         final productId = item['productId'] as String;
@@ -1223,33 +1188,46 @@ class SupabaseSaleRepository implements SaleRepository {
           remainingAdvance -= itemCollected;
         }
 
-        await _client.from('sale_items').insert({
-          'id': UuidUtils.generate(),
-          'sale_id': saleId,
+        rpcItems.add({
           'product_id': productId,
           'quantity': qty,
           'unit_price': unitPrice,
           'total_price': itemTotal,
-          'status': 'purchased',
+          'status': item['status'] as String? ?? 'purchased',
           'collected_amount': itemCollected,
         });
-
-        await _client.from('inventory_transactions').insert({
-          'id': UuidUtils.generate(),
-          'product_id': productId,
-          'transaction_type': 'SALE',
-          'quantity': qty,
-          'reference_id': saleId,
-          'remarks': 'Sale purchase item transaction',
-          'created_by': soldBy,
-        });
       }
+
+      await _client.rpc('record_sale', params: {
+        'p_customer_id': customerId,
+        'p_total_amount': totalAmount,
+        'p_advance_amount': finalAdvanceAmount,
+        'p_credit_used': creditUsed,
+        'p_sold_by': soldBy,
+        'p_remarks': creditUsed > 0
+            ? '${remarks ?? ""}\n(Credit used: ₹$creditUsed)'.trim()
+            : remarks,
+        'p_items': rpcItems,
+        'p_sale_datetime': date.toIso8601String(),
+      });
     });
   }
 
   @override
   Future<void> undoSale(String saleId) async {
-    await _client.from('sales').delete().eq('id', saleId);
+    int creditUsed = 0;
+    final saleRow = await _client.from('sales').select('remarks').eq('id', saleId).maybeSingle();
+    final remarks = saleRow?['remarks'] as String?;
+    if (remarks != null) {
+      final match = RegExp(r'\(Credit used: ₹(\d+)\)').firstMatch(remarks);
+      if (match != null) {
+        creditUsed = int.tryParse(match.group(1) ?? '0') ?? 0;
+      }
+    }
+    await _client.rpc('undo_sale', params: {
+      'p_sale_id': saleId,
+      'p_credit_used': creditUsed,
+    });
   }
 
   @override
@@ -1727,15 +1705,20 @@ class SupabaseConfigRepository implements ConfigRepository {
 
   @override
   Future<List<Place>> getPlaces() async {
-    final raw = await _readData('places');
-    final List decoded = jsonDecode(raw);
-    return decoded.map((item) {
-      final map = Map<String, dynamic>.from(item as Map);
-      if (map.containsKey('weekday_id')) {
-        map['weekdayId'] = map['weekday_id'];
-      }
-      return Place.fromJson(map);
-    }).toList();
+    try {
+      final rows = await _client.from('places').select().order('sort_order');
+      final places = rows.map((row) {
+        final map = Map<String, dynamic>.from(row);
+        if (map.containsKey('weekday_id')) {
+          map['weekdayId'] = map['weekday_id'];
+        }
+        return Place.fromJson(map);
+      }).toList();
+      await _local.savePlaces(places);
+      return places;
+    } catch (_) {
+      return _local.getPlaces();
+    }
   }
 
   @override
@@ -1749,23 +1732,18 @@ class SupabaseConfigRepository implements ConfigRepository {
     });
 
     try {
-      remoteSub = _client.from('config').stream(primaryKey: ['id']).eq('id', 'places').listen(
-        (list) async {
-          if (list.isNotEmpty && list.first['data'] is List) {
-            final data = list.first['data'] as List;
-            final places = data.map((item) {
-              final map = Map<String, dynamic>.from(item as Map);
-              if (map.containsKey('weekday_id')) {
-                map['weekdayId'] = map['weekday_id'];
-              }
-              return Place.fromJson(map);
-            }).toList();
-            await _local.savePlaces(places);
-          }
+      remoteSub = _client.from('places').stream(primaryKey: ['id']).order('sort_order').listen(
+        (rows) async {
+          final places = rows.map((row) {
+            final map = Map<String, dynamic>.from(row);
+            if (map.containsKey('weekday_id')) {
+              map['weekdayId'] = map['weekday_id'];
+            }
+            return Place.fromJson(map);
+          }).toList();
+          await _local.savePlaces(places);
         },
-        onError: (_) {
-          // Supabase offline / SocketException -> continue serving local SQLite data
-        },
+        onError: (_) {},
         cancelOnError: false,
       );
     } catch (_) {}
@@ -1773,6 +1751,7 @@ class SupabaseConfigRepository implements ConfigRepository {
     controller.onCancel = () {
       localSub?.cancel();
       remoteSub?.cancel();
+      controller.close();
     };
 
     return controller.stream;
@@ -1780,25 +1759,39 @@ class SupabaseConfigRepository implements ConfigRepository {
 
   @override
   Future<void> savePlaces(List<Place> places) async {
-    final raw = jsonEncode(places.map((p) {
-      final map = p.toJson();
-      map['weekday_id'] = p.weekdayId;
-      return map;
-    }).toList());
-    await _writeData('places', raw);
+    await _local.savePlaces(places);
+    try {
+      final rows = [
+        for (int i = 0; i < places.length; i++)
+          {
+            'id': places[i].id,
+            'weekday_id': places[i].weekdayId,
+            'name': places[i].name,
+            'sort_order': i,
+          }
+      ];
+      if (rows.isNotEmpty) {
+        await _client.from('places').upsert(rows);
+      }
+    } catch (_) {}
   }
 
   @override
   Future<List<Area>> getAreas() async {
-    final raw = await _readData('areas');
-    final List decoded = jsonDecode(raw);
-    return decoded.map((item) {
-      final map = Map<String, dynamic>.from(item as Map);
-      if (map.containsKey('place_id')) {
-        map['placeId'] = map['place_id'];
-      }
-      return Area.fromJson(map);
-    }).toList();
+    try {
+      final rows = await _client.from('areas').select().order('sort_order');
+      final areas = rows.map((row) {
+        final map = Map<String, dynamic>.from(row);
+        if (map.containsKey('place_id')) {
+          map['placeId'] = map['place_id'];
+        }
+        return Area.fromJson(map);
+      }).toList();
+      await _local.saveAreas(areas);
+      return areas;
+    } catch (_) {
+      return _local.getAreas();
+    }
   }
 
   @override
@@ -1812,23 +1805,18 @@ class SupabaseConfigRepository implements ConfigRepository {
     });
 
     try {
-      remoteSub = _client.from('config').stream(primaryKey: ['id']).eq('id', 'areas').listen(
-        (list) async {
-          if (list.isNotEmpty && list.first['data'] is List) {
-            final data = list.first['data'] as List;
-            final areas = data.map((item) {
-              final map = Map<String, dynamic>.from(item as Map);
-              if (map.containsKey('place_id')) {
-                map['placeId'] = map['place_id'];
-              }
-              return Area.fromJson(map);
-            }).toList();
-            await _local.saveAreas(areas);
-          }
+      remoteSub = _client.from('areas').stream(primaryKey: ['id']).order('sort_order').listen(
+        (rows) async {
+          final areas = rows.map((row) {
+            final map = Map<String, dynamic>.from(row);
+            if (map.containsKey('place_id')) {
+              map['placeId'] = map['place_id'];
+            }
+            return Area.fromJson(map);
+          }).toList();
+          await _local.saveAreas(areas);
         },
-        onError: (_) {
-          // Supabase offline / SocketException -> continue serving local SQLite data
-        },
+        onError: (_) {},
         cancelOnError: false,
       );
     } catch (_) {}
@@ -1836,6 +1824,7 @@ class SupabaseConfigRepository implements ConfigRepository {
     controller.onCancel = () {
       localSub?.cancel();
       remoteSub?.cancel();
+      controller.close();
     };
 
     return controller.stream;
@@ -1843,12 +1832,21 @@ class SupabaseConfigRepository implements ConfigRepository {
 
   @override
   Future<void> saveAreas(List<Area> areas) async {
-    final raw = jsonEncode(areas.map((a) {
-      final map = a.toJson();
-      map['place_id'] = a.placeId;
-      return map;
-    }).toList());
-    await _writeData('areas', raw);
+    await _local.saveAreas(areas);
+    try {
+      final rows = [
+        for (int i = 0; i < areas.length; i++)
+          {
+            'id': areas[i].id,
+            'place_id': areas[i].placeId,
+            'name': areas[i].name,
+            'sort_order': i,
+          }
+      ];
+      if (rows.isNotEmpty) {
+        await _client.from('areas').upsert(rows);
+      }
+    } catch (_) {}
   }
 
   @override

@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 16,
+      version: 17,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
@@ -172,9 +172,16 @@ class DatabaseHelper {
 
     // 12. Create Database Indexes for Query Optimization
     await db.execute('CREATE INDEX idx_customers_area ON customers(area_id)');
+    await db.execute('CREATE INDEX idx_customers_weekday ON customers(weekday_id)');
+    await db.execute('CREATE INDEX idx_customers_place ON customers(place_id)');
+    await db.execute('CREATE INDEX idx_sale_items_sale ON sale_items(sale_id)');
+    await db.execute('CREATE INDEX idx_sale_items_product ON sale_items(product_id)');
     await db.execute('CREATE INDEX idx_collections_customer ON collections(customer_id)');
+    await db.execute('CREATE INDEX idx_collections_visit_datetime ON collections(visit_datetime DESC)');
+    await db.execute('CREATE INDEX idx_collections_customer_status ON collections(customer_id, status)');
     await db.execute('CREATE INDEX idx_sales_customer ON sales(customer_id)');
     await db.execute('CREATE INDEX idx_inventory_product ON inventory_transactions(product_id)');
+    await db.execute('CREATE INDEX idx_inventory_reference ON inventory_transactions(reference_id)');
     await db.execute('CREATE INDEX idx_inventory_transactions_created_at ON inventory_transactions(created_at DESC)');
     await db.execute('CREATE INDEX idx_products_category_brand ON products(category_id, brand)');
 
@@ -490,10 +497,23 @@ class DatabaseHelper {
         GROUP BY p.id;
       ''');
     }
+
+    if (oldVersion < 17) {
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_customers_weekday ON customers(weekday_id)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_customers_place ON customers(place_id)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items(sale_id)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_sale_items_product ON sale_items(product_id)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_collections_visit_datetime ON collections(visit_datetime DESC)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_collections_customer_status ON collections(customer_id, status)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_inventory_reference ON inventory_transactions(reference_id)');
+    }
   }
 
   Future close() async {
-    final db = await database;
-    db.close();
+    final db = _database;
+    _database = null;
+    if (db != null && db.isOpen) {
+      await db.close();
+    }
   }
 }

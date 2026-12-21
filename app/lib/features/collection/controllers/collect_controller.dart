@@ -391,8 +391,21 @@ class CollectController extends StateNotifier<CollectScreenState> {
       state = state.copyWith(errorMessage: 'Collection amount cannot be negative');
       return false;
     }
+    if (state.status == 'PAYMENT' && state.amount <= 0) {
+      state = state.copyWith(errorMessage: 'Payment amount must be greater than 0');
+      return false;
+    }
     if (state.status == 'PARTIAL_PAYMENT' && state.amount <= 0) {
       state = state.copyWith(errorMessage: 'Partial payment amount must be greater than 0');
+      return false;
+    }
+    final int maxOutstanding = state.collectionTarget == 'LEND'
+        ? state.outstanding.lendOutstanding
+        : state.outstanding.saleOutstanding;
+    if (state.status != 'CARRY_FORWARD' && maxOutstanding > 0 && state.amount > maxOutstanding) {
+      state = state.copyWith(
+        errorMessage: 'Collection amount cannot exceed outstanding (₹$maxOutstanding)',
+      );
       return false;
     }
     if (state.status == 'PARTIAL_PAYMENT' && state.notes.trim().isEmpty) {

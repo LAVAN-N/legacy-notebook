@@ -315,7 +315,7 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
       final id = col['id'] as String;
       final at = DateTime.parse(col['visit_datetime'] as String);
       final status = col['status'] as String;
-      final amount = col['amount'] as int;
+      final amount = (col['amount'] as num?)?.toInt() ?? 0;
       final reason = col['reason'] as String?;
       final collectedBy = col['collected_by'] as String;
 
@@ -1104,9 +1104,25 @@ class LocalSqliteSaleRepository implements SaleRepository {
   Future<void> undoSale(String saleId) async {
     final db = await DatabaseHelper.instance.database;
     await db.transaction((txn) async {
+      final saleRows = await txn.query('sales', columns: ['customer_id', 'remarks'], where: 'id = ?', whereArgs: [saleId]);
+      if (saleRows.isNotEmpty) {
+        final customerId = saleRows.first['customer_id'] as String?;
+        final remarks = saleRows.first['remarks'] as String?;
+        if (customerId != null && remarks != null) {
+          final match = RegExp(r'\(Credit used: ₹(\d+)\)').firstMatch(remarks);
+          final creditUsed = int.tryParse(match?.group(1) ?? '0') ?? 0;
+          if (creditUsed > 0) {
+            await txn.rawUpdate(
+              'UPDATE customers SET credit = credit + ? WHERE id = ?',
+              [creditUsed, customerId],
+            );
+          }
+        }
+      }
       await txn.delete('sales', where: 'id = ?', whereArgs: [saleId]);
       await txn.delete('inventory_transactions', where: 'reference_id = ?', whereArgs: [saleId]);
     });
+    TableBroadcaster.instance.notify('customers');
     TableBroadcaster.instance.notify('sales');
     TableBroadcaster.instance.notify('inventory_transactions');
   }

@@ -561,10 +561,6 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                       : () async {
                           setState(() => isSubmittingReturn = true);
                           try {
-                            final nav = Navigator.of(ctx);
-                            if (nav.canPop()) {
-                              nav.pop();
-                            }
                             final notifier = ref.read(customerDetailControllerProvider(widget.customerId).notifier);
                             await notifier.returnProduct(
                               item.saleItemId,
@@ -575,6 +571,12 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                               tallyProductName: tallyOut && selectedTallyProduct != null ? selectedTallyProduct.productName : null,
                               tallyAmount: tallyOut ? tallyAmount : null,
                             );
+                            if (ctx.mounted) {
+                              final nav = Navigator.of(ctx);
+                              if (nav.canPop()) {
+                                nav.pop();
+                              }
+                            }
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -587,8 +589,19 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                                 ),
                               );
                             }
-                          } catch (_) {
-                            // Error handled or logged
+                          } catch (e) {
+                            if (ctx.mounted) {
+                              setState(() => isSubmittingReturn = false);
+                            }
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Failed to return product: $e'),
+                                  backgroundColor: colors.danger,
+                                  behavior: SnackBarBehavior.floating,
+                                ),
+                              );
+                            }
                           }
                         },
                   style: ElevatedButton.styleFrom(

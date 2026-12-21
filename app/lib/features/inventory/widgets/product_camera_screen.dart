@@ -76,6 +76,7 @@ class _ProductCameraScreenState extends State<ProductCameraScreen>
       return;
     }
     if (state == AppLifecycleState.inactive) {
+      _controller = null;
       cameraController.dispose();
     } else if (state == AppLifecycleState.resumed) {
       _initCamera();

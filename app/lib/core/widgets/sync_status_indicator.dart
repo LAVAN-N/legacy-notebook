@@ -14,15 +14,13 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
   }
 
   void _startDemoLoop() async {
-    while (true) {
+    while (mounted) {
       await Future.delayed(const Duration(seconds: 15));
-      if (mounted) {
-        state = const SyncState(status: SyncStatus.syncing, pendingCount: 3);
-      }
+      if (!mounted) break;
+      state = const SyncState(status: SyncStatus.syncing, pendingCount: 3);
       await Future.delayed(const Duration(seconds: 4));
-      if (mounted) {
-        state = const SyncState(status: SyncStatus.synced, pendingCount: 0);
-      }
+      if (!mounted) break;
+      state = const SyncState(status: SyncStatus.synced, pendingCount: 0);
     }
   }
 
