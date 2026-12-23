@@ -1251,6 +1251,8 @@ class _CustomerDetailsSection extends StatelessWidget {
               nominees: state.nominees,
               controller: controller,
               colors: colors,
+              currentPhone: phoneController.text,
+              currentAlternatePhone: alternatePhoneController.text,
             ),
             const SizedBox(height: AppSpacing.md),
 
@@ -1508,11 +1510,15 @@ class _NomineesBlock extends StatefulWidget {
     required this.nominees,
     required this.controller,
     required this.colors,
+    required this.currentPhone,
+    required this.currentAlternatePhone,
   });
 
   final List<Nominee> nominees;
   final NewClientController controller;
   final AppColors colors;
+  final String currentPhone;
+  final String currentAlternatePhone;
 
   @override
   State<_NomineesBlock> createState() => _NomineesBlockState();
@@ -1525,6 +1531,8 @@ class _NomineesBlockState extends State<_NomineesBlock> {
       controller: widget.controller,
       colors: widget.colors,
       nominee: nominee,
+      currentPhone: widget.currentPhone,
+      currentAlternatePhone: widget.currentAlternatePhone,
     );
   }
 
