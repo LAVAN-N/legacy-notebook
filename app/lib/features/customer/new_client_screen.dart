@@ -46,6 +46,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
   late TextEditingController _notesController;
   late TextEditingController _placeNameController;
   late TextEditingController _areaNameController;
+  final ScrollController _scrollController = ScrollController();
   bool _isSubmitting = false;
   int _currentStep = 0; // 0: Route & Identity, 1: Location & Residence, 2: Nominees & Proofs
 
@@ -97,6 +98,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     _notesController.dispose();
     _placeNameController.dispose();
     _areaNameController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -334,7 +336,18 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     }
   }
 
-  void _nextStep(NewClientController controller, NewClientFormState formState, AppColors colors) {
+  bool _stepHasError(int step, Map<String, String> errors) {
+    if (step == 0) {
+      return const ['weekday', 'place', 'area', 'name', 'phone']
+          .any(errors.containsKey);
+    }
+    if (step == 1) {
+      return errors.containsKey('address');
+    }
+    return false;
+  }
+
+  void _syncInputs(NewClientController controller) {
     controller.syncFromInputs(
       name: _nameController.text,
       phone: _phoneController.text,
@@ -346,37 +359,59 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     controller.setYearsAtAddress(
       int.tryParse(_yearsAtAddressController.text.trim()),
     );
+  }
 
-    if (_currentStep == 0) {
-      if (formState.weekdayId.isEmpty ||
-          formState.placeId.isEmpty ||
-          formState.areaId.isEmpty ||
-          _nameController.text.trim().isEmpty ||
-          _phoneController.text.replaceAll(RegExp(r'\D'), '').length < 10) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Please complete route, name, and 10-digit phone.'),
-            backgroundColor: colors.destructive,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-    } else if (_currentStep == 1) {
-      if (_addressController.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Please enter the client address.'),
-            backgroundColor: colors.destructive,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
+  void _handleValidationFailure(
+    Map<String, String> formErrors,
+    AppColors colors,
+  ) {
+    int? targetStep;
+    if (_stepHasError(0, formErrors)) {
+      targetStep = 0;
+    } else if (_stepHasError(1, formErrors)) {
+      targetStep = 1;
     }
 
+    if (targetStep != null && targetStep != _currentStep) {
+      setState(() => _currentStep = targetStep!);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scrollController.hasClients) {
+        _scrollController.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+
+    final message = formErrors['submit'] ??
+        (formErrors.values.isNotEmpty
+            ? formErrors.values.first
+            : 'Please fill all required fields correctly');
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: colors.destructive,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  void _nextStep(
+    NewClientController controller,
+    NewClientFormState formState,
+    AppColors colors,
+  ) {
+    _syncInputs(controller);
     if (_currentStep < 2) {
       setState(() => _currentStep++);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      });
     }
   }
 
@@ -437,15 +472,32 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                       Row(
                         children: [
                           for (int i = 0; i < 3; i++)
-                            Container(
-                              margin: const EdgeInsets.only(left: 4),
-                              width: i == _currentStep ? 20 : 8,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: i <= _currentStep
-                                    ? colors.primary
-                                    : colors.muted,
-                                borderRadius: BorderRadius.circular(3),
+                            GestureDetector(
+                              onTap: () {
+                                _syncInputs(controller);
+                                setState(() => _currentStep = i);
+                                WidgetsBinding.instance.addPostFrameCallback((_) {
+                                  if (mounted && _scrollController.hasClients) {
+                                    _scrollController.jumpTo(0);
+                                  }
+                                });
+                              },
+                              behavior: HitTestBehavior.opaque,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    vertical: 4, horizontal: 2),
+                                child: Container(
+                                  width: i == _currentStep ? 20 : 8,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: _stepHasError(i, formState.errors)
+                                        ? colors.destructive
+                                        : (i <= _currentStep
+                                            ? colors.primary
+                                            : colors.muted),
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
                               ),
                             ),
                         ],
@@ -458,6 +510,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
             ),
             Expanded(
               child: SingleChildScrollView(
+                controller: _scrollController,
                 physics: const ClampingScrollPhysics(),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.lg),
@@ -540,17 +593,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                         if (!context.mounted) return;
                         final formErrors =
                             ref.read(newClientControllerProvider).errors;
-                        final message = formErrors['submit'] ??
-                            (formErrors.values.isNotEmpty
-                                ? formErrors.values.first
-                                : 'Please fill all required fields correctly');
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(message),
-                            backgroundColor: colors.destructive,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                        _handleValidationFailure(formErrors, colors);
                         return;
                       }
                       if (!context.mounted) return;
@@ -608,17 +651,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                         if (!context.mounted) return;
                         final formErrors =
                             ref.read(newClientControllerProvider).errors;
-                        final message = formErrors['submit'] ??
-                            (formErrors.values.isNotEmpty
-                                ? formErrors.values.first
-                                : 'Please fill all required fields correctly');
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(message),
-                            backgroundColor: colors.destructive,
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                        _handleValidationFailure(formErrors, colors);
                         return;
                       }
                       if (!context.mounted) return;
