@@ -285,25 +285,36 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
                       ),
                     ),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildWeekdayLabel('Mon', colors),
-                            const SizedBox(height: 16),
-                            _buildWeekdayLabel('Wed', colors),
-                            const SizedBox(height: 16),
-                            _buildWeekdayLabel('Fri', colors),
-                            const SizedBox(height: 16),
-                            _buildWeekdayLabel('Sun', colors),
-                          ],
+                          children: List.generate(7, (rowIdx) {
+                            const labels = {
+                              0: 'Mon',
+                              2: 'Wed',
+                              4: 'Fri',
+                              6: 'Sun',
+                            };
+                            final label = labels[rowIdx];
+                            return SizedBox(
+                              height: 16,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: label != null
+                                    ? _buildWeekdayLabel(label, colors)
+                                    : null,
+                              ),
+                            );
+                          }),
                         ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            physics: const BouncingScrollPhysics(),
-                            child: Row(
+                          child: Center(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              child: Row(
                               children: List.generate(numWeeks, (weekIdx) {
                                 final columnMonday = startMonday
                                     .add(Duration(days: weekIdx * 7));
@@ -398,6 +409,7 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
                                 );
                               }),
                             ),
+                          ),
                           ),
                         ),
                       ],

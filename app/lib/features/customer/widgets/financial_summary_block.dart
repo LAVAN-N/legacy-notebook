@@ -9,6 +9,8 @@ import '../../../core/widgets/amount_text.dart';
 import '../../../data/models/activity.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/outstanding.dart';
+import '../../transactions/models/transaction_item.dart';
+import '../../transactions/widgets/transaction_summary_sheet.dart';
 import 'purchase_summary_calendar.dart';
 
 class GroupedSales {
@@ -58,112 +60,175 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
 
     showModalBottomSheet(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          decoration: BoxDecoration(
-            color: colors.background,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-          ),
-          padding: EdgeInsets.only(
-            left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            top: AppSpacing.lg,
-            bottom: MediaQuery.of(context).padding.bottom + AppSpacing.lg,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(
-                    color: colors.muted.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+      builder: (sheetContext) {
+        return Material(
+          color: colors.background,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          clipBehavior: Clip.antiAlias,
+          child: SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
               ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    DateFormat('dd MMM yyyy').format(grouped.date),
-                    style: AppTypography.titleLarge.copyWith(
-                      color: colors.foreground,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      grouped.saleType,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.bold,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        margin: const EdgeInsets.only(bottom: 16),
+                        decoration: BoxDecoration(
+                          color: colors.border,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Row(
-                children: [
-                  Expanded(
-                    child: _StatBox(
-                      label: 'Day Total',
-                      value: rupees(totalDaySales),
-                      colors: colors,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          DateFormat('dd MMM yyyy').format(grouped.date),
+                          style: AppTypography.titleLarge.copyWith(
+                            color: colors.foreground,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: colors.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            grouped.saleType,
+                            style: AppTypography.labelSmall.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    child: _StatBox(
-                      label: 'Advance Paid',
-                      value: rupees(totalDayAdvance),
-                      valueColor: colors.success,
-                      colors: colors,
+                    const SizedBox(height: AppSpacing.md),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _StatBox(
+                            label: 'Day Total',
+                            value: rupees(totalDaySales),
+                            colors: colors,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: _StatBox(
+                            label: 'Advance Paid',
+                            value: rupees(totalDayAdvance),
+                            valueColor: colors.success,
+                            colors: colors,
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.md),
-              ...grouped.sales.map(
-                (s) => ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: colors.primary.withValues(alpha: 0.1),
-                    child: Icon(Icons.shopping_bag_outlined,
-                        size: 16, color: colors.primary),
-                  ),
-                  title: Text(
-                    s.saleType == 'READY' ? 'Ready Sale' : 'Credit Sale',
-                    style: AppTypography.bodyMedium
-                        .copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: s.note != null && s.note!.isNotEmpty
-                      ? Text(s.note!, maxLines: 1, overflow: TextOverflow.ellipsis)
-                      : null,
-                  trailing: Text(
-                    rupees(s.total),
-                    style: AppTypography.currencySmall.copyWith(
-                      color: colors.foreground,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: AppSpacing.md),
+                    ...grouped.sales.map(
+                      (s) {
+                        final isLend =
+                            s.note?.startsWith('LEND_DETAILS:') ?? false;
+                        return ListTile(
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4, vertical: 2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            showTransactionSummarySheet(
+                              context,
+                              item: TransactionItem(
+                                id: s.id,
+                                customerId: widget.customer.id,
+                                customerName: widget.customer.name,
+                                customer: widget.customer,
+                                date: s.at,
+                                type: 'SALE',
+                                status: isLend ? 'LEND' : s.saleType,
+                                amount: s.total,
+                                subtitle: s.saleType == 'READY'
+                                    ? 'Ready Sale'
+                                    : 'Credit Sale',
+                                remarks: s.note ?? '',
+                              ),
+                              customer: widget.customer,
+                              source: 'client_profile',
+                            );
+                          },
+                          leading: CircleAvatar(
+                            radius: 16,
+                            backgroundColor:
+                                colors.primary.withValues(alpha: 0.1),
+                            child: Icon(Icons.shopping_bag_outlined,
+                                size: 16, color: colors.primary),
+                          ),
+                          title: Text(
+                            isLend
+                                ? 'Cash Loan / Lend'
+                                : (s.saleType == 'READY'
+                                    ? 'Ready Sale'
+                                    : 'Credit Sale'),
+                            style: AppTypography.bodyMedium
+                                .copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: s.note != null && s.note!.isNotEmpty
+                              ? Text(
+                                  isLend
+                                      ? LendDetails.parse(s.note!).toSimpleInfo()
+                                      : s.note!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                )
+                              : Text(
+                                  'Tap to view financial summary',
+                                  style: AppTypography.labelSmall
+                                      .copyWith(color: colors.mutedFg),
+                                ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                rupees(s.total),
+                                style: AppTypography.currencySmall.copyWith(
+                                  color: colors.foreground,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(Icons.chevron_right_rounded,
+                                  size: 16, color: colors.mutedFg),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         );
       },

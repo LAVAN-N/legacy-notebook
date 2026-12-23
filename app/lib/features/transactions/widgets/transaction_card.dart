@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/router/routes.dart';
 import '../../../core/utils/formatters.dart';
 import '../models/transaction_item.dart';
+import 'transaction_summary_sheet.dart';
 
 class TransactionCard extends StatefulWidget {
   final TransactionItem item;
@@ -73,18 +72,12 @@ class _TransactionCardState extends State<TransactionCard> {
         border: Border.all(color: colors.border),
       ),
       child: InkWell(
-        onTap: () {
-          if (item.customer != null) {
-            context.push(
-              '${Routes.customer(
-                item.customer!.weekdayId,
-                item.customer!.placeId,
-                item.customer!.areaId,
-                item.customer!.id,
-              )}?source=${widget.source}',
-            );
-          }
-        },
+        onTap: () => showTransactionSummarySheet(
+          context,
+          item: item,
+          customer: item.customer,
+          source: widget.source,
+        ),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
