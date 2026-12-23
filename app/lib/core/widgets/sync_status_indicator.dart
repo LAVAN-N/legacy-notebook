@@ -2,99 +2,27 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:intl/intl.dart';
+import '../../data/providers.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_radius.dart';
 
-enum SyncStepStatus { pending, active, done }
+enum SyncStepStatus { pending, active, done, error }
 
 class SyncStep {
-  const SyncStep({required this.label, required this.status});
+  const SyncStep({
+    required this.label,
+    required this.status,
+    this.detail,
+  });
+
   final String label;
   final SyncStepStatus status;
+  final String? detail;
 }
 
-// Simple StateNotifier for mock sync status
-class SyncStateNotifier extends StateNotifier<SyncState> {
-  static const List<String> _stepLabels = [
-    'Customers',
-    'Sales & ledger',
-    'Collections',
-  ];
-
-  SyncStateNotifier()
-      : super(SyncState(
-          status: SyncStatus.synced,
-          pendingCount: 0,
-          lastSyncedAt: DateTime.now(),
-          steps: _buildSteps(SyncStepStatus.done),
-        )) {
-    // Periodically change state to simulate sync activity for UI/demo purposes
-    _startDemoLoop();
-  }
-
-  static List<SyncStep> _buildSteps(SyncStepStatus status) {
-    return [
-      for (final label in _stepLabels) SyncStep(label: label, status: status),
-    ];
-  }
-
-  void _startDemoLoop() async {
-    while (mounted) {
-      await Future.delayed(const Duration(seconds: 15));
-      if (!mounted) break;
-      for (var i = 0; i < _stepLabels.length; i++) {
-        if (!mounted) return;
-        final steps = [
-          for (var j = 0; j < _stepLabels.length; j++)
-            SyncStep(
-              label: _stepLabels[j],
-              status: j < i
-                  ? SyncStepStatus.done
-                  : (j == i ? SyncStepStatus.active : SyncStepStatus.pending),
-            ),
-        ];
-        state = SyncState(
-          status: SyncStatus.syncing,
-          pendingCount: _stepLabels.length - i,
-          lastSyncedAt: state.lastSyncedAt,
-          steps: steps,
-        );
-        await Future.delayed(const Duration(milliseconds: 1200));
-      }
-      if (!mounted) break;
-      state = SyncState(
-        status: SyncStatus.synced,
-        pendingCount: 0,
-        lastSyncedAt: DateTime.now(),
-        steps: _buildSteps(SyncStepStatus.done),
-      );
-    }
-  }
-
-  void incrementPending() {
-    state = SyncState(
-      status: SyncStatus.offline,
-      pendingCount: state.pendingCount + 1,
-      lastSyncedAt: state.lastSyncedAt,
-      steps: _buildSteps(SyncStepStatus.pending),
-    );
-    // Auto-resolve sync in 4 seconds
-    Future.delayed(const Duration(seconds: 4), () {
-      if (mounted) {
-        state = SyncState(
-          status: SyncStatus.synced,
-          pendingCount: 0,
-          lastSyncedAt: DateTime.now(),
-          steps: _buildSteps(SyncStepStatus.done),
-        );
-      }
-    });
-  }
-}
-
-enum SyncStatus { synced, offline, syncing }
+enum SyncStatus { idle, synced, offline, syncing }
 
 class SyncState {
   const SyncState({
@@ -110,15 +38,135 @@ class SyncState {
   final List<SyncStep> steps;
 }
 
+/// Tracks genuine backend sync/refresh progress against live repositories.
+class SyncStateNotifier extends StateNotifier<SyncState> {
+  SyncStateNotifier(this._ref)
+      : super(const SyncState(
+          status: SyncStatus.idle,
+          pendingCount: 0,
+          steps: [
+            SyncStep(label: 'Customers', status: SyncStepStatus.pending),
+            SyncStep(label: 'Sales', status: SyncStepStatus.pending),
+            SyncStep(label: 'Collections', status: SyncStepStatus.pending),
+            SyncStep(label: 'Products', status: SyncStepStatus.pending),
+          ],
+        )) {
+    // Run an initial genuine check after first microtask.
+    Future.microtask(syncAll);
+  }
+
+  final Ref _ref;
+  bool _isSyncing = false;
+
+  Future<void> syncAll() async {
+    if (_isSyncing || !mounted) return;
+    _isSyncing = true;
+
+    final tasks = <(String label, Future<String> Function() run)>[
+      (
+        'Customers',
+        () async {
+          final rows = await _ref.read(customerRepositoryProvider).getAllCustomers();
+          _ref.invalidate(customersStreamProvider);
+          return '${rows.length}';
+        }
+      ),
+      (
+        'Sales',
+        () async {
+          final rows = await _ref.read(saleRepositoryProvider).getAllSales();
+          _ref.invalidate(salesStreamProvider);
+          return '${rows.length}';
+        }
+      ),
+      (
+        'Collections',
+        () async {
+          final rows =
+              await _ref.read(collectionRepositoryProvider).getAllCollections();
+          _ref.invalidate(collectionsStreamProvider);
+          return '${rows.length}';
+        }
+      ),
+      (
+        'Products',
+        () async {
+          final rows = await _ref.read(productRepositoryProvider).getProducts();
+          _ref.invalidate(productsStreamProvider);
+          return '${rows.length}';
+        }
+      ),
+    ];
+
+    final steps = [
+      for (final t in tasks)
+        SyncStep(label: t.$1, status: SyncStepStatus.pending),
+    ];
+
+    int failedCount = 0;
+
+    try {
+      for (var i = 0; i < tasks.length; i++) {
+        if (!mounted) return;
+        steps[i] = SyncStep(label: tasks[i].$1, status: SyncStepStatus.active);
+        state = SyncState(
+          status: SyncStatus.syncing,
+          pendingCount: tasks.length - i,
+          lastSyncedAt: state.lastSyncedAt,
+          steps: List.unmodifiable(steps),
+        );
+
+        try {
+          final count = await tasks[i].$2();
+          if (!mounted) return;
+          steps[i] = SyncStep(
+            label: tasks[i].$1,
+            status: SyncStepStatus.done,
+            detail: count,
+          );
+        } catch (_) {
+          if (!mounted) return;
+          failedCount++;
+          steps[i] = SyncStep(
+            label: tasks[i].$1,
+            status: SyncStepStatus.error,
+            detail: 'Failed',
+          );
+        }
+      }
+
+      if (!mounted) return;
+      state = SyncState(
+        status: failedCount == 0 ? SyncStatus.synced : SyncStatus.offline,
+        pendingCount: failedCount,
+        lastSyncedAt: failedCount == 0 ? DateTime.now() : state.lastSyncedAt,
+        steps: List.unmodifiable(steps),
+      );
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  /// Marks an offline/pending change (used by mock repository).
+  void incrementPending() {
+    state = SyncState(
+      status: SyncStatus.offline,
+      pendingCount: state.pendingCount + 1,
+      lastSyncedAt: state.lastSyncedAt,
+      steps: state.steps,
+    );
+  }
+}
+
 final syncProvider = StateNotifierProvider<SyncStateNotifier, SyncState>((ref) {
-  return SyncStateNotifier();
+  return SyncStateNotifier(ref);
 });
 
 class SyncStatusIndicator extends ConsumerWidget {
   const SyncStatusIndicator({super.key});
 
   String _formatLastSynced(DateTime? dt) {
-    if (dt == null) return 'Never synced';
+    if (dt == null) return 'Not synced yet';
     final now = DateTime.now();
     final isToday =
         now.year == dt.year && now.month == dt.month && now.day == dt.day;
@@ -144,19 +192,26 @@ class SyncStatusIndicator extends ConsumerWidget {
     AppColors colors,
   ) {
     switch (syncState.status) {
+      case SyncStatus.idle:
+        return (
+          Icons.cloud_queue_rounded,
+          colors.mutedFg,
+          'Not synced yet',
+          'Tap Sync Now to refresh',
+        );
       case SyncStatus.synced:
         return (
           Icons.cloud_done_rounded,
           colors.success,
-          'All changes synced',
-          'Data is up to date',
+          'All data synced',
+          'Fetched from Supabase',
         );
       case SyncStatus.offline:
         return (
           Icons.cloud_off_rounded,
           colors.warning,
-          'Offline',
-          '${syncState.pendingCount} pending ${syncState.pendingCount == 1 ? 'change' : 'changes'}',
+          'Sync incomplete',
+          '${syncState.pendingCount} ${syncState.pendingCount == 1 ? 'step' : 'steps'} failed',
         );
       case SyncStatus.syncing:
         return (
@@ -165,7 +220,7 @@ class SyncStatusIndicator extends ConsumerWidget {
           'Syncing…',
           syncState.pendingCount > 0
               ? '${syncState.pendingCount} remaining'
-              : 'Updating records',
+              : 'Refreshing records',
         );
     }
   }
@@ -174,6 +229,8 @@ class SyncStatusIndicator extends ConsumerWidget {
     switch (status) {
       case SyncStepStatus.done:
         return Icon(Icons.check_circle_rounded, size: 15, color: colors.success);
+      case SyncStepStatus.error:
+        return Icon(Icons.error_rounded, size: 15, color: colors.danger);
       case SyncStepStatus.active:
         return SizedBox(
           width: 13,
@@ -209,7 +266,7 @@ class SyncStatusIndicator extends ConsumerWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: colors.border.withValues(alpha: 0.5)),
       ),
-      constraints: const BoxConstraints(minWidth: 230, maxWidth: 280),
+      constraints: const BoxConstraints(minWidth: 240, maxWidth: 290),
       itemBuilder: (_) => [
         PopupMenuItem<void>(
           enabled: false,
@@ -224,6 +281,7 @@ class SyncStatusIndicator extends ConsumerWidget {
               final liveColors = context.colors;
               final (liveIcon, liveColor, title, subtitle) =
                   _describe(liveState, liveColors);
+              final isSyncing = liveState.status == SyncStatus.syncing;
 
               return Column(
                 mainAxisSize: MainAxisSize.min,
@@ -286,7 +344,9 @@ class SyncStatusIndicator extends ConsumerWidget {
                                 style: AppTypography.labelSmall.copyWith(
                                   color: step.status == SyncStepStatus.pending
                                       ? liveColors.mutedFg
-                                      : liveColors.foreground,
+                                      : (step.status == SyncStepStatus.error
+                                          ? liveColors.danger
+                                          : liveColors.foreground),
                                   fontWeight:
                                       step.status == SyncStepStatus.active
                                           ? FontWeight.w700
@@ -294,6 +354,16 @@ class SyncStatusIndicator extends ConsumerWidget {
                                 ),
                               ),
                             ),
+                            if (step.detail != null)
+                              Text(
+                                step.detail!,
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: step.status == SyncStepStatus.error
+                                      ? liveColors.danger
+                                      : liveColors.mutedFg,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -318,6 +388,27 @@ class SyncStatusIndicator extends ConsumerWidget {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: isSyncing
+                          ? null
+                          : () => menuRef.read(syncProvider.notifier).syncAll(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(34),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      icon: const Icon(Icons.sync_rounded, size: 15),
+                      label: Text(
+                        isSyncing ? 'Syncing…' : 'Sync Now',
+                        style: AppTypography.labelSmall.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               );
@@ -351,7 +442,8 @@ class RotationTransitionWidget extends StatefulWidget {
   final Widget child;
 
   @override
-  State<RotationTransitionWidget> createState() => _RotationTransitionWidgetState();
+  State<RotationTransitionWidget> createState() =>
+      _RotationTransitionWidgetState();
 }
 
 class _RotationTransitionWidgetState extends State<RotationTransitionWidget>
