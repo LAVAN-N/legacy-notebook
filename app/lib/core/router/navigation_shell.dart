@@ -244,7 +244,6 @@ class NavigationShell extends StatefulWidget {
 
 class _NavigationShellState extends State<NavigationShell> {
   bool _isBottomNavVisible = true;
-  int _lastSelectedIndex = 0;
 
   bool _isDashboard(BuildContext context) {
     final location = GoRouterState.of(context).uri.path;
@@ -302,8 +301,7 @@ class _NavigationShellState extends State<NavigationShell> {
     final backTarget = context.getBackTarget();
     final isDashboard = _isDashboard(context);
 
-    final bool effectiveNavVisible = !isDashboard ||
-        (selectedIndex != _lastSelectedIndex ? true : _isBottomNavVisible);
+    final bool effectiveNavVisible = !isDashboard || _isBottomNavVisible;
 
     final scaffold = Scaffold(
       extendBody: showBottomNav, // Extend body behind bottom nav bar on all nav screens
