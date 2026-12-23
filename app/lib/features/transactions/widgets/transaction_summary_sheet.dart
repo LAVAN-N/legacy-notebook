@@ -24,6 +24,7 @@ Future<void> showTransactionSummarySheet(
   Collection? collection,
   Customer? customer,
   String source = 'transactions',
+  bool showBackButton = false,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -36,6 +37,7 @@ Future<void> showTransactionSummarySheet(
       initialCollection: collection,
       initialCustomer: customer ?? item.customer,
       source: source,
+      showBackButton: showBackButton,
     ),
   );
 }
@@ -47,6 +49,7 @@ class _TransactionSummarySheet extends ConsumerWidget {
     this.initialCollection,
     this.initialCustomer,
     required this.source,
+    required this.showBackButton,
   });
 
   final TransactionItem item;
@@ -54,6 +57,7 @@ class _TransactionSummarySheet extends ConsumerWidget {
   final Collection? initialCollection;
   final Customer? initialCustomer;
   final String source;
+  final bool showBackButton;
 
   bool _isStrictlyBefore(
     DateTime aDate,
@@ -201,6 +205,17 @@ class _TransactionSummarySheet extends ConsumerWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (showBackButton) ...[
+                      IconButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                        color: colors.foreground,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        tooltip: 'Back to day summary',
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -324,7 +339,13 @@ class _TransactionSummarySheet extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () => Navigator.of(context).pop(),
+                        onPressed: () {
+                          final nav = Navigator.of(context);
+                          nav.pop();
+                          if (showBackButton && nav.canPop()) {
+                            nav.pop();
+                          }
+                        },
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(44),
                         ),

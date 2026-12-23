@@ -44,11 +44,43 @@ class FinancialSummaryBlock extends StatefulWidget {
 class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
   bool _showPurchaseSummary = false;
 
+  void _openSaleSummary(
+    BuildContext context,
+    SaleActivity s, {
+    required bool showBackButton,
+  }) {
+    final isLend = s.note?.startsWith('LEND_DETAILS:') ?? false;
+    showTransactionSummarySheet(
+      context,
+      item: TransactionItem(
+        id: s.id,
+        customerId: widget.customer.id,
+        customerName: widget.customer.name,
+        customer: widget.customer,
+        date: s.at,
+        type: 'SALE',
+        status: isLend ? 'LEND' : s.saleType,
+        amount: s.total,
+        subtitle: s.saleType == 'READY' ? 'Ready Sale' : 'Credit Sale',
+        remarks: s.note ?? '',
+      ),
+      customer: widget.customer,
+      source: 'client_profile',
+      showBackButton: showBackButton,
+    );
+  }
+
   void _showFinancialsSheet(
     BuildContext context,
     GroupedSales grouped,
     AppColors colors,
   ) {
+    // Single-sale dates open the full financial summary directly (1 hop).
+    if (grouped.sales.length == 1) {
+      _openSaleSummary(context, grouped.sales.first, showBackButton: false);
+      return;
+    }
+
     final totalDaySales = grouped.sales.fold<int>(
       0,
       (sum, s) => sum + s.total,
@@ -156,28 +188,11 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
-                          onTap: () {
-                            Navigator.of(sheetContext).pop();
-                            showTransactionSummarySheet(
-                              context,
-                              item: TransactionItem(
-                                id: s.id,
-                                customerId: widget.customer.id,
-                                customerName: widget.customer.name,
-                                customer: widget.customer,
-                                date: s.at,
-                                type: 'SALE',
-                                status: isLend ? 'LEND' : s.saleType,
-                                amount: s.total,
-                                subtitle: s.saleType == 'READY'
-                                    ? 'Ready Sale'
-                                    : 'Credit Sale',
-                                remarks: s.note ?? '',
-                              ),
-                              customer: widget.customer,
-                              source: 'client_profile',
-                            );
-                          },
+                          onTap: () => _openSaleSummary(
+                            sheetContext,
+                            s,
+                            showBackButton: true,
+                          ),
                           leading: CircleAvatar(
                             radius: 16,
                             backgroundColor:
