@@ -316,7 +316,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           },
                         ),
                       // Bottom padding to avoid floating nav overlap
-                      const SizedBox(height: AppSpacing.lg),
+                      SizedBox(
+                        height: 96 +
+                            MediaQueryData.fromView(View.of(context))
+                                .padding
+                                .bottom,
+                      ),
                     ],
                   ),
                 ),

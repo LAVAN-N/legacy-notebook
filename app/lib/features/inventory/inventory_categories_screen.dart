@@ -292,7 +292,7 @@ class _InventoryCategoriesScreenState
                               16,
                               16,
                               16,
-                              16.0 + 88.0 + rawSafeAreaBottom,
+                              16.0 + 144.0 + rawSafeAreaBottom,
                             ),
                             gridDelegate:
                                 const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -333,7 +333,7 @@ class _InventoryCategoriesScreenState
                               16,
                               16,
                               16,
-                              16.0 + 88.0 + rawSafeAreaBottom,
+                              16.0 + 144.0 + rawSafeAreaBottom,
                             ),
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(

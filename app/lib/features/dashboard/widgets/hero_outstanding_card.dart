@@ -48,7 +48,7 @@ class HeroOutstandingCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.all(AppSpacing.xxl),
+      padding: EdgeInsets.all(expectedAmount == 0 ? AppSpacing.lg : AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -63,15 +63,18 @@ class HeroOutstandingCard extends StatelessWidget {
                         ? "Today's Route"
                         : "$weekday's Route",
                     style: AppTypography.labelMedium.copyWith(
-                      color: colors.primaryFg.withValues(alpha: 0.7),
+                      color: colors.primaryFg.withValues(alpha: 0.75),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xs),
+                  const SizedBox(height: 2),
                   Text(
                     weekday,
-                    style: AppTypography.displayLarge.copyWith(
+                    style: (expectedAmount == 0
+                            ? AppTypography.headlineLarge
+                            : AppTypography.displayLarge)
+                        .copyWith(
                       color: Colors.white,
-                      height: 1.1,
+                      height: 1.15,
                     ),
                   ),
                 ],
@@ -93,65 +96,74 @@ class HeroOutstandingCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text(
-            'Expected Collection',
-            style: AppTypography.labelMedium.copyWith(
-              color: colors.primaryFg.withValues(alpha: 0.7),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          AmountText(
-            amount: expectedAmount,
-            style: AppTypography.displayLarge.copyWith(
-              color: Colors.white,
-              fontSize: 36,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          // Progress bar
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Collected: ${rupees(collectedAmount)}',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: colors.primaryFg.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  Text(
-                    '$percent%',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
+          if (expectedAmount > 0) ...[
+            const SizedBox(height: AppSpacing.lg),
+            Text(
+              'Expected Collection',
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.primaryFg.withValues(alpha: 0.75),
               ),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.full),
-                child: LinearProgressIndicator(
-                  value: progress,
-                  minHeight: 8,
-                  backgroundColor: Colors.white.withValues(alpha: 0.15),
-                  color: colors.accent,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            AmountText(
+              amount: expectedAmount,
+              style: AppTypography.displayLarge.copyWith(
+                color: Colors.white,
+                fontSize: 34,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Collected: ${rupees(collectedAmount)}',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.primaryFg.withValues(alpha: 0.8),
+                      ),
+                    ),
+                    Text(
+                      '$percent%',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 8,
+                    backgroundColor: Colors.white.withValues(alpha: 0.15),
+                    color: colors.accent,
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'No dues scheduled · Ready to record visits or sales',
+              style: AppTypography.bodySmall.copyWith(
+                color: colors.primaryFg.withValues(alpha: 0.8),
               ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xxl),
+            ),
+          ],
+          SizedBox(height: expectedAmount == 0 ? AppSpacing.md : AppSpacing.lg),
           ElevatedButton.icon(
             onPressed: onTapStart,
-            icon: const Icon(Icons.navigation_outlined, color: Colors.white),
-            label: const Text('START COLLECTION'),
+            icon: const Icon(Icons.route_outlined, color: Colors.white),
+            label: Text(expectedAmount == 0 ? 'VIEW ROUTE' : 'START COLLECTION'),
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white.withValues(alpha: 0.2),
               foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(56),
+              minimumSize: Size.fromHeight(expectedAmount == 0 ? 46 : 52),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.lg),
