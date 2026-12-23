@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -343,49 +344,67 @@ class CustomerContextCard extends ConsumerWidget {
       );
     }
 
-    return InkWell(
-      onTap: () => _openMap(loc.lat, loc.lng),
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
-        ),
-        decoration: BoxDecoration(
-          color: colors.primary.withValues(alpha: 0.05),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: colors.primary.withValues(alpha: 0.12),
-              radius: 18,
-              child: Icon(Icons.map_outlined, size: 18, color: colors.primary),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Open in Google Maps',
-                    style: AppTypography.bodyMedium.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                    '${loc.lat.toStringAsFixed(5)}, ${loc.lng.toStringAsFixed(5)}',
-                    style: AppTypography.labelSmall.copyWith(color: colors.mutedFg),
-                  ),
-                ],
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: colors.border.withValues(alpha: 0.5)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: double.infinity,
+            height: 160,
+            child: GoogleMap(
+              liteModeEnabled: true,
+              initialCameraPosition: CameraPosition(
+                target: LatLng(loc.lat, loc.lng),
+                zoom: 15.0,
               ),
+              mapType: MapType.normal,
+              myLocationEnabled: false,
+              myLocationButtonEnabled: false,
+              zoomControlsEnabled: false,
+              mapToolbarEnabled: false,
+              markers: {
+                Marker(
+                  markerId: MarkerId(customer.id),
+                  position: LatLng(loc.lat, loc.lng),
+                  infoWindow: InfoWindow(title: customer.name),
+                ),
+              },
+              onTap: (_) => _openMap(loc.lat, loc.lng),
             ),
-            Icon(Icons.directions, color: colors.primary, size: 20),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    'Coordinates: ${loc.lat.toStringAsFixed(5)}, ${loc.lng.toStringAsFixed(5)}',
+                    style: AppTypography.labelSmall.copyWith(color: colors.mutedFg),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () => _openMap(loc.lat, loc.lng),
+                  icon: const Icon(Icons.directions, size: 14),
+                  label: const Text('Open Maps', style: TextStyle(fontSize: 12)),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

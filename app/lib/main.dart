@@ -13,7 +13,7 @@ void main() async {
   // Enable modern renderer for Google Maps on Android without blocking first frame
   final GoogleMapsFlutterPlatform mapsImplementation = GoogleMapsFlutterPlatform.instance;
   if (mapsImplementation is GoogleMapsFlutterAndroid) {
-    mapsImplementation.useAndroidViewSurface = true;
+    mapsImplementation.useAndroidViewSurface = false;
     mapsImplementation.initializeWithRenderer(AndroidMapRenderer.latest).catchError((_) => AndroidMapRenderer.latest);
   }
 

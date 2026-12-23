@@ -2142,6 +2142,7 @@ class _LocationBlockState extends State<_LocationBlock> {
             ],
           ),
           child: ClipRRect(
+            clipBehavior: Clip.none,
             borderRadius: BorderRadius.circular(14),
             child: Stack(
               children: [
