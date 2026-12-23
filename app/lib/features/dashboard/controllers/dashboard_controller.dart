@@ -1,6 +1,7 @@
 import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../data/models/place.dart';
 import '../../../data/models/area.dart';
 import '../../../data/models/customer.dart';
@@ -225,8 +226,8 @@ class DashboardController extends StateNotifier<AsyncValue<DashboardData>> {
           amount: s.totalAmount,
           subtitle: isLend
               ? 'Cash Loan / Lend'
-              : (s.saleType == 'CREDIT'
-                  ? 'Credit Sale · Financed ₹${s.financedAmount}'
+              : (s.financedAmount > 0
+                  ? 'Credit Sale · Financed ${rupees(s.financedAmount)}'
                   : 'Ready Sale'),
           remarks: formattedRemarks,
         ));

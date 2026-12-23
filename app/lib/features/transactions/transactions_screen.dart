@@ -362,8 +362,8 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
         amount: s.totalAmount,
         subtitle: isLend
             ? 'Cash Loan / Lend'
-            : (s.saleType == 'CREDIT'
-                ? 'Credit Sale · Financed ₹${s.financedAmount}'
+            : (s.financedAmount > 0
+                ? 'Credit Sale · Financed ${rupees(s.financedAmount)}'
                 : 'Ready Sale'),
         remarks: formattedRemarks,
       ));
@@ -569,7 +569,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 setState(() {});
               },
               decoration: InputDecoration(
-                hintText: 'Search customer, note, or product...',
+                hintText: 'Search customer, note, product...',
                 prefixIcon: Icon(Icons.search, color: colors.mutedFg),
                 suffixIcon: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -618,7 +618,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: Row(
-              children: ['All', 'Sales', 'Payments', 'Lends', 'Partial', 'Carry-forward']
+              children: ['All', 'Sales', 'Payments', 'Partial', 'Carry-forward']
                   .map((kind) {
                 final isSelected = kindParam == kind;
                 return Padding(

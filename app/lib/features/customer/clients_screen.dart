@@ -213,7 +213,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
 
     final isKeyboardOpen = MediaQuery.of(context).viewInsets.bottom > 0;
     final rawSafeAreaBottom = MediaQueryData.fromView(View.of(context)).padding.bottom;
-    final statusOptions = ['All', 'Outstanding', 'Lend', 'Settled'];
+    final statusOptions = ['All', 'Outstanding', 'Settled'];
 
     return AppScaffold(
       blendHeader: true,
@@ -334,7 +334,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val),
               decoration: InputDecoration(
-                hintText: 'Search by name, phone, or address...',
+                hintText: 'Search name, phone, address...',
                 prefixIcon: Icon(Icons.search, color: colors.mutedFg),
                 suffixIcon: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -702,7 +702,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
     List<Area> allAreas,
   ) {
     final colors = context.colors;
-    final statusOptions = ['All', 'Outstanding', 'Lend', 'Settled'];
+    final statusOptions = ['All', 'Outstanding', 'Settled'];
 
     showModalBottomSheet(
       context: context,

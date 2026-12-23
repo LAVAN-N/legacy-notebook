@@ -352,7 +352,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
           onPressed: _handleBack,
         ),
         title:
-            Text(widget.customer != null ? 'Edit Client' : 'New Credit Sale'),
+            Text(widget.customer != null ? 'Edit Client' : 'New Client Sale'),
         body: SingleChildScrollView(
           physics: const ClampingScrollPhysics(),
           child: Padding(

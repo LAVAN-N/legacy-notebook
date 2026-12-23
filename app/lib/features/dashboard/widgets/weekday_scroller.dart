@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_typography.dart';
 
@@ -17,51 +16,55 @@ class WeekdayScroller extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final weekdays = [
+    const weekdays = [
       'Monday',
       'Tuesday',
       'Wednesday',
       'Thursday',
       'Friday',
       'Saturday',
-      'Sunday'
+      'Sunday',
     ];
 
     return SizedBox(
-      height: 48,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        itemCount: weekdays.length,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
-        itemBuilder: (context, index) {
-          final day = weekdays[index];
-          final isSelected = day == selectedDay;
-
-          return Semantics(
-            selected: isSelected,
-            label: 'Weekday tab $day',
-            child: InkWell(
-              onTap: () => onTapDay(day),
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: isSelected ? colors.primary : colors.muted,
+      height: 44,
+      child: Row(
+        children: [
+          for (int i = 0; i < weekdays.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(
+              child: Semantics(
+                selected: weekdays[i] == selectedDay,
+                label: 'Weekday tab ${weekdays[i]}',
+                child: InkWell(
+                  onTap: () => onTapDay(weekdays[i]),
                   borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                alignment: Alignment.center,
-                child: Text(
-                  day.substring(0, 3), // e.g. Mon, Tue
-                  style: AppTypography.labelMedium.copyWith(
-                    color: isSelected ? Colors.white : colors.mutedFg,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: weekdays[i] == selectedDay
+                          ? colors.primary
+                          : colors.muted,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      weekdays[i].substring(0, 3),
+                      maxLines: 1,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: weekdays[i] == selectedDay
+                            ? Colors.white
+                            : colors.mutedFg,
+                        fontWeight: weekdays[i] == selectedDay
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          );
-        },
+          ],
+        ],
       ),
     );
   }

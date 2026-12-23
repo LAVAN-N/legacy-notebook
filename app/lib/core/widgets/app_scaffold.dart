@@ -80,6 +80,11 @@ class _AppScaffoldState extends State<AppScaffold> {
       systemNavigationBarContrastEnforced: false,
     );
 
+    final isTopLevelTab = location == '/' ||
+        location == '/inventory' ||
+        location == '/transactions' ||
+        location == '/profile';
+
     final isLeafScreen = location == '/splash' ||
         location == '/customer/new' ||
         location.contains('/collect') ||
@@ -95,7 +100,7 @@ class _AppScaffoldState extends State<AppScaffold> {
       appBar: widget.title != null
           ? AppBar(
               leading: widget.appBarLeading ??
-                  (backTarget != null
+                  (!isTopLevelTab && backTarget != null
                       ? IconButton(
                           icon: const Icon(Icons.arrow_back),
                           onPressed: () {
