@@ -11,3 +11,4 @@ key.properties
 .env*
 dart_defines.json
 !dart_defines.example.json
+.agents
