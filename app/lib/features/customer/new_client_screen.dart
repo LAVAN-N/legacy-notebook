@@ -1505,7 +1505,7 @@ class _AddAreaSheetState extends State<_AddAreaSheet> {
   }
 }
 
-class _NomineesBlock extends StatefulWidget {
+class _NomineesBlock extends ConsumerStatefulWidget {
   const _NomineesBlock({
     required this.nominees,
     required this.controller,
@@ -1521,10 +1521,10 @@ class _NomineesBlock extends StatefulWidget {
   final String currentAlternatePhone;
 
   @override
-  State<_NomineesBlock> createState() => _NomineesBlockState();
+  ConsumerState<_NomineesBlock> createState() => _NomineesBlockState();
 }
 
-class _NomineesBlockState extends State<_NomineesBlock> {
+class _NomineesBlockState extends ConsumerState<_NomineesBlock> {
   void _openNomineeBottomSheet([Nominee? nominee]) {
     showNomineeBottomSheet(
       context: context,
@@ -1540,6 +1540,10 @@ class _NomineesBlockState extends State<_NomineesBlock> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final nominees = widget.nominees;
+    final editingCustomerId =
+        ref.watch(newClientControllerProvider).editingCustomerId;
+    final allCustomers =
+        ref.watch(customersStreamProvider).value ?? const <Customer>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1562,40 +1566,77 @@ class _NomineesBlockState extends State<_NomineesBlock> {
 
         // List of chips/cards
         if (nominees.isNotEmpty) ...[
-          ...nominees.map((n) => Card(
-                margin: const EdgeInsets.only(bottom: AppSpacing.sm),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  side: BorderSide(color: colors.border),
+          ...nominees.map((n) {
+            final linked = findLinkedCustomerByPhone(
+              allCustomers,
+              n.phone,
+              excludeCustomerId: editingCustomerId,
+            );
+            return Card(
+              margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(
+                  color: linked != null
+                      ? colors.primary.withValues(alpha: 0.4)
+                      : colors.border,
                 ),
-                child: ListTile(
-                  title: Text(n.name,
+              ),
+              child: ListTile(
+                title: Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      n.name,
                       style: AppTypography.bodyMedium
-                          .copyWith(fontWeight: FontWeight.bold)),
-                  subtitle: Text(
-                    '${n.relation ?? ''}${n.phone.isNotEmpty ? ' · ${n.phone}' : ''}',
-                    style:
-                        AppTypography.bodySmall.copyWith(color: colors.mutedFg),
-                  ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: Icon(Icons.edit, size: 20, color: colors.primary),
-                        onPressed: () => _openNomineeBottomSheet(n),
-                        tooltip: 'Edit Nominee',
+                          .copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    if (linked != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'Client · ${linked.customerCode}',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.primary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
-                      IconButton(
-                        icon: Icon(Icons.delete,
-                            size: 20, color: colors.destructive),
-                        onPressed: () => widget.controller.removeNominee(n.id),
-                        tooltip: 'Remove Nominee',
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
-              )),
+                subtitle: Text(
+                  '${n.relation ?? ''}${n.phone.isNotEmpty ? ' · ${n.phone}' : ''}',
+                  style:
+                      AppTypography.bodySmall.copyWith(color: colors.mutedFg),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.edit, size: 20, color: colors.primary),
+                      onPressed: () => _openNomineeBottomSheet(n),
+                      tooltip: 'Edit Nominee',
+                    ),
+                    IconButton(
+                      icon: Icon(Icons.delete,
+                          size: 20, color: colors.destructive),
+                      onPressed: () => widget.controller.removeNominee(n.id),
+                      tooltip: 'Remove Nominee',
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
           const SizedBox(height: AppSpacing.sm),
         ],
 

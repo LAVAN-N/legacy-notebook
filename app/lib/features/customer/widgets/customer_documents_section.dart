@@ -1,17 +1,23 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/weekday_constants.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/id_proof.dart';
+import '../../../data/providers.dart';
+import 'nominee_bottom_sheet.dart';
 
 /// Nominees and ID proofs section extracted from [CustomerContextCard].
-class CustomerDocumentsSection extends StatelessWidget {
+class CustomerDocumentsSection extends ConsumerWidget {
   const CustomerDocumentsSection({
     super.key,
     required this.customer,
@@ -206,11 +212,12 @@ class CustomerDocumentsSection extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     if (customer.nominees.isEmpty && customer.idProofs.isEmpty) {
       return const SizedBox.shrink();
     }
+    final allCustomers = ref.watch(customersStreamProvider).value ?? const <Customer>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,42 +228,104 @@ class CustomerDocumentsSection extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           _buildHeader(context, 'Nominees', Icons.people_outline),
           const SizedBox(height: AppSpacing.sm),
-          ...customer.nominees.map(
-            (n) => Card(
+          ...customer.nominees.map((n) {
+            final linked = findLinkedCustomerByPhone(
+              allCustomers,
+              n.phone,
+              excludeCustomerId: customer.id,
+            );
+            return Card(
               margin: const EdgeInsets.only(bottom: AppSpacing.sm),
               elevation: 0,
               color: colors.muted.withValues(alpha: 0.25),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                side: BorderSide(color: colors.border.withValues(alpha: 0.3)),
+                side: BorderSide(
+                  color: linked != null
+                      ? colors.primary.withValues(alpha: 0.35)
+                      : colors.border.withValues(alpha: 0.3),
+                ),
               ),
+              clipBehavior: Clip.antiAlias,
               child: ListTile(
                 dense: true,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: 4),
+                contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md, vertical: 4),
+                onTap: linked != null
+                    ? () {
+                        final day = WeekdayConstants.nameForId(linked.weekdayId);
+                        context.push(Routes.customer(
+                          day,
+                          linked.placeId,
+                          linked.areaId,
+                          linked.id,
+                        ));
+                      }
+                    : null,
                 leading: CircleAvatar(
                   backgroundColor: colors.primary.withValues(alpha: 0.1),
                   radius: 16,
-                  child: Icon(Icons.person, size: 16, color: colors.primary),
+                  child: Icon(
+                    linked != null ? Icons.verified_user_outlined : Icons.person,
+                    size: 16,
+                    color: colors.primary,
+                  ),
                 ),
-                title: Text(
-                  n.name,
-                  style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold),
+                title: Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      n.name,
+                      style: AppTypography.bodyMedium
+                          .copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    if (linked != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'Client · ${linked.customerCode}',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.primary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 subtitle: Text(
-                  '${n.relation ?? 'Nominee'}${n.phone.isNotEmpty ? ' · ${n.phone}' : ''}',
+                  '${n.relation ?? 'Nominee'}${n.phone.isNotEmpty ? ' · ${n.phone}' : ''}${linked != null ? ' · Tap to view profile' : ''}',
                   style: AppTypography.labelSmall,
                 ),
-                trailing: n.phone.isNotEmpty
-                    ? IconButton(
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (n.phone.isNotEmpty)
+                      IconButton(
                         icon: const Icon(Icons.phone_in_talk, size: 16),
                         onPressed: () => _callPhone(n.phone),
                         color: colors.primary,
-                      )
-                    : null,
+                        constraints: const BoxConstraints(),
+                        padding: const EdgeInsets.all(6),
+                      ),
+                    if (linked != null)
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18,
+                        color: colors.primary,
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ),
+            );
+          }),
         ],
         if (customer.idProofs.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),

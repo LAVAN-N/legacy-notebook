@@ -10,6 +10,31 @@ import '../../../data/models/nominee.dart';
 import '../../../data/providers.dart';
 import '../new_client_controller.dart';
 
+/// Finds an existing customer whose primary or alternate phone matches
+/// [rawPhone] (comparing the last 10 digits), excluding [excludeCustomerId].
+Customer? findLinkedCustomerByPhone(
+  List<Customer> customers,
+  String rawPhone, {
+  String? excludeCustomerId,
+}) {
+  final digits = rawPhone.replaceAll(RegExp(r'\D'), '');
+  if (digits.length < 10) return null;
+  final target = digits.substring(digits.length - 10);
+
+  String last10(String input) {
+    final d = input.replaceAll(RegExp(r'\D'), '');
+    return d.length >= 10 ? d.substring(d.length - 10) : d;
+  }
+
+  for (final c in customers) {
+    if (excludeCustomerId != null && c.id == excludeCustomerId) continue;
+    if (last10(c.phone) == target) return c;
+    final alt = c.alternatePhone;
+    if (alt != null && alt.isNotEmpty && last10(alt) == target) return c;
+  }
+  return null;
+}
+
 /// Opens the Add / Edit Nominee bottom sheet with a New vs Existing Customer
 /// toggle, live customer search, and automatic phone duplicate detection.
 Future<void> showNomineeBottomSheet({
