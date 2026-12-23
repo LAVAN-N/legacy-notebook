@@ -33,6 +33,33 @@ class CustomerContextCard extends ConsumerWidget {
     } catch (_) {}
   }
 
+  Future<void> _openWhatsApp(String phone) async {
+    final digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return;
+    final normalized = digits.length == 10 ? '91$digits' : digits;
+    try {
+      await launchUrl(
+        Uri.parse('https://wa.me/$normalized'),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {}
+  }
+
+  String _formatSinceDuration(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final created = DateTime(date.year, date.month, date.day);
+    final days = today.difference(created).inDays;
+    if (days < 1) return 'Since today';
+    if (days < 30) return 'Since ${days}d';
+    if (days < 365) return 'Since ${(days / 30).floor()}mo';
+    return 'Since ${(days / 365).floor()}yr';
+  }
+
+  String _formatFullDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}-${date.month.toString().padLeft(2, '0')}-${date.year}';
+  }
+
   Future<void> _openMap(double lat, double lng) async {
     try {
       await launchUrl(Uri.parse('https://www.google.com/maps?q=$lat,$lng'));
@@ -99,24 +126,15 @@ class CustomerContextCard extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: statusColor.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(4),
-                              border: Border.all(
-                                  color: statusColor.withValues(alpha: 0.3)),
+                          const SizedBox(height: 2),
+                          Text(
+                            customer.customerCode,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: colors.mutedFg,
+                              fontWeight: FontWeight.w400,
                             ),
-                            child: Text(
-                              customer.status.replaceAll('_', ' '),
-                              style: AppTypography.labelSmall.copyWith(
-                                color: statusColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 9,
-                              ),
-                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
@@ -126,6 +144,12 @@ class CustomerContextCard extends ConsumerWidget {
                       icon: Icon(Icons.call_outlined,
                           size: 20, color: colors.primary),
                       onPressed: () => _callPhone(customer.phone),
+                    ),
+                    IconButton(
+                      tooltip: 'WhatsApp',
+                      icon: Icon(Icons.chat_outlined,
+                          size: 20, color: colors.primary),
+                      onPressed: () => _openWhatsApp(customer.phone),
                     ),
                     IconButton(
                       tooltip: 'Edit customer',
@@ -158,8 +182,11 @@ class CustomerContextCard extends ConsumerWidget {
                   runSpacing: 6,
                   children: [
                     _MetaPill(
-                      icon: Icons.tag,
-                      label: customer.customerCode,
+                      icon: Icons.circle,
+                      iconColor: statusColor,
+                      iconSize: 8,
+                      label: customer.status.replaceAll('_', ' '),
+                      textColor: statusColor,
                       colors: colors,
                     ),
                     _MetaPill(
@@ -183,11 +210,13 @@ class CustomerContextCard extends ConsumerWidget {
                         colors: colors,
                       ),
                     if (createdDate != null)
-                      _MetaPill(
-                        icon: Icons.event_available_outlined,
-                        label:
-                            'Since ${createdDate!.day.toString().padLeft(2, '0')}-${createdDate!.month.toString().padLeft(2, '0')}-${createdDate!.year}',
-                        colors: colors,
+                      Tooltip(
+                        message: _formatFullDate(createdDate!),
+                        child: _MetaPill(
+                          icon: Icons.event_available_outlined,
+                          label: _formatSinceDuration(createdDate!),
+                          colors: colors,
+                        ),
                       ),
                   ],
                 ),
@@ -454,50 +483,45 @@ class CustomerContextCard extends ConsumerWidget {
     required IconData icon,
     required AppColors colors,
   }) {
-    return InkWell(
-      onTap: () => _callPhone(phone),
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-        decoration: BoxDecoration(
-          color: colors.primary.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: colors.primary.withValues(alpha: 0.15)),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: colors.primary.withValues(alpha: 0.1),
-              radius: 14,
-              child: Icon(icon, size: 14, color: colors.primary),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: AppTypography.labelSmall
-                        .copyWith(color: colors.mutedFg, fontSize: 9),
+    return Container(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: colors.muted.withValues(alpha: 0.25),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: colors.border.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: colors.muted,
+            radius: 14,
+            child: Icon(icon, size: 14, color: colors.mutedFg),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.labelSmall
+                      .copyWith(color: colors.mutedFg, fontSize: 9),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  phone,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.foreground,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    phone,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: colors.primary,
-                      fontWeight: FontWeight.bold,
-                      decoration: TextDecoration.underline,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -508,11 +532,17 @@ class _MetaPill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.colors,
+    this.iconColor,
+    this.iconSize = 12,
+    this.textColor,
   });
 
   final IconData icon;
   final String label;
   final AppColors colors;
+  final Color? iconColor;
+  final double iconSize;
+  final Color? textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -526,12 +556,12 @@ class _MetaPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: colors.mutedFg),
+          Icon(icon, size: iconSize, color: iconColor ?? colors.mutedFg),
           const SizedBox(width: 4),
           Text(
             label,
             style: AppTypography.labelSmall.copyWith(
-              color: colors.foreground,
+              color: textColor ?? colors.foreground,
               fontWeight: FontWeight.w600,
               fontSize: 11,
             ),
