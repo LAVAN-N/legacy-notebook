@@ -4,6 +4,8 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/confirm_snackbar.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/providers.dart';
+import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../route/controllers/route_controller.dart';
 import '../controllers/customer_controller.dart';
 
 class EditCustomerSheet extends ConsumerStatefulWidget {
@@ -71,12 +73,37 @@ class _EditCustomerSheetState extends ConsumerState<EditCustomerSheet> {
 
       await ref.read(customerRepositoryProvider).updateCustomer(updated);
       ref.invalidate(customerDetailControllerProvider(widget.customer.id));
+      ref.invalidate(dashboardControllerProvider);
+      ref.invalidate(areaCustomersProvider(widget.customer.areaId));
+      ref.invalidate(placeAreasProvider(widget.customer.placeId));
+      ref.invalidate(weekdayPlacesProvider(widget.customer.weekdayId));
 
       if (!mounted) return;
+      final original = widget.customer;
+      final messenger = ScaffoldMessenger.of(context);
+      final container = ProviderScope.containerOf(context, listen: false);
+      final customerRepo = container.read(customerRepositoryProvider);
+
       ConfirmSnackbar.show(
         context,
         message: 'Customer updated',
-        onUndo: () {},
+        onUndo: () async {
+          try {
+            await customerRepo.updateCustomer(original);
+            container.invalidate(customerDetailControllerProvider(original.id));
+            container.invalidate(dashboardControllerProvider);
+            container.invalidate(areaCustomersProvider(original.areaId));
+            container.invalidate(placeAreasProvider(original.placeId));
+            container.invalidate(weekdayPlacesProvider(original.weekdayId));
+            messenger.showSnackBar(
+              const SnackBar(content: Text('Customer changes reverted.')),
+            );
+          } catch (e) {
+            messenger.showSnackBar(
+              SnackBar(content: Text('Failed to undo customer edit: $e')),
+            );
+          }
+        },
       );
       Navigator.pop(context, updated);
     } catch (e) {

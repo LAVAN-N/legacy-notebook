@@ -17,6 +17,7 @@ import '../../data/models/outstanding.dart';
 import '../../core/utils/idempotency.dart';
 import 'controllers/customer_controller.dart';
 import '../dashboard/controllers/dashboard_controller.dart';
+import '../route/controllers/route_controller.dart';
 import 'widgets/customer_context_card.dart';
 import 'widgets/financial_summary_block.dart';
 import 'widgets/timeline_entry_tile.dart';
@@ -211,44 +212,13 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
         final customer = data.customer;
         final outstanding = data.outstanding;
         final timeline = data.timeline;
-
-        // Extract and group sale activities by date (day)
-        final groupedSalesMap = <DateTime, List<SaleActivity>>{};
-        for (final activity in timeline) {
-          if (activity is SaleActivity) {
-            final dateOnly = DateTime(activity.at.year, activity.at.month, activity.at.day);
-            groupedSalesMap.putIfAbsent(dateOnly, () => []).add(activity);
-          }
-        }
-        
-        final groupedSales = groupedSalesMap.entries.map((e) {
-          final sales = e.value;
-          final hasLend = sales.any((s) => s.saleType.toUpperCase() == 'LEND');
-          final hasCredit = sales.any((s) => s.saleType.toUpperCase() == 'CREDIT');
-          final derivedType = hasLend ? 'LEND' : (hasCredit ? 'CREDIT' : 'READY');
-          return GroupedSales(
-            date: e.key,
-            saleType: derivedType,
-            sales: sales,
-          );
-        }).toList();
-        
-        groupedSales.sort((a, b) => b.date.compareTo(a.date));
-
-        // Group activities by date for calendar view conditionally
-        final activitiesByDate = _isCalendarView
-            ? () {
-                final map = <DateTime, List<Activity>>{};
-                for (final activity in timeline) {
-                  final dateOnly = DateTime(activity.at.year, activity.at.month, activity.at.day);
-                  map.putIfAbsent(dateOnly, () => []).add(activity);
-                }
-                return map;
-              }()
-            : const <DateTime, List<Activity>>{};
+        final groupedSales = data.groupedSales;
+        final activitiesByDate =
+            _isCalendarView ? data.activitiesByDate : const <DateTime, List<Activity>>{};
 
         final visibleTimeline = timeline.take(_activityLimit).toList();
         final hasMore = timeline.length > _activityLimit;
+        final remainingCount = timeline.length - visibleTimeline.length;
 
         return AppScaffold(
           extendBody: true,
@@ -303,13 +273,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                       // Identity Block
                       CustomerContextCard(
                         customer: customer,
-                        createdDate: () {
-                          final sales = timeline.whereType<SaleActivity>();
-                          if (sales.isNotEmpty) {
-                            return sales.last.at;
-                          }
-                          return timeline.isNotEmpty ? timeline.last.at : null;
-                        }(),
+                        createdDate: data.createdDate,
                       ),
                       const SizedBox(height: AppSpacing.lg),
 
@@ -414,7 +378,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                                 });
                               },
                               icon: const Icon(Icons.add),
-                              label: const Text('LOAD MORE'),
+                              label: Text('LOAD MORE ($remainingCount left)'),
                               style: TextButton.styleFrom(
                                 foregroundColor: colors.primary,
                               ),
@@ -451,6 +415,9 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                               if (mounted) {
                                 ref.invalidate(customerDetailControllerProvider(widget.customerId));
                                 ref.invalidate(dashboardControllerProvider);
+                                ref.invalidate(areaCustomersProvider(customer.areaId));
+                                ref.invalidate(placeAreasProvider(customer.placeId));
+                                ref.invalidate(weekdayPlacesProvider(customer.weekdayId));
                               }
                             },
                             icon: const Icon(Icons.shopping_bag),
@@ -479,6 +446,9 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                                   if (mounted) {
                                     ref.invalidate(customerDetailControllerProvider(widget.customerId));
                                     ref.invalidate(dashboardControllerProvider);
+                                    ref.invalidate(areaCustomersProvider(customer.areaId));
+                                    ref.invalidate(placeAreasProvider(customer.placeId));
+                                    ref.invalidate(weekdayPlacesProvider(customer.weekdayId));
                                   }
                                 },
                           icon: const Icon(Icons.wallet_giftcard),

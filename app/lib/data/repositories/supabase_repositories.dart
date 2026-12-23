@@ -1359,9 +1359,30 @@ class SupabaseProductRepository implements ProductRepository {
 
   @override
   Future<Product?> getProductById(String id) async {
-    final all = await getProducts();
-    final matches = all.where((p) => p.id == id);
-    return matches.isEmpty ? null : matches.first;
+    final m = await _client
+        .from('product_stock_view')
+        .select()
+        .eq('product_id', id)
+        .maybeSingle();
+    if (m == null) return null;
+    return Product.fromJson({
+      'id': m['product_id'] ?? m['id'],
+      'sku': m['sku'],
+      'name': m['name'],
+      'brand': m['brand'],
+      'categoryId': m['category_id'],
+      'minimumStock': m['minimum_stock'] ?? 5,
+      'stock': m['current_stock'] ?? m['stock'] ?? 0,
+      'costPrice': m['cost_price'] ?? 0,
+      'sellingPrice': m['selling_price'] ?? 0,
+      'mrp': m['mrp'] ?? 0,
+      'imageUrl': m['image_url'],
+      'imageUrl2': m['image_url2'],
+      'description': m['description'],
+      'mfgDate': m['mfg_date'] ?? 'JAN 2026',
+      'warranty': (m['warranty'] as num?)?.toDouble() ?? 0.0,
+      'updatedAt': m['updated_at'],
+    });
   }
 
   @override

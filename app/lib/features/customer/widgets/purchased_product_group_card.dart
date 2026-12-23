@@ -79,6 +79,7 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
     final firstItem = widget.groupItems.first;
     final hasMultiple = widget.groupItems.length > 1;
 
+    final totalGroupQty = widget.groupItems.fold<int>(0, (sum, i) => sum + i.quantity);
     final totalGroupPrice = widget.groupItems.fold<int>(0, (sum, i) => sum + i.totalPrice);
     final totalGroupCollected = widget.groupItems.fold<int>(0, (sum, i) => sum + i.collectedAmount);
     final allSettled = widget.groupItems.every((i) => i.status == 'settled');
@@ -145,7 +146,7 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                '${widget.groupItems.length} ${widget.groupItems.length > 1 ? "Units / Purchases" : "Unit"}',
+                                '$totalGroupQty ${totalGroupQty > 1 ? "Units" : "Unit"}',
                                 style: AppTypography.labelSmall.copyWith(
                                   color: colors.primary,
                                   fontWeight: FontWeight.bold,
@@ -245,7 +246,12 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                     final canSettle = isPurchased && isFullyPaid;
 
                     final label = item.unitLabel ??
-                        (hasMultiple ? 'Purchase #${widget.groupItems.length - idx}' : null);
+                        (item.quantity > 1
+                            ? '×${item.quantity}'
+                            : (hasMultiple ? 'Purchase #${widget.groupItems.length - idx}' : null));
+                    final double itemProgress = item.totalPrice > 0
+                        ? (item.collectedAmount / item.totalPrice).clamp(0.0, 1.0)
+                        : 1.0;
 
                     return Container(
                       margin: EdgeInsets.only(bottom: idx == widget.groupItems.length - 1 ? 0 : 8),
@@ -337,7 +343,9 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Price: ${rupees(item.totalPrice)}',
+                                      item.quantity > 1
+                                          ? 'Price: ${rupees(item.totalPrice)} (${item.quantity} × ${rupees(item.unitPrice)})'
+                                          : 'Price: ${rupees(item.totalPrice)}',
                                       style: AppTypography.bodySmall.copyWith(
                                         color: colors.mutedFg,
                                         decoration: isReturned ? TextDecoration.lineThrough : null,
@@ -352,7 +360,7 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                                           fontWeight: FontWeight.bold,
                                         ),
                                       )
-                                    else
+                                    else ...[
                                       Text(
                                         'Collected: ${rupees(item.collectedAmount)} / ${rupees(item.totalPrice)}',
                                         style: AppTypography.bodySmall.copyWith(
@@ -360,6 +368,19 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                                           fontWeight: isSettled ? FontWeight.bold : FontWeight.w600,
                                         ),
                                       ),
+                                      const SizedBox(height: 4),
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(4),
+                                        child: LinearProgressIndicator(
+                                          value: itemProgress,
+                                          minHeight: 4,
+                                          backgroundColor: colors.muted.withValues(alpha: 0.35),
+                                          valueColor: AlwaysStoppedAnimation<Color>(
+                                            isSettled || isFullyPaid ? colors.success : colors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -492,7 +513,7 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Confirm returning ${item.productName}${item.unitLabel != null ? " (${item.unitLabel})" : ""}?\n\nThis will restock the product. Return Credit: ${rupees(item.collectedAmount)}.',
+                    'Confirm returning ${item.productName}${item.quantity > 1 ? " (all ${item.quantity} units)" : (item.unitLabel != null ? " (${item.unitLabel})" : "")}?\n\nThis will restock the product. Return Credit: ${rupees(item.collectedAmount)}.',
                     style: AppTypography.bodyMedium.copyWith(color: colors.foreground),
                   ),
                   const SizedBox(height: 12),

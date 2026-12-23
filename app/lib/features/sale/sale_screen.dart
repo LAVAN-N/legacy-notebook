@@ -17,6 +17,9 @@ import '../../core/utils/haptics.dart';
 import '../../data/models/product.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/providers.dart';
+import '../customer/controllers/customer_controller.dart';
+import '../dashboard/controllers/dashboard_controller.dart';
+import '../route/controllers/route_controller.dart';
 
 import 'controllers/sale_controller.dart';
 
@@ -122,14 +125,47 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
 
       if (success && mounted) {
         final state = ref.read(saleControllerProvider(widget.customerId));
+        final customer = state.customer;
+        final messenger = ScaffoldMessenger.of(context);
+        final container = ProviderScope.containerOf(context, listen: false);
+        final saleRepo = container.read(saleRepositoryProvider);
+
+        // Resolve the newly saved sale ID before exiting so UNDO never touches defunct context
+        String? savedSaleId;
+        try {
+          final sales = await saleRepo.getSalesByCustomer(customer.id);
+          if (sales.isNotEmpty) {
+            sales.sort((a, b) => b.saleDatetime.compareTo(a.saleDatetime));
+            savedSaleId = sales.first.id;
+          }
+        } catch (_) {}
+
+        if (!mounted) return;
         ConfirmSnackbar.show(
           context,
-          message: 'Successfully recorded ${state.saleType} Sale for ${state.customer.name}',
-          onUndo: () {
-            // Simply log undo requested
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Sale transaction undo requested.')),
-            );
+          message: 'Successfully recorded ${state.saleType} Sale for ${customer.name}',
+          onUndo: () async {
+            if (savedSaleId == null) {
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Could not find sale to undo.')),
+              );
+              return;
+            }
+            try {
+              await saleRepo.undoSale(savedSaleId);
+              container.invalidate(customerDetailControllerProvider(customer.id));
+              container.invalidate(dashboardControllerProvider);
+              container.invalidate(areaCustomersProvider(customer.areaId));
+              container.invalidate(placeAreasProvider(customer.placeId));
+              container.invalidate(weekdayPlacesProvider(customer.weekdayId));
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Sale undone.')),
+              );
+            } catch (e) {
+              messenger.showSnackBar(
+                SnackBar(content: Text('Failed to undo sale: $e')),
+              );
+            }
           },
         );
         if (mounted) {

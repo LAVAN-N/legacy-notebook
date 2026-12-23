@@ -1343,9 +1343,31 @@ class LocalSqliteProductRepository implements ProductRepository {
 
   @override
   Future<Product?> getProductById(String id) async {
-    final all = await getProducts();
-    final matches = all.where((p) => p.id == id);
-    return matches.isEmpty ? null : matches.first;
+    final db = await DatabaseHelper.instance.database;
+    final maps = await db.rawQuery(
+      'SELECT * FROM product_stock_view WHERE product_id = ? LIMIT 1',
+      [id],
+    );
+    if (maps.isEmpty) return null;
+    final m = maps.first;
+    return Product(
+      id: m['product_id'] as String,
+      sku: m['sku'] as String,
+      name: m['name'] as String,
+      brand: m['brand'] as String,
+      categoryId: m['category_id'] as String,
+      minimumStock: m['minimum_stock'] as int,
+      stock: (m['current_stock'] as num).toInt(),
+      costPrice: m['cost_price'] as int,
+      sellingPrice: m['selling_price'] as int,
+      mrp: m['mrp'] as int,
+      imageUrl: m['image_url'] as String?,
+      imageUrl2: m['image_url2'] as String?,
+      description: m['description'] as String?,
+      mfgDate: m['mfg_date'] as String? ?? 'JAN 2026',
+      warranty: (m['warranty'] as num?)?.toDouble() ?? 0.0,
+      updatedAt: m['updated_at'] as String?,
+    );
   }
 
   @override

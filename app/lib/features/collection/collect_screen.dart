@@ -14,6 +14,10 @@ import '../../core/router/navigation_shell.dart';
 import '../../core/router/routes.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/haptics.dart';
+import '../../data/providers.dart';
+import '../customer/controllers/customer_controller.dart';
+import '../dashboard/controllers/dashboard_controller.dart';
+import '../route/controllers/route_controller.dart';
 import 'controllers/collect_controller.dart';
 
 class CollectScreen extends ConsumerStatefulWidget {
@@ -111,16 +115,49 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
 
       if (success && mounted) {
         final state = ref.read(collectControllerProvider(widget.customerId));
-        final customerName = state.customer.name;
+        final customer = state.customer;
+        final customerName = customer.name;
+        final messenger = ScaffoldMessenger.of(context);
+        final container = ProviderScope.containerOf(context, listen: false);
+        final collectionRepo = container.read(collectionRepositoryProvider);
 
+        // Resolve the newly saved collection ID before exiting so UNDO never touches defunct context
+        String? savedCollectionId;
+        try {
+          final allCols = await collectionRepo.getAllCollections();
+          final custCols = allCols.where((c) => c.customerId == customer.id).toList()
+            ..sort((a, b) => b.visitDatetime.compareTo(a.visitDatetime));
+          if (custCols.isNotEmpty) {
+            savedCollectionId = custCols.first.id;
+          }
+        } catch (_) {}
+
+        if (!mounted) return;
         ConfirmSnackbar.show(
           context,
           message: 'Collected ${rupees(state.amount)} for $customerName',
-          onUndo: () {
-            // Simply call undo on the mock repo or display undo alert
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Transaction undo requested.')),
-            );
+          onUndo: () async {
+            if (savedCollectionId == null) {
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Could not find collection to undo.')),
+              );
+              return;
+            }
+            try {
+              await collectionRepo.undoCollection(savedCollectionId);
+              container.invalidate(customerDetailControllerProvider(customer.id));
+              container.invalidate(dashboardControllerProvider);
+              container.invalidate(areaCustomersProvider(customer.areaId));
+              container.invalidate(placeAreasProvider(customer.placeId));
+              container.invalidate(weekdayPlacesProvider(customer.weekdayId));
+              messenger.showSnackBar(
+                const SnackBar(content: Text('Collection undone.')),
+              );
+            } catch (e) {
+              messenger.showSnackBar(
+                SnackBar(content: Text('Failed to undo collection: $e')),
+              );
+            }
           },
         );
         if (mounted) {
