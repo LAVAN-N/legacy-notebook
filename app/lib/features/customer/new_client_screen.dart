@@ -46,6 +46,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
   late TextEditingController _placeNameController;
   late TextEditingController _areaNameController;
   bool _isSubmitting = false;
+  int _currentStep = 0; // 0: Route & Identity, 1: Location & Residence, 2: Nominees & Proofs
 
   @override
   void initState() {
@@ -332,16 +333,71 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     }
   }
 
+  void _nextStep(NewClientController controller, NewClientFormState formState, AppColors colors) {
+    controller.syncFromInputs(
+      name: _nameController.text,
+      phone: _phoneController.text,
+      alternatePhone: _alternatePhoneController.text,
+      address: _addressController.text,
+      landmark: _landmarkController.text,
+      notes: _notesController.text,
+    );
+    controller.setYearsAtAddress(
+      int.tryParse(_yearsAtAddressController.text.trim()),
+    );
+
+    if (_currentStep == 0) {
+      if (formState.weekdayId.isEmpty ||
+          formState.placeId.isEmpty ||
+          formState.areaId.isEmpty ||
+          _nameController.text.trim().isEmpty ||
+          _phoneController.text.replaceAll(RegExp(r'\D'), '').length < 10) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Please complete route, name, and 10-digit phone.'),
+            backgroundColor: colors.destructive,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    } else if (_currentStep == 1) {
+      if (_addressController.text.trim().isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Please enter the client address.'),
+            backgroundColor: colors.destructive,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+    }
+
+    if (_currentStep < 2) {
+      setState(() => _currentStep++);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
     final formState = ref.watch(newClientControllerProvider);
     final controller = ref.read(newClientControllerProvider.notifier);
+    const stepTitles = [
+      'Route & Identity',
+      'Location & Residence',
+      'Nominees & Proofs',
+    ];
 
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
+        if (_currentStep > 0) {
+          setState(() => _currentStep--);
+          return;
+        }
         _handleBack();
       },
       child: AppScaffold(
@@ -349,47 +405,117 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
         showSyncIndicator: false,
         appBarLeading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: _handleBack,
+          onPressed: () {
+            if (_currentStep > 0) {
+              setState(() => _currentStep--);
+            } else {
+              _handleBack();
+            }
+          },
         ),
-        title:
-            Text(widget.customer != null ? 'Edit Client' : 'New Client Sale'),
-        body: SingleChildScrollView(
-          physics: const ClampingScrollPhysics(),
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Route Placement Section
-                _RouteSection(
-                  state: formState,
-                  controller: controller,
-                  onAddPlace: _showAddPlaceSheet,
-                  onAddArea: _showAddAreaSheet,
-                  onEditPlace: _showEditPlaceDialog,
-                  onDeletePlace: _showDeletePlaceDialog,
-                  onEditArea: _showEditAreaDialog,
-                  onDeleteArea: _showDeleteAreaDialog,
-                  colors: colors,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-
-                // Customer Details Section
-                _CustomerDetailsSection(
-                  state: formState,
-                  nameController: _nameController,
-                  phoneController: _phoneController,
-                  alternatePhoneController: _alternatePhoneController,
-                  yearsAtAddressController: _yearsAtAddressController,
-                  addressController: _addressController,
-                  landmarkController: _landmarkController,
-                  notesController: _notesController,
-                  controller: controller,
-                  colors: colors,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-
-                // Action Buttons
+        title: Text(widget.customer != null ? 'Edit Client' : 'New Client'),
+        body: Column(
+          children: [
+            // Stepper Progress Header
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Step ${_currentStep + 1} of 3 · ${stepTitles[_currentStep]}',
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          for (int i = 0; i < 3; i++)
+                            Container(
+                              margin: const EdgeInsets.only(left: 4),
+                              width: i == _currentStep ? 20 : 8,
+                              height: 6,
+                              decoration: BoxDecoration(
+                                color: i <= _currentStep
+                                    ? colors.primary
+                                    : colors.muted,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_currentStep == 0) ...[
+                        _RouteSection(
+                          state: formState,
+                          controller: controller,
+                          onAddPlace: _showAddPlaceSheet,
+                          onAddArea: _showAddAreaSheet,
+                          onEditPlace: _showEditPlaceDialog,
+                          onDeletePlace: _showDeletePlaceDialog,
+                          onEditArea: _showEditAreaDialog,
+                          onDeleteArea: _showDeleteAreaDialog,
+                          colors: colors,
+                        ),
+                        const SizedBox(height: AppSpacing.lg),
+                      ],
+                      _CustomerDetailsSection(
+                        currentStep: _currentStep,
+                        state: formState,
+                        nameController: _nameController,
+                        phoneController: _phoneController,
+                        alternatePhoneController: _alternatePhoneController,
+                        yearsAtAddressController: _yearsAtAddressController,
+                        addressController: _addressController,
+                        landmarkController: _landmarkController,
+                        notesController: _notesController,
+                        controller: controller,
+                        colors: colors,
+                      ),
+                      const SizedBox(height: AppSpacing.xl),
+                      if (_currentStep < 2)
+                        Row(
+                          children: [
+                            if (_currentStep > 0) ...[
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () =>
+                                      setState(() => _currentStep--),
+                                  child: const Text('Back'),
+                                ),
+                              ),
+                              const SizedBox(width: AppSpacing.md),
+                            ],
+                            Expanded(
+                              flex: 2,
+                              child: FilledButton(
+                                onPressed: () =>
+                                    _nextStep(controller, formState, colors),
+                                child: const Text('Next Step'),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        // Action Buttons on Step 3
                 _ActionButtons(
                   isLoading: formState.isLoading || _isSubmitting,
                   isEditing: widget.customer != null,
@@ -552,7 +678,10 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
           ),
         ),
       ),
-    );
+      ],
+      ),
+    ),
+  );
   }
 }
 
@@ -917,6 +1046,7 @@ class _RouteSectionState extends State<_RouteSection> {
 // ─── Customer Details Section ───────────────────────────
 class _CustomerDetailsSection extends StatelessWidget {
   const _CustomerDetailsSection({
+    required this.currentStep,
     required this.state,
     required this.nameController,
     required this.phoneController,
@@ -928,6 +1058,8 @@ class _CustomerDetailsSection extends StatelessWidget {
     required this.controller,
     required this.colors,
   });
+
+  final int currentStep;
 
   final NewClientFormState state;
   final TextEditingController nameController;
@@ -1007,14 +1139,15 @@ class _CustomerDetailsSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Customer Details',
-              style: AppTypography.labelLarge.copyWith(
-                color: colors.foreground,
-                fontWeight: FontWeight.bold,
+            if (currentStep == 0) ...[
+              Text(
+                'Customer Details',
+                style: AppTypography.labelLarge.copyWith(
+                  color: colors.foreground,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.md),
 
             // Profile Photo Uploader
             Center(
@@ -1104,7 +1237,8 @@ class _CustomerDetailsSection extends StatelessWidget {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-
+            ],
+            if (currentStep == 1) ...[
             // Location block
             _LocationBlock(
               location: state.location,
@@ -1169,7 +1303,8 @@ class _CustomerDetailsSection extends StatelessWidget {
               colors: colors,
             ),
             const SizedBox(height: AppSpacing.md),
-
+            ],
+            if (currentStep == 2) ...[
             // Nominees block
             _NomineesBlock(
               nominees: state.nominees,
@@ -1197,6 +1332,7 @@ class _CustomerDetailsSection extends StatelessWidget {
               colors: colors,
             ),
             const SizedBox(height: AppSpacing.sm),
+            ],
           ],
         ),
       ),
