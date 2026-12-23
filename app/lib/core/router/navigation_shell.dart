@@ -258,8 +258,10 @@ class _NavigationShellState extends State<NavigationShell> {
       return 1; // Inventory
     } else if (location.startsWith('/transactions')) {
       return 2; // Transactions
-    } else if (location.startsWith('/profile')) {
-      return 3; // Profile
+    } else if (location.startsWith('/profile') ||
+        location.contains('/customer/') ||
+        location.startsWith('/customer/')) {
+      return 3; // Clients
     }
     return 0;
   }

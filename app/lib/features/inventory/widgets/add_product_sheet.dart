@@ -10,6 +10,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/config/category_icons.dart';
+import '../../../core/widgets/compact_dropdown_form_field.dart';
 import '../../../data/mock/mock_data.dart';
 import '../../../data/providers.dart';
 import '../../../data/models/product.dart';
@@ -1339,26 +1340,13 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                             Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
-                      isExpanded: true,
-                      isDense: true,
-                      borderRadius: BorderRadius.circular(12),
-                      dropdownColor: colors.surface,
-                      elevation: 4,
-                      menuMaxHeight: 220,
-                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
-                      decoration: InputDecoration(
-                        labelText: 'Category *',
-                        prefixIcon: Icon(Icons.category_outlined, color: colors.primary),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      items: categories.map((c) {
-                        return DropdownMenuItem(
-                          value: c.id,
-                          child: Text(c.name),
-                        );
-                      }).toList(),
+                    child: CompactDropdownFormField(
+                      labelText: 'Category *',
+                      prefixIcon: Icons.category_outlined,
+                      value: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
+                      items: categories
+                          .map((c) => CompactDropdownItem(value: c.id, label: c.name))
+                          .toList(),
                       onChanged: (val) {
                         setState(() {
                           _selectedCategoryId = val;
@@ -1378,6 +1366,7 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                         });
                       },
                       validator: (val) => val == null ? 'Category is required' : null,
+                      colors: colors,
                     ),
                   ),
                   if (_selectedCategoryId != null) ...[
@@ -1448,27 +1437,14 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
+                    child: CompactDropdownFormField(
                       key: ValueKey('brand_${_selectedCategoryId ?? ''}_${_selectedBrand ?? ''}'),
-                      isExpanded: true,
-                      isDense: true,
-                      menuMaxHeight: 220,
-                      borderRadius: BorderRadius.circular(12),
-                      dropdownColor: colors.surface,
-                      elevation: 4,
-                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
-                      initialValue: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
-                      decoration: InputDecoration(
-                        labelText: 'Brand *',
-                        prefixIcon: Icon(Icons.branding_watermark_outlined, color: colors.primary),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      items: availableBrands.map((b) {
-                        return DropdownMenuItem(
-                          value: b,
-                          child: Text(b),
-                        );
-                      }).toList(),
+                      labelText: 'Brand *',
+                      prefixIcon: Icons.branding_watermark_outlined,
+                      value: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
+                      items: availableBrands
+                          .map((b) => CompactDropdownItem(value: b, label: b))
+                          .toList(),
                       onChanged: (val) {
                         if (val != null) {
                           setState(() {
@@ -1478,6 +1454,7 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                         }
                       },
                       validator: (val) => val == null ? 'Brand is required' : null,
+                      colors: colors,
                     ),
                   ),
                   if (_selectedBrand != null && availableBrands.contains(_selectedBrand)) ...[
@@ -2853,26 +2830,13 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
                             Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
-                      initialValue: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
-                      isExpanded: true,
-                      isDense: true,
-                      borderRadius: BorderRadius.circular(12),
-                      dropdownColor: colors.surface,
-                      elevation: 4,
-                      menuMaxHeight: 220,
-                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
-                      decoration: InputDecoration(
-                        labelText: 'Category *',
-                        prefixIcon: Icon(Icons.category_outlined, color: colors.primary),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      items: categories.map((c) {
-                        return DropdownMenuItem(
-                          value: c.id,
-                          child: Text(c.name),
-                        );
-                      }).toList(),
+                    child: CompactDropdownFormField(
+                      labelText: 'Category *',
+                      prefixIcon: Icons.category_outlined,
+                      value: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
+                      items: categories
+                          .map((c) => CompactDropdownItem(value: c.id, label: c.name))
+                          .toList(),
                       onChanged: (val) {
                         setState(() {
                           _selectedCategoryId = val;
@@ -2892,6 +2856,7 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
                         });
                       },
                       validator: (val) => val == null ? 'Category is required' : null,
+                      colors: colors,
                     ),
                   ),
                   if (_selectedCategoryId != null) ...[
@@ -2962,27 +2927,14 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: DropdownButtonFormField<String>(
+                    child: CompactDropdownFormField(
                       key: ValueKey('brand_${_selectedCategoryId ?? ''}_${_selectedBrand ?? ''}'),
-                      isExpanded: true,
-                      isDense: true,
-                      menuMaxHeight: 220,
-                      borderRadius: BorderRadius.circular(12),
-                      dropdownColor: colors.surface,
-                      elevation: 4,
-                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
-                      initialValue: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
-                      decoration: InputDecoration(
-                        labelText: 'Brand *',
-                        prefixIcon: Icon(Icons.branding_watermark_outlined, color: colors.primary),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      items: availableBrands.map((b) {
-                        return DropdownMenuItem(
-                          value: b,
-                          child: Text(b),
-                        );
-                      }).toList(),
+                      labelText: 'Brand *',
+                      prefixIcon: Icons.branding_watermark_outlined,
+                      value: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
+                      items: availableBrands
+                          .map((b) => CompactDropdownItem(value: b, label: b))
+                          .toList(),
                       onChanged: (val) {
                         if (val != null) {
                           setState(() {
@@ -2992,6 +2944,7 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
                         }
                       },
                       validator: (val) => val == null ? 'Brand is required' : null,
+                      colors: colors,
                     ),
                   ),
                   if (_selectedBrand != null && availableBrands.contains(_selectedBrand)) ...[

@@ -48,6 +48,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       TapDebouncer(interval: const Duration(milliseconds: 700));
   int _selectedTab = 0; // 0: Overview, 1: Products, 2: History
   bool _isCalendarView = false;
+  int _productLimit = 5;
   int _activityLimit = 5;
   double _maxSafeAreaBottom = 0.0;
 
@@ -170,17 +171,37 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       groupedProductsMap.putIfAbsent(item.productId, () => []).add(item);
     }
     final productGroups = groupedProductsMap.values.toList();
+    final visibleGroups = productGroups.take(_productLimit).toList();
+    final hasMoreProducts = productGroups.length > _productLimit;
+    final remainingProducts = productGroups.length - visibleGroups.length;
 
     return Column(
       children: [
-        for (int i = 0; i < productGroups.length; i++) ...[
+        for (int i = 0; i < visibleGroups.length; i++) ...[
           if (i > 0) const SizedBox(height: AppSpacing.md),
           PurchasedProductGroupCard(
-            groupItems: productGroups[i],
+            groupItems: visibleGroups[i],
             outstanding: outstanding,
             allPurchasedProducts: data.purchasedProducts,
             customerId: widget.customerId,
             initiallyExpanded: i == 0,
+          ),
+        ],
+        if (hasMoreProducts) ...[
+          const SizedBox(height: AppSpacing.sm),
+          Center(
+            child: TextButton.icon(
+              onPressed: () {
+                setState(() {
+                  _productLimit += 5;
+                });
+              },
+              icon: const Icon(Icons.add),
+              label: Text('LOAD MORE ($remainingProducts left)'),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.primary,
+              ),
+            ),
           ),
         ],
       ],

@@ -16,6 +16,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/compact_dropdown_form_field.dart';
 import '../../core/widgets/custom_visual_loader.dart';
 import '../../core/router/routes.dart';
 import '../../data/providers.dart';
@@ -815,45 +816,26 @@ class _RouteSectionState extends State<_RouteSection> {
             Row(
               children: [
                 Expanded(
-                  child: DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    isDense: true,
-                    borderRadius: BorderRadius.circular(12),
-                    elevation: 4,
-                    menuMaxHeight: 220,
-                    initialValue: widget.state.places.any((p) => p.id == widget.state.placeId)
+                  child: CompactDropdownFormField(
+                    prefixIcon: Icons.place_outlined,
+                    hintText: 'Select a place',
+                    errorText: widget.state.errors['place'],
+                    filled: true,
+                    fillColor: widget.colors.surface,
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    value: widget.state.places.any((p) => p.id == widget.state.placeId)
                         ? widget.state.placeId
                         : null,
-                    dropdownColor: widget.colors.surface,
-                    icon:
-                        Icon(Icons.keyboard_arrow_down, color: widget.colors.mutedFg),
+                    colors: widget.colors,
                     items: [
-                      ...widget.state.places.map((p) => DropdownMenuItem(
-                            value: p.id,
-                            child: Text(
-                              p.name,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  color: widget.colors.foreground, fontSize: 14),
-                            ),
-                          )),
-                      DropdownMenuItem(
+                      ...widget.state.places.map(
+                        (p) => CompactDropdownItem(value: p.id, label: p.name),
+                      ),
+                      const CompactDropdownItem(
                         value: 'add_new_place',
-                        child: Row(
-                          children: [
-                            Icon(Icons.add_circle_outline,
-                                color: widget.colors.primary, size: 18),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Add new place...',
-                              style: TextStyle(
-                                color: widget.colors.primary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
+                        label: 'Add new place...',
+                        isAction: true,
                       ),
                     ],
                     onChanged: (value) {
@@ -863,38 +845,6 @@ class _RouteSectionState extends State<_RouteSection> {
                         widget.controller.setPlace(value);
                       }
                     },
-                    decoration: InputDecoration(
-                      prefixIcon:
-                          Icon(Icons.place_outlined, color: widget.colors.primary),
-                      hintText: 'Select a place',
-                      hintStyle:
-                          TextStyle(color: widget.colors.mutedFg, fontSize: 14),
-                      errorText: widget.state.errors['place'],
-                      filled: true,
-                      fillColor: widget.colors.surface,
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.border, width: 1.5),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.primary, width: 2),
-                      ),
-                      errorBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.destructive, width: 1.5),
-                      ),
-                      focusedErrorBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.destructive, width: 2),
-                      ),
-                    ),
                   ),
                 ),
                 if (widget.state.placeId.isNotEmpty) ...[
@@ -935,89 +885,38 @@ class _RouteSectionState extends State<_RouteSection> {
                         : null,
                     child: AbsorbPointer(
                       absorbing: widget.state.placeId.isEmpty,
-                      child: DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        isDense: true,
-                        borderRadius: BorderRadius.circular(12),
-                        elevation: 4,
-                        menuMaxHeight: 220,
-                        initialValue: widget.state.areas.any((a) => a.id == widget.state.areaId)
+                      child: CompactDropdownFormField(
+                        enabled: widget.state.placeId.isNotEmpty,
+                        prefixIcon: Icons.explore_outlined,
+                        hintText: 'Select an area',
+                        errorText: widget.state.errors['area'],
+                        filled: true,
+                        fillColor: widget.colors.surface,
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 14),
+                        value: widget.state.areas.any((a) => a.id == widget.state.areaId)
                             ? widget.state.areaId
                             : null,
-                        dropdownColor: widget.colors.surface,
-                        icon:
-                            Icon(Icons.keyboard_arrow_down, color: widget.colors.mutedFg),
+                        colors: widget.colors,
                         items: [
-                          ...widget.state.areas.map((a) => DropdownMenuItem(
-                                value: a.id,
-                                child: Text(
-                                  a.name,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      color: widget.colors.foreground, fontSize: 14),
-                                ),
-                              )),
-                      DropdownMenuItem(
-                        value: 'add_new_area',
-                        child: Row(
-                          children: [
-                            Icon(Icons.add_circle_outline,
-                                color: widget.colors.primary, size: 18),
-                            const SizedBox(width: 8),
-                            Text(
-                              'Add new area...',
-                              style: TextStyle(
-                                color: widget.colors.primary,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ...widget.state.areas.map(
+                            (a) => CompactDropdownItem(value: a.id, label: a.name),
+                          ),
+                          const CompactDropdownItem(
+                            value: 'add_new_area',
+                            label: 'Add new area...',
+                            isAction: true,
+                          ),
+                        ],
+                        onChanged: (value) {
+                          if (widget.state.placeId.isEmpty) return;
+                          if (value == 'add_new_area') {
+                            widget.onAddArea();
+                          } else if (value != null) {
+                            widget.controller.setArea(value);
+                          }
+                        },
                       ),
-                    ],
-                    onChanged: widget.state.placeId.isEmpty
-                        ? null
-                        : (value) {
-                            if (value == 'add_new_area') {
-                              widget.onAddArea();
-                            } else if (value != null) {
-                              widget.controller.setArea(value);
-                            }
-                          },
-                    decoration: InputDecoration(
-                      prefixIcon:
-                          Icon(Icons.explore_outlined, color: widget.colors.primary),
-                      hintText: 'Select an area',
-                      hintStyle:
-                          TextStyle(color: widget.colors.mutedFg, fontSize: 14),
-                      errorText: widget.state.errors['area'],
-                      filled: true,
-                      fillColor: widget.colors.surface,
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.border, width: 1.5),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.primary, width: 2),
-                      ),
-                      errorBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.destructive, width: 1.5),
-                      ),
-                      focusedErrorBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide:
-                            BorderSide(color: widget.colors.destructive, width: 2),
-                      ),
-                      ),
-                    ),
                   ),
                 ),
               ),
@@ -1666,25 +1565,21 @@ class _NomineesBlockState extends State<_NomineesBlock> {
                         style: AppTypography.labelSmall
                             .copyWith(color: widget.colors.mutedFg)),
                     const SizedBox(height: AppSpacing.xs),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      isDense: true,
-                      borderRadius: BorderRadius.circular(12),
-                      elevation: 4,
-                      menuMaxHeight: 220,
-                      initialValue: rel,
-                      dropdownColor: widget.colors.surface,
-                      icon: Icon(Icons.keyboard_arrow_down,
-                          color: widget.colors.mutedFg),
-                      items: ['Spouse', 'Parent', 'Child', 'Sibling', 'Other']
-                          .map((e) => DropdownMenuItem(
-                                value: e,
-                                child: Text(e,
-                                    style: TextStyle(
-                                        color: widget.colors.foreground,
-                                        fontSize: 14)),
-                              ))
-                          .toList(),
+                    CompactDropdownFormField(
+                      prefixIcon: Icons.people_outline,
+                      filled: true,
+                      fillColor: widget.colors.surface,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 14),
+                      value: rel,
+                      colors: widget.colors,
+                      items: const [
+                        CompactDropdownItem(value: 'Spouse', label: 'Spouse'),
+                        CompactDropdownItem(value: 'Parent', label: 'Parent'),
+                        CompactDropdownItem(value: 'Child', label: 'Child'),
+                        CompactDropdownItem(value: 'Sibling', label: 'Sibling'),
+                        CompactDropdownItem(value: 'Other', label: 'Other'),
+                      ],
                       onChanged: (val) {
                         if (val != null) {
                           setModalState(() {
@@ -1692,24 +1587,6 @@ class _NomineesBlockState extends State<_NomineesBlock> {
                           });
                         }
                       },
-                      decoration: InputDecoration(
-                        prefixIcon: Icon(Icons.people_outline,
-                            color: widget.colors.primary),
-                        filled: true,
-                        fillColor: widget.colors.surface,
-                        contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 14),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                              color: widget.colors.border, width: 1.5),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                              color: widget.colors.primary, width: 2),
-                        ),
-                      ),
                     ),
                     if (rel == 'Other') ...[
                       const SizedBox(height: AppSpacing.sm),
@@ -3152,41 +3029,23 @@ class _IdProofsBlockState extends ConsumerState<_IdProofsBlock> {
         Row(
           children: [
             Expanded(
-              child: DropdownButtonFormField<String>(
-                isExpanded: true,
-                isDense: true,
-                borderRadius: BorderRadius.circular(12),
-                elevation: 4,
-                menuMaxHeight: 220,
-                initialValue: proofTypes.contains(_selectedType) ? _selectedType : null,
-                dropdownColor: colors.surface,
-                icon: Icon(Icons.keyboard_arrow_down, color: colors.mutedFg),
-                hint: Text('Select proof type',
-                    style: TextStyle(color: colors.mutedFg, fontSize: 14)),
+              child: CompactDropdownFormField(
+                prefixIcon: Icons.badge_outlined,
+                hintText: 'Select proof type',
+                filled: true,
+                fillColor: colors.surface,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                value: proofTypes.contains(_selectedType) ? _selectedType : null,
+                colors: colors,
                 items: [
-                  ...proofTypes.map((e) => DropdownMenuItem(
-                        value: e,
-                        child: Text(e,
-                            style:
-                                TextStyle(color: colors.foreground, fontSize: 14)),
-                      )),
-                  DropdownMenuItem(
+                  ...proofTypes.map(
+                    (e) => CompactDropdownItem(value: e, label: e),
+                  ),
+                  const CompactDropdownItem(
                     value: 'add_new_prooftype',
-                    child: Row(
-                      children: [
-                        Icon(Icons.add_circle_outline,
-                            color: colors.primary, size: 18),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Add new proof type...',
-                          style: TextStyle(
-                            color: colors.primary,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
+                    label: 'Add new proof type...',
+                    isAction: true,
                   ),
                 ],
                 onChanged: (val) {
@@ -3198,21 +3057,6 @@ class _IdProofsBlockState extends ConsumerState<_IdProofsBlock> {
                     });
                   }
                 },
-                decoration: InputDecoration(
-                  prefixIcon: Icon(Icons.badge_outlined, color: colors.primary),
-                  filled: true,
-                  fillColor: colors.surface,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: colors.border, width: 1.5),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: colors.primary, width: 2),
-                  ),
-                ),
               ),
             ),
             if (_selectedType != null && _selectedType != 'add_new_prooftype' && proofTypes.contains(_selectedType)) ...[
