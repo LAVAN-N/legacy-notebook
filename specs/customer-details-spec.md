@@ -80,7 +80,7 @@ Assume outdoor use, one-handed operation, weak network. Elderly-friendly type si
 
 ### 5.4 Personal Information
 - Section header: "Personal".
-- Rows: Alternate phone, Guardian / spouse name, Date of birth (optional), Occupation (optional), Notes (free text).
+- Rows: Alternate phone, Guardian / nominee name, House type (`Own` / `Rented`), Years at address, Place photos (up to 5, tappable gallery), Notes (free text).
 - Any missing field is hidden entirely (no empty rows).
 
 ### 5.5 Address

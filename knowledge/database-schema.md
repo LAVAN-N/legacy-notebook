@@ -72,9 +72,19 @@ id
 sku
 name
 brand
-category
+category_id
+cost_price
+selling_price
+mrp
 minimum_stock
+stock
 image_url
+image_url2
+description
+mfg_date
+warranty
+is_active
+updated_at
 
 ---
 
@@ -86,14 +96,33 @@ name
 phone
 alternate_phone
 address
-proof_url
+landmark
+profile_url
 location_url
+latitude
+longitude
 weekday_id
 place_id
 area_id
 sequence_number
 status
+residence_type
+years_at_address
+place_photos
+credit
+auth_user_id
 created_by
+created_by_user_id
+
+---
+
+## user_roles
+
+id
+user_id
+role
+
+Supports `ADMIN` (Owner), `COLLECTOR`, and `CUSTOMER` RBAC.
 
 ---
 
@@ -129,6 +158,10 @@ status
 amount
 reason
 collected_by
+collected_by_user_id
+payment_method
+payment_reference
+source
 
 Stores:
 
@@ -292,6 +325,12 @@ Customer
 Outstanding
 
 Used by route explorer.
+
+---
+
+## customer_product_catalog_view
+
+Customer-safe active product catalog (hides `cost_price` and `minimum_stock`) for the future Customer Portal.
 
 ---
 

@@ -1450,3 +1450,12 @@ Read before starting. Never edit past entries.
 - **Rule for next agent:** ALWAYS use sufficiently large, unique target context blocks in `edit_file` to prevent accidental multi-site replacements.
 - **Guardrail:** Verify replacement count reported by `edit_file` matches expected occurrences (1 if defining a new class).
 
+
+
+### 2026-12-23 · Stale AGENTS.md / docs referencing removed web prototype and old schema
+- **Context:** Auditing and refactoring repository markdown documentation and installing project-scoped skills.
+- **Mistake:** `AGENTS.md` still referenced non-existent `design-skill.md` and `src/` TanStack Start prototype rules, and `knowledge/database-schema.md` / `specs/` lagged behind the restructured Supabase schema and customer residence/photo fields.
+- **Root cause:** Documentation was not updated alongside the Supabase RBAC/RPC migration and Flutter-only consolidation.
+- **Fix applied:** Updated `AGENTS.md`, `app/README.md`, `knowledge/database-schema.md`, and `specs/customer-details-spec.md`; removed obsolete `AUDIT.md`, `specs/fixes-round-3.md`, and `app/README_ENV.md`; added `.agents/skills/flutter-ui-ux-craft/SKILL.md` and `.agents/skills/legacy-role-architecture/SKILL.md`.
+- **Rule for next agent:** ALWAYS update `AGENTS.md` / `knowledge/database-schema.md` / `specs/` in the same milestone when changing DB schema, roles, or form fields, and NEVER treat deleted `src/` prototype rules as active.
+- **Guardrail:** Verify `.agents/skills/` and `AGENTS.md` match the live `supabase` schema and `app/lib/` before starting new feature work.

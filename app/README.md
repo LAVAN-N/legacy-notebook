@@ -7,7 +7,7 @@ Offline-first Flutter application for field credit collection, route navigation,
 ## Architecture & Stack
 
 - **SDK:** Dart `^3.8.0` (Flutter stable)
-- **State Management:** `flutter_riverpod` (`^3.4.2`) + `riverpod_annotation`
+- **State Management:** `flutter_riverpod` (`^3.4.2`)
 - **Routing:** `go_router` (`^14.2.0`) with shell navigation and URL-derived breadcrumb back-targets
 - **Models:** `freezed` + `json_serializable` (generated `*.freezed.dart` and `*.g.dart` files are committed in git)
 - **Local Storage:** `sqflite` (`LocalSqliteRepository`) for offline-first writes + reactive stream broadcasting
@@ -19,10 +19,12 @@ Offline-first Flutter application for field credit collection, route navigation,
 ## Local Setup & Running
 
 ### 1. Environment Variables
-```bash
-cp dart_defines.example.json dart_defines.json
-```
-Fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `dart_defines.json` (gitignored).
+- **Supabase (`dart_defines.json`):**
+  ```bash
+  cp dart_defines.example.json dart_defines.json
+  ```
+  Fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `dart_defines.json` (gitignored).
+- **Google Maps (`GOOGLE_MAPS_API_KEY`):** Add `GOOGLE_MAPS_API_KEY=...` to repo-root `.env` (or `android/key.properties` as `googleMapsApiKey=...`, or export in shell). Gradle reads it at build time.
 
 ### 2. Install & Generate Code
 ```bash

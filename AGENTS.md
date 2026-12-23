@@ -10,10 +10,10 @@ Operating manual for every AI agent (Lovable, Claude, Cursor, Copilot, Codex, su
 
 Field Credit Collection & Home Appliance Sales Management System.
 
-- **Domain source of truth:** refer `/knowledge` directory contains the (business rules, database-schema, workflows, outstanding formula). If a spec disagrees with it, /knowledge wins.
+- **Domain source of truth:** `/knowledge` directory contains the business rules, database-schema, workflows, and outstanding formula. If a spec disagrees with it, `/knowledge` wins.
 - **Product specs:** `/specs` directory contains the specifications of each screen (per-screen contracts).
-- **UI/UX orchestration for the Flutter app:** `design-skill.md`.
-- **Web prototype (React + TanStack Start):** everything under `src/` — reference implementation only, do not treat as production truth.
+- **UI/UX design tokens & Flutter craft:** `app/DESIGN.md` and `.agents/skills/flutter-ui-ux-craft/SKILL.md`.
+- **Role architecture:** 3 roles (`ADMIN` Owner [current focus], `COLLECTOR`, `CUSTOMER` [future portal]) — see `.agents/skills/legacy-role-architecture/SKILL.md`.
 
 ---
 
@@ -120,23 +120,15 @@ Every "fixed" / "done" statement must be backed by a signal:
 
 These are promoted from `MISTAKES.md` — if you re-introduce any, that's a repeat offense.
 
-**TanStack Start (web prototype):**
-- Routes live in `src/routes/` with **flat dot-separated** names. Never create `src/pages/`.
-- Root layout is `src/routes/__root.tsx` — never `_app/`, `app/layout.tsx`, etc.
-- Do **not** edit `src/routeTree.gen.ts` by hand; the Vite plugin regenerates it.
-- Every parent route with children must render `<Outlet />`.
-- Import from `@tanstack/react-router`, never `react-router-dom`.
-- `useRouter` is a standalone hook, not `Route.useRouter()`.
-- Server functions: `.inputValidator()` **before** `.handler()`; handler body may only reference imports and locals *inside* the handler.
-
-**Flutter app (per `design-skill.md` + `specs/`):**
+**Flutter app (per `app/DESIGN.md` + `specs/`):**
 - No `Colors.*` or hex literals in `features/` — use `AppColors` / `Theme.of(context)`.
 - No `supabase_flutter` import outside `data/repositories/supabase_*` stubs.
 - No screen > 400 LOC — extract widgets.
 - Every list has loading, empty, and error states.
-- **Bottom nav IS in v1** (4 tabs — see `specs/navigation-shell-spec.md`). This supersedes the older "no bottom nav" rule in `design-skill.md`; do not re-remove it.
-- No modal confirmation dialogs on save — snackbar + UNDO.
+- **Bottom nav IS in v1** (4 tabs — see `specs/navigation-shell-spec.md`).
+- No modal confirmation dialogs on save — snackbar + UNDO (capture `ScaffoldMessenger` and `ProviderScope.containerOf` *before* popping).
 - **Flutter `extendBody` & Floating Nav Bars**: When enabling `extendBody: true` on a `Scaffold` with custom floating bottom navigation bars, ALWAYS wrap the Scaffold `body` in `MediaQuery.removePadding(removeBottom: true)`. This prevents Flutter from inflating `MediaQuery.of(context).padding.bottom` with the nav bar height and causing extra empty scrollable space at the bottom.
+- **Google Maps in Scrollables:** Keep `useAndroidViewSurface = false` (Texture Layer) in `main.dart` and never wrap `GoogleMap` in a clipping `ClipRRect`.
 
 **Navigation (both web & Flutter):**
 - The back target of any screen is derived from the **current URL params**, never from `new Date()` / "today". Weekday back-nav must return to the weekday in the URL. (See `specs/navigation-shell-spec.md` §4.)
@@ -210,21 +202,24 @@ If stuck in an error loop (3+ attempts on the same failure):
   - `inventory_transaction_type`: `PURCHASE`, `SALE`, `ADJUSTMENT`
 - **Main Tables:**
   - `weekdays`: `id`, `name`, `sort_order`
-  - `places`: `id`, `weekday_id`, `name`
-  - `areas`: `id`, `place_id`, `name`
-  - `products`: `id`, `sku`, `name`, `brand`, `category`, `minimum_stock`, `image_url`
-  - `customers`: `id`, `customer_code`, `name`, `phone`, `alternate_phone`, `address`, `proof_url`, `location_url`, `weekday_id`, `place_id`, `area_id`, `sequence_number`, `status`, `created_by`
+  - `places`: `id`, `weekday_id`, `name`, `sort_order`
+  - `areas`: `id`, `place_id`, `name`, `sort_order`
+  - `products`: `id`, `sku`, `name`, `brand`, `category_id`, `cost_price`, `selling_price`, `mrp`, `minimum_stock`, `stock`, `image_url`, `image_url2`, `mfg_date`, `warranty`, `is_active`, `updated_at`
+  - `customers`: `id`, `customer_code`, `name`, `phone`, `alternate_phone`, `address`, `landmark`, `profile_url`, `location_url`, `latitude`, `longitude`, `weekday_id`, `place_id`, `area_id`, `sequence_number`, `status`, `residence_type` (`OWN`/`RENTED`), `years_at_address`, `place_photos` (jsonb, up to 5), `credit`, `auth_user_id`, `created_by`, `created_by_user_id`
   - `customer_nominees`: `id`, `customer_id`, `name`, `phone`, `relation` (Many-to-one with customer)
   - `customer_proofs`: `id`, `customer_id`, `proof_type`, `image_url` (Many-to-one with customer)
-  - `collections`: `id`, `customer_id`, `visit_datetime`, `status`, `amount`, `reason`, `collected_by`
-  - `sales`: `id`, `customer_id`, `sale_datetime`, `sale_type`, `total_amount`, `advance_amount`, `financed_amount`, `sold_by`, `remarks`
+  - `user_roles`: `id`, `user_id`, `role` (`ADMIN`, `COLLECTOR`, `CUSTOMER`)
+  - `collections`: `id`, `customer_id`, `visit_datetime`, `status`, `amount` (integer), `reason`, `collected_by`, `collected_by_user_id`, `payment_method`, `payment_reference`, `source`
+  - `sales`: `id`, `customer_id`, `sale_datetime`, `sale_type`, `total_amount`, `advance_amount`, `financed_amount`, `sold_by`, `sold_by_user_id`, `remarks`
   - `sale_items`: `id`, `sale_id`, `product_id`, `quantity`, `unit_price`, `total_price`, `status`, `collected_amount`, `created_at`
-  - `inventory_transactions`: `id`, `product_id`, `transaction_type`, `quantity`, `reference_id`, `remarks`, `created_by`, `created_at`
-- **Views:**
+  - `inventory_transactions`: `id`, `product_id`, `transaction_type`, `quantity`, `reference_id`, `remarks`, `created_by`, `created_by_user_id`, `created_at`
+- **Views (`security_invoker = true`):**
   - `customer_outstanding_view`: calculates net outstanding.
   - `customer_activity_view`: unified timeline (Collections + Sales).
   - `product_stock_view`: current stock audits.
+  - `customer_product_catalog_view`: customer-safe catalog (hides `cost_price` & `minimum_stock`).
   - `route_summary_view` & `customer_route_view`: route navigation summaries.
+- **Atomic RPCs:** `record_sale`, `undo_sale`, `record_collection`, `undo_collection`, `return_product`.
 
 ---
 
