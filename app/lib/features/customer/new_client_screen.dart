@@ -506,7 +506,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                             ],
                             Expanded(
                               flex: 2,
-                              child: FilledButton(
+                              child: ElevatedButton(
                                 onPressed: () =>
                                     _nextStep(controller, formState, colors),
                                 child: const Text('Next Step'),

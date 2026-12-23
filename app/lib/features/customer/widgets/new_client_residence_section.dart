@@ -64,7 +64,7 @@ class NewClientResidenceSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Own vs Rented + Years at Address
+        // Own vs Rented + Years at Address (aligned row with matching input styling)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -75,48 +75,15 @@ class NewClientResidenceSection extends StatelessWidget {
                 children: [
                   Text(
                     'House Type',
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.foreground,
-                      fontWeight: FontWeight.w600,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.mutedFg,
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Text('Own'),
-                          selected: state.residenceType == 'OWN',
-                          onSelected: (selected) {
-                            controller.setResidenceType(selected ? 'OWN' : null);
-                          },
-                          selectedColor: colors.primary.withValues(alpha: 0.15),
-                          labelStyle: TextStyle(
-                            color: state.residenceType == 'OWN'
-                                ? colors.primary
-                                : colors.foreground,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: ChoiceChip(
-                          label: const Text('Rented'),
-                          selected: state.residenceType == 'RENTED',
-                          onSelected: (selected) {
-                            controller.setResidenceType(selected ? 'RENTED' : null);
-                          },
-                          selectedColor: colors.primary.withValues(alpha: 0.15),
-                          labelStyle: TextStyle(
-                            color: state.residenceType == 'RENTED'
-                                ? colors.primary
-                                : colors.foreground,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: AppSpacing.xs),
+                  _ResidenceSegmentedControl(
+                    value: state.residenceType,
+                    onChanged: controller.setResidenceType,
+                    colors: colors,
                   ),
                 ],
               ),
@@ -129,12 +96,11 @@ class NewClientResidenceSection extends StatelessWidget {
                 children: [
                   Text(
                     'Years Here',
-                    style: AppTypography.labelMedium.copyWith(
-                      color: colors.foreground,
-                      fontWeight: FontWeight.w600,
+                    style: AppTypography.labelSmall.copyWith(
+                      color: colors.mutedFg,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: AppSpacing.xs),
                   TextField(
                     controller: yearsController,
                     keyboardType: TextInputType.number,
@@ -149,10 +115,22 @@ class NewClientResidenceSection extends StatelessWidget {
                       hintText: 'e.g., 5',
                       isDense: true,
                       filled: true,
-                      fillColor: colors.surface,
+                      fillColor: colors.muted,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(AppRadius.md),
-                        borderSide: BorderSide(color: colors.border),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        borderSide: BorderSide(color: colors.primary, width: 1.5),
                       ),
                     ),
                   ),
@@ -161,121 +139,228 @@ class NewClientResidenceSection extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: AppSpacing.lg),
+        const Divider(),
         const SizedBox(height: AppSpacing.md),
 
-        // Place Photos (up to 5)
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: colors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: colors.border.withValues(alpha: 0.6)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.home_work_outlined,
-                          size: 18, color: colors.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Place Photos ($photoCount/5)',
-                        style: AppTypography.labelLarge.copyWith(
-                          color: colors.foreground,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (photoCount > 0)
-                    TextButton(
-                      onPressed: () => _openPreview(context),
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: const Text('Review'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Capture house/shop front & street view to help locate client.',
-                style: AppTypography.bodySmall.copyWith(color: colors.mutedFg),
-              ),
-              if (photoCount > 0) ...[
-                const SizedBox(height: AppSpacing.sm),
-                SizedBox(
-                  height: 76,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: photoCount,
-                    separatorBuilder: (_, __) => const SizedBox(width: 8),
-                    itemBuilder: (_, idx) {
-                      final p = state.placePhotos[idx];
-                      return Stack(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: p.startsWith('http')
-                                ? Image.network(p,
-                                    width: 72,
-                                    height: 72,
-                                    fit: BoxFit.cover,
-                                    cacheWidth: 200)
-                                : Image.file(File(p),
-                                    width: 72,
-                                    height: 72,
-                                    fit: BoxFit.cover,
-                                    cacheWidth: 200),
-                          ),
-                          Positioned(
-                            top: 2,
-                            right: 2,
-                            child: GestureDetector(
-                              onTap: () => controller.removePlacePhotoAt(idx),
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.7),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(Icons.close,
-                                    size: 12, color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
+        // Place Photos (flat inside parent Card — no nested-box clutter)
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.home_work_outlined, size: 18, color: colors.primary),
+                const SizedBox(width: 8),
+                Text(
+                  'Place Photos ($photoCount/5)',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.foreground,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.sm),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: photoCount < 5 ? () => _openCaptureFlow(context) : null,
-                  icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                  label: Text(
-                    photoCount == 0
-                        ? 'Capture Place Photos (up to 5)'
-                        : (photoCount < 5
-                            ? 'Add More Photos ($photoCount/5)'
-                            : 'Maximum 5 Photos Added'),
-                  ),
+            ),
+            if (photoCount > 0)
+              TextButton(
+                onPressed: () => _openPreview(context),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
+                child: const Text('Review'),
               ),
-            ],
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Capture house/shop front & street view to help locate client.',
+          style: AppTypography.bodySmall.copyWith(color: colors.mutedFg),
+        ),
+        if (photoCount > 0) ...[
+          const SizedBox(height: AppSpacing.sm),
+          SizedBox(
+            height: 76,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: photoCount,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, idx) {
+                final p = state.placePhotos[idx];
+                return Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: p.startsWith('http')
+                          ? Image.network(p,
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                              cacheWidth: 200)
+                          : Image.file(File(p),
+                              width: 72,
+                              height: 72,
+                              fit: BoxFit.cover,
+                              cacheWidth: 200),
+                    ),
+                    Positioned(
+                      top: 2,
+                      right: 2,
+                      child: GestureDetector(
+                        onTap: () => controller.removePlacePhotoAt(idx),
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.7),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.close,
+                              size: 12, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+        const SizedBox(height: AppSpacing.sm),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: photoCount < 5 ? () => _openCaptureFlow(context) : null,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+            ),
+            icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+            label: Text(
+              photoCount == 0
+                  ? 'Capture Place Photos (up to 5)'
+                  : (photoCount < 5
+                      ? 'Add More Photos ($photoCount/5)'
+                      : 'Maximum 5 Photos Added'),
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ResidenceSegmentedControl extends StatelessWidget {
+  const _ResidenceSegmentedControl({
+    required this.value,
+    required this.onChanged,
+    required this.colors,
+  });
+
+  final String? value;
+  final ValueChanged<String?> onChanged;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: colors.muted,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _SegmentOption(
+              label: 'Own',
+              icon: Icons.home_rounded,
+              selected: value == 'OWN',
+              onTap: () => onChanged(value == 'OWN' ? null : 'OWN'),
+              colors: colors,
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _SegmentOption(
+              label: 'Rented',
+              icon: Icons.apartment_rounded,
+              selected: value == 'RENTED',
+              onTap: () => onChanged(value == 'RENTED' ? null : 'RENTED'),
+              colors: colors,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SegmentOption extends StatelessWidget {
+  const _SegmentOption({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    required this.colors,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? colors.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(
+            color: selected
+                ? colors.primary.withValues(alpha: 0.35)
+                : Colors.transparent,
+          ),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.06),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ]
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: 16,
+              color: selected ? colors.primary : colors.mutedFg,
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.labelMedium.copyWith(
+                  color: selected ? colors.primary : colors.mutedFg,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
