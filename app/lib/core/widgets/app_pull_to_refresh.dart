@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_colors.dart';
 
@@ -103,27 +104,37 @@ class _AppPullToRefreshState extends State<AppPullToRefresh>
 
   bool _handleScrollNotification(ScrollNotification notification) {
     if (!widget.enabled || _isRefreshing) return false;
+    if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
 
     if (notification is OverscrollNotification) {
-      if (notification.overscroll < 0) {
+      // Only pull-to-refresh on active downward finger drag at top (ignore fling overscroll)
+      if (notification.overscroll < 0 &&
+          notification.dragDetails != null &&
+          notification.metrics.extentBefore <= 0.5) {
         final delta = -notification.overscroll * 0.45;
         setState(() {
           _pullDistance = (_pullDistance + delta).clamp(0.0, 110.0);
         });
       }
     } else if (notification is ScrollUpdateNotification) {
-      if (notification.metrics.extentBefore == 0 && (notification.scrollDelta ?? 0) < 0) {
+      if (notification.metrics.extentBefore <= 0.5 &&
+          notification.dragDetails != null &&
+          (notification.scrollDelta ?? 0) < 0) {
         final delta = -(notification.scrollDelta ?? 0) * 0.45;
         setState(() {
           _pullDistance = (_pullDistance + delta).clamp(0.0, 110.0);
         });
       } else if (_pullDistance > 0 && (notification.scrollDelta ?? 0) > 0) {
-        final delta = (notification.scrollDelta ?? 0) * 0.8;
+        final delta = (notification.scrollDelta ?? 0) * 0.85;
         setState(() {
           _pullDistance = (_pullDistance - delta).clamp(0.0, 110.0);
         });
       }
-    } else if (notification is ScrollEndNotification || notification is UserScrollNotification) {
+    } else if (notification is ScrollEndNotification ||
+        (notification is UserScrollNotification &&
+            notification.direction == ScrollDirection.idle)) {
       if (_pullDistance >= widget.triggerDistance) {
         _triggerRefresh();
       } else if (_pullDistance > 0 && !_animController.isAnimating) {

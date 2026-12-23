@@ -817,6 +817,10 @@ class _RouteSectionState extends State<_RouteSection> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     isExpanded: true,
+                    isDense: true,
+                    borderRadius: BorderRadius.circular(12),
+                    elevation: 4,
+                    menuMaxHeight: 220,
                     initialValue: widget.state.places.any((p) => p.id == widget.state.placeId)
                         ? widget.state.placeId
                         : null,
@@ -933,6 +937,10 @@ class _RouteSectionState extends State<_RouteSection> {
                       absorbing: widget.state.placeId.isEmpty,
                       child: DropdownButtonFormField<String>(
                         isExpanded: true,
+                        isDense: true,
+                        borderRadius: BorderRadius.circular(12),
+                        elevation: 4,
+                        menuMaxHeight: 220,
                         initialValue: widget.state.areas.any((a) => a.id == widget.state.areaId)
                             ? widget.state.areaId
                             : null,
@@ -1117,8 +1125,8 @@ class _CustomerDetailsSection extends StatelessWidget {
               ),
               if (state.profileUrl != null && state.profileUrl!.isNotEmpty)
                 ListTile(
-                  leading: const Icon(Icons.delete, color: Colors.red),
-                  title: const Text('Remove Photo', style: TextStyle(color: Colors.red)),
+                  leading: Icon(Icons.delete, color: colors.danger),
+                  title: Text('Remove Photo', style: TextStyle(color: colors.danger)),
                   onTap: () {
                     Navigator.pop(bc);
                     controller.setProfileUrl(null);
@@ -1660,6 +1668,10 @@ class _NomineesBlockState extends State<_NomineesBlock> {
                     const SizedBox(height: AppSpacing.xs),
                     DropdownButtonFormField<String>(
                       isExpanded: true,
+                      isDense: true,
+                      borderRadius: BorderRadius.circular(12),
+                      elevation: 4,
+                      menuMaxHeight: 220,
                       initialValue: rel,
                       dropdownColor: widget.colors.surface,
                       icon: Icon(Icons.keyboard_arrow_down,
@@ -3142,6 +3154,10 @@ class _IdProofsBlockState extends ConsumerState<_IdProofsBlock> {
             Expanded(
               child: DropdownButtonFormField<String>(
                 isExpanded: true,
+                isDense: true,
+                borderRadius: BorderRadius.circular(12),
+                elevation: 4,
+                menuMaxHeight: 220,
                 initialValue: proofTypes.contains(_selectedType) ? _selectedType : null,
                 dropdownColor: colors.surface,
                 icon: Icon(Icons.keyboard_arrow_down, color: colors.mutedFg),

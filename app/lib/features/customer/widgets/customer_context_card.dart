@@ -65,7 +65,7 @@ class CustomerContextCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header
+          // 1. Action-First Identity Header
           Container(
             padding: const EdgeInsets.all(AppSpacing.lg),
             decoration: BoxDecoration(
@@ -75,56 +75,34 @@ class CustomerContextCard extends ConsumerWidget {
                 topRight: Radius.circular(AppRadius.lg),
               ),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Avatar(
-                  name: customer.name,
-                  profileUrl: customer.profileUrl,
-                  size: 56,
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        customer.name,
-                        style: AppTypography.titleLarge.copyWith(
-                          color: colors.foreground,
-                          fontWeight: FontWeight.w800,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 4,
+                Row(
+                  children: [
+                    Avatar(
+                      name: customer.name,
+                      profileUrl: customer.profileUrl,
+                      size: 52,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            customer.customerCode,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: colors.mutedFg,
-                              fontWeight: FontWeight.bold,
+                            customer.name,
+                            style: AppTypography.titleLarge.copyWith(
+                              color: colors.foreground,
+                              fontWeight: FontWeight.w800,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.calendar_today,
-                                  size: 12, color: colors.mutedFg),
-                              const SizedBox(width: 4),
-                              Text(
-                                WeekdayConstants.nameForId(customer.weekdayId),
-                                style: AppTypography.labelSmall
-                                    .copyWith(color: colors.mutedFg),
-                              ),
-                            ],
-                          ),
+                          const SizedBox(height: 4),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 2),
+                                horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
                               color: statusColor.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(4),
@@ -142,25 +120,76 @@ class CustomerContextCard extends ConsumerWidget {
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      tooltip: 'Call primary phone',
+                      icon: Icon(Icons.call_outlined,
+                          size: 20, color: colors.primary),
+                      onPressed: () => _callPhone(customer.phone),
+                    ),
+                    IconButton(
+                      tooltip: 'Edit customer',
+                      icon: Icon(Icons.edit_outlined,
+                          size: 20, color: colors.primary),
+                      onPressed: () async {
+                        await context.push(
+                          '${Routes.newClient}?source=client_card',
+                          extra: customer,
+                        );
+                        if (context.mounted) {
+                          ref.invalidate(
+                              customerDetailControllerProvider(customer.id));
+                          ref.invalidate(dashboardControllerProvider);
+                          ref.invalidate(
+                              areaCustomersProvider(customer.areaId));
+                          ref.invalidate(placeAreasProvider(customer.placeId));
+                          ref.invalidate(
+                              weekdayPlacesProvider(customer.weekdayId));
+                        }
+                      },
+                    ),
+                  ],
                 ),
-                IconButton(
-                  tooltip: 'Edit customer',
-                  icon: Icon(Icons.edit, size: 20, color: colors.primary),
-                  onPressed: () async {
-                    await context.push(
-                      '${Routes.newClient}?source=client_card',
-                      extra: customer,
-                    );
-                    if (context.mounted) {
-                      ref.invalidate(customerDetailControllerProvider(customer.id));
-                      ref.invalidate(dashboardControllerProvider);
-                      ref.invalidate(areaCustomersProvider(customer.areaId));
-                      ref.invalidate(placeAreasProvider(customer.placeId));
-                      ref.invalidate(weekdayPlacesProvider(customer.weekdayId));
-                    }
-                  },
+                const SizedBox(height: AppSpacing.md),
+
+                // 2. Compact Metadata Pills Row
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    _MetaPill(
+                      icon: Icons.tag,
+                      label: customer.customerCode,
+                      colors: colors,
+                    ),
+                    _MetaPill(
+                      icon: Icons.calendar_today,
+                      label: WeekdayConstants.nameForId(customer.weekdayId),
+                      colors: colors,
+                    ),
+                    if (customer.residenceType != null)
+                      _MetaPill(
+                        icon: Icons.home_outlined,
+                        label: customer.residenceType == 'OWN'
+                            ? 'Own House'
+                            : 'Rented House',
+                        colors: colors,
+                      ),
+                    if (customer.yearsAtAddress != null)
+                      _MetaPill(
+                        icon: Icons.timelapse_outlined,
+                        label:
+                            '${customer.yearsAtAddress} ${customer.yearsAtAddress == 1 ? 'yr' : 'yrs'} here',
+                        colors: colors,
+                      ),
+                    if (createdDate != null)
+                      _MetaPill(
+                        icon: Icons.event_available_outlined,
+                        label:
+                            'Since ${createdDate!.day.toString().padLeft(2, '0')}-${createdDate!.month.toString().padLeft(2, '0')}-${createdDate!.year}',
+                        colors: colors,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -171,45 +200,10 @@ class CustomerContextCard extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildSectionHeader(context, 'Personal Details', Icons.person_outline),
-                const SizedBox(height: AppSpacing.md),
-                _buildInfoGrid([
-                  _InfoItem(
-                    label: 'Client Since',
-                    value: createdDate != null
-                        ? '${createdDate!.day.toString().padLeft(2, '0')}-${createdDate!.month.toString().padLeft(2, '0')}-${createdDate!.year}'
-                        : 'Not Available',
-                    icon: Icons.calendar_today_outlined,
-                  ),
-                  _InfoItem(
-                    label: 'House Type',
-                    value: customer.residenceType == 'OWN'
-                        ? 'Own House'
-                        : (customer.residenceType == 'RENTED'
-                            ? 'Rented House'
-                            : 'Not Specified'),
-                    icon: Icons.home_outlined,
-                  ),
-                  _InfoItem(
-                    label: 'Years at Address',
-                    value: customer.yearsAtAddress != null
-                        ? '${customer.yearsAtAddress} ${customer.yearsAtAddress == 1 ? 'year' : 'years'}'
-                        : 'Not Provided',
-                    icon: Icons.timelapse_outlined,
-                  ),
-                  _InfoItem(
-                    label: 'Route',
-                    value: '${customer.placeId} / ${customer.areaId}',
-                    icon: Icons.alt_route,
-                  ),
-                ], colors),
-
-                const SizedBox(height: AppSpacing.lg),
-                const Divider(),
-                const SizedBox(height: AppSpacing.md),
-
-                _buildSectionHeader(context, 'Contact & Notes', Icons.contact_phone_outlined),
-                const SizedBox(height: AppSpacing.md),
+                // 3. Contact Section
+                _buildSectionHeader(
+                    context, 'Contact', Icons.contact_phone_outlined),
+                const SizedBox(height: AppSpacing.sm),
                 Row(
                   children: [
                     Expanded(
@@ -234,44 +228,14 @@ class CustomerContextCard extends ConsumerWidget {
                     ],
                   ],
                 ),
-                if (customer.notes != null && customer.notes!.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: BoxDecoration(
-                      color: colors.muted.withValues(alpha: 0.3),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: colors.border.withValues(alpha: 0.3)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Notes',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.mutedFg,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          customer.notes!,
-                          style: AppTypography.bodySmall.copyWith(
-                            color: colors.foreground,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
 
                 const SizedBox(height: AppSpacing.lg),
                 const Divider(),
                 const SizedBox(height: AppSpacing.md),
 
-                // Lightweight Address & 1-Tap Maps card (replaces heavy inline GoogleMap)
-                _buildSectionHeader(context, 'Location', Icons.location_on_outlined),
+                // 4. Location, Map & Place Photos
+                _buildSectionHeader(
+                    context, 'Location & Place', Icons.location_on_outlined),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
                   customer.address,
@@ -280,7 +244,8 @@ class CustomerContextCard extends ConsumerWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                if (customer.landmark != null && customer.landmark!.isNotEmpty) ...[
+                if (customer.landmark != null &&
+                    customer.landmark!.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
                     'Landmark: ${customer.landmark}',
@@ -297,7 +262,7 @@ class CustomerContextCard extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   Text(
                     'Place Photos (${customer.placePhotos.length})',
-                    style: AppTypography.labelMedium.copyWith(
+                    style: AppTypography.labelSmall.copyWith(
                       color: colors.mutedFg,
                       fontWeight: FontWeight.bold,
                     ),
@@ -340,7 +305,30 @@ class CustomerContextCard extends ConsumerWidget {
                   ),
                 ],
 
-                // Extracted Nominees & ID Proofs section
+                if (customer.notes != null && customer.notes!.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.lg),
+                  const Divider(),
+                  const SizedBox(height: AppSpacing.md),
+                  _buildSectionHeader(context, 'Notes', Icons.notes_outlined),
+                  const SizedBox(height: AppSpacing.sm),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: colors.muted.withValues(alpha: 0.3),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                      border: Border.all(
+                          color: colors.border.withValues(alpha: 0.3)),
+                    ),
+                    child: Text(
+                      customer.notes!,
+                      style: AppTypography.bodySmall
+                          .copyWith(color: colors.foreground),
+                    ),
+                  ),
+                ],
+
+                // 5. Nominees & ID Proofs
                 CustomerDocumentsSection(customer: customer),
               ],
             ),
@@ -418,19 +406,22 @@ class CustomerContextCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     'Coordinates: ${loc.lat.toStringAsFixed(5)}, ${loc.lng.toStringAsFixed(5)}',
-                    style: AppTypography.labelSmall.copyWith(color: colors.mutedFg),
+                    style:
+                        AppTypography.labelSmall.copyWith(color: colors.mutedFg),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 TextButton.icon(
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   onPressed: () => _openMap(loc.lat, loc.lng),
                   icon: const Icon(Icons.directions, size: 14),
-                  label: const Text('Open Maps', style: TextStyle(fontSize: 12)),
+                  label:
+                      const Text('Open Maps', style: TextStyle(fontSize: 12)),
                 ),
               ],
             ),
@@ -454,55 +445,6 @@ class CustomerContextCard extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildInfoGrid(List<_InfoItem> items, AppColors colors) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final double width = (constraints.maxWidth - AppSpacing.md) / 2;
-        return Wrap(
-          spacing: AppSpacing.md,
-          runSpacing: AppSpacing.md,
-          children: items
-              .map(
-                (item) => SizedBox(
-                  width: width,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(item.icon,
-                          size: 16, color: colors.mutedFg.withValues(alpha: 0.8)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.label,
-                              style: AppTypography.labelSmall
-                                  .copyWith(color: colors.mutedFg, fontSize: 10),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              item.value,
-                              style: AppTypography.bodySmall.copyWith(
-                                color: colors.foreground,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-              .toList(),
-        );
-      },
     );
   }
 
@@ -561,14 +503,41 @@ class CustomerContextCard extends ConsumerWidget {
   }
 }
 
-class _InfoItem {
-  const _InfoItem({
-    required this.label,
-    required this.value,
+class _MetaPill extends StatelessWidget {
+  const _MetaPill({
     required this.icon,
+    required this.label,
+    required this.colors,
   });
 
-  final String label;
-  final String value;
   final IconData icon;
+  final String label;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: colors.border.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: colors.mutedFg),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.foreground,
+              fontWeight: FontWeight.w600,
+              fontSize: 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

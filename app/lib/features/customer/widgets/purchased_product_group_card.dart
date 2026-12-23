@@ -179,11 +179,11 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
                         color: allReturned
-                            ? const Color(0xFFFDE047).withValues(alpha: 0.2)
+                            ? colors.warning.withValues(alpha: 0.2)
                             : allSettled
                                 ? colors.success.withValues(alpha: 0.1)
                                 : hasReturned
-                                    ? const Color(0xFFFDE047).withValues(alpha: 0.15)
+                                    ? colors.warning.withValues(alpha: 0.15)
                                     : colors.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(5),
                       ),
@@ -197,7 +197,7 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                                     : 'ACTIVE',
                         style: AppTypography.labelSmall.copyWith(
                           color: (allReturned || hasReturned)
-                              ? const Color(0xFF854D0E)
+                              ? colors.warning
                               : allSettled
                                   ? colors.success
                                   : colors.primary,
@@ -261,7 +261,7 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                         border: Border.all(
                           color: isReturned
-                              ? const Color(0xFFFDE047).withValues(alpha: 0.6)
+                              ? colors.warning.withValues(alpha: 0.5)
                               : colors.border.withValues(alpha: 0.5),
                           width: 1.0,
                         ),
@@ -542,7 +542,9 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                           child: DropdownButton<String>(
                             value: selectedTallySaleItemId,
                             isExpanded: true,
-                            dropdownColor: colors.background,
+                            borderRadius: BorderRadius.circular(12),
+                            elevation: 4,
+                            dropdownColor: colors.surface,
                             style: AppTypography.bodyMedium.copyWith(color: colors.foreground),
                             items: otherOutstandingProducts.map((p) {
                               final outstandingAmount = p.totalPrice - p.collectedAmount;

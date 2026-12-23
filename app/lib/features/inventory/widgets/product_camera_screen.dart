@@ -414,7 +414,7 @@ class _ProductCameraScreenState extends State<ProductCameraScreen>
                                   : Icons.flash_off),
                           color: _flashMode == FlashMode.off
                               ? Colors.white54
-                              : Colors.amber,
+                              : context.colors.warning,
                         ),
                         onPressed: _toggleFlash,
                       ),

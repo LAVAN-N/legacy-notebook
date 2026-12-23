@@ -1341,6 +1341,13 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       initialValue: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
+                      isExpanded: true,
+                      isDense: true,
+                      borderRadius: BorderRadius.circular(12),
+                      dropdownColor: colors.surface,
+                      elevation: 4,
+                      menuMaxHeight: 220,
+                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
                       decoration: InputDecoration(
                         labelText: 'Category *',
                         prefixIcon: Icon(Icons.category_outlined, color: colors.primary),
@@ -1443,7 +1450,13 @@ class _AddProductSheetState extends ConsumerState<_AddProductSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       key: ValueKey('brand_${_selectedCategoryId ?? ''}_${_selectedBrand ?? ''}'),
-                      menuMaxHeight: 200,
+                      isExpanded: true,
+                      isDense: true,
+                      menuMaxHeight: 220,
+                      borderRadius: BorderRadius.circular(12),
+                      dropdownColor: colors.surface,
+                      elevation: 4,
+                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
                       initialValue: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
                       decoration: InputDecoration(
                         labelText: 'Brand *',
@@ -2842,6 +2855,13 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       initialValue: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
+                      isExpanded: true,
+                      isDense: true,
+                      borderRadius: BorderRadius.circular(12),
+                      dropdownColor: colors.surface,
+                      elevation: 4,
+                      menuMaxHeight: 220,
+                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
                       decoration: InputDecoration(
                         labelText: 'Category *',
                         prefixIcon: Icon(Icons.category_outlined, color: colors.primary),
@@ -2944,7 +2964,13 @@ class _EditProductSheetState extends ConsumerState<_EditProductSheet> {
                   Expanded(
                     child: DropdownButtonFormField<String>(
                       key: ValueKey('brand_${_selectedCategoryId ?? ''}_${_selectedBrand ?? ''}'),
-                      menuMaxHeight: 200,
+                      isExpanded: true,
+                      isDense: true,
+                      menuMaxHeight: 220,
+                      borderRadius: BorderRadius.circular(12),
+                      dropdownColor: colors.surface,
+                      elevation: 4,
+                      icon: Icon(Icons.keyboard_arrow_down_rounded, color: colors.mutedFg),
                       initialValue: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
                       decoration: InputDecoration(
                         labelText: 'Brand *',
@@ -4047,7 +4073,7 @@ class _PhotoCropDialogState extends State<PhotoCropDialog> {
         title: Text('Crop Product Photo', style: AppTypography.titleMedium.copyWith(color: Colors.white)),
         actions: [
           IconButton(
-            icon: const Icon(Icons.check, color: Colors.green),
+            icon: Icon(Icons.check, color: context.colors.success),
             onPressed: _isCropping
                 ? null
                 : () async {
@@ -4174,9 +4200,9 @@ class _PhotoCropDialogState extends State<PhotoCropDialog> {
                 Positioned.fill(
                   child: Container(
                     color: Colors.black.withValues(alpha: 0.5),
-                    child: const Center(
+                    child: Center(
                       child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
+                        valueColor: AlwaysStoppedAnimation<Color>(context.colors.success),
                       ),
                     ),
                   ),

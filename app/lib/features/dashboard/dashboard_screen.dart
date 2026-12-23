@@ -223,6 +223,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
                       // Hero collection widget
                       HeroOutstandingCard(
+                        placeCount: data.placeCount,
+                        areaCount: data.areaCount,
+                        routeCustomerCount: data.routeCustomerCount,
+                        visitedCustomersCount: data.visitedCustomersCount,
                         expectedAmount: data.expectedAmount,
                         collectedAmount: data.collectedAmount,
                         pendingVisits: data.pendingVisitsCount,

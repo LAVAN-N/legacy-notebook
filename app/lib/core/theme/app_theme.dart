@@ -21,6 +21,8 @@ class AppTheme {
       brightness: brightness,
       useMaterial3: true,
       scaffoldBackgroundColor: colors.background,
+      focusColor: colors.primary.withValues(alpha: 0.14),
+      hoverColor: colors.primary.withValues(alpha: 0.08),
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: colors.primary,
@@ -56,9 +58,10 @@ class AppTheme {
       ),
       cardTheme: CardThemeData(
         color: colors.surface,
-        elevation: 1,
+        elevation: brightness == Brightness.light ? 1 : 0,
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.lgAll,
+          side: BorderSide(color: colors.border.withValues(alpha: 0.7)),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -153,6 +156,78 @@ class AppTheme {
         color: colors.border,
         thickness: 1,
         space: 0,
+      ),
+      dropdownMenuTheme: DropdownMenuThemeData(
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: colors.surface,
+          border: OutlineInputBorder(
+            borderRadius: AppRadius.mdAll,
+            borderSide: BorderSide(color: colors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: AppRadius.mdAll,
+            borderSide: BorderSide(color: colors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: AppRadius.mdAll,
+            borderSide: BorderSide(color: colors.primary, width: 1.5),
+          ),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        ),
+        menuStyle: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(colors.surface),
+          surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+          elevation: const WidgetStatePropertyAll(4),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(
+              borderRadius: AppRadius.mdAll,
+              side: BorderSide(color: colors.border),
+            ),
+          ),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 4,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.mdAll,
+          side: BorderSide(color: colors.border),
+        ),
+        textStyle: AppTypography.bodyMedium.copyWith(color: colors.foreground),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.lgAll,
+          side: BorderSide(color: colors.border.withValues(alpha: 0.7)),
+        ),
+        titleTextStyle: AppTypography.titleLarge.copyWith(
+          color: colors.foreground,
+          fontWeight: FontWeight.w700,
+        ),
+        contentTextStyle: AppTypography.bodyMedium.copyWith(
+          color: colors.foreground,
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.mdAll,
+        ),
+        iconColor: colors.mutedFg,
+        textColor: colors.foreground,
       ),
       extensions: [colors],
     );

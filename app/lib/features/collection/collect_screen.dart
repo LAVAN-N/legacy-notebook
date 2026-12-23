@@ -766,9 +766,9 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
       icon = Icons.check_circle_outline_rounded;
       message = 'Allocations match collected amount (${rupees(totalAllocated)})';
     } else if (diff > 0) {
-      bg = Colors.amber.withValues(alpha: 0.12);
-      border = Colors.amber.withValues(alpha: 0.4);
-      fg = Colors.amber.shade800;
+      bg = colors.warning.withValues(alpha: 0.12);
+      border = colors.warning.withValues(alpha: 0.4);
+      fg = colors.warning;
       icon = Icons.info_outline_rounded;
       message = '${rupees(diff)} remaining to allocate (Allocated: ${rupees(totalAllocated)} / ${rupees(targetAmount)})';
     } else {

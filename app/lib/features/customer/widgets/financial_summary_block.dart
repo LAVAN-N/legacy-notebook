@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_radius.dart';
+import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
-import '../../../core/widgets/amount_text.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/amount_text.dart';
+import '../../../data/models/activity.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/outstanding.dart';
-import '../../../data/models/activity.dart';
+import 'purchase_summary_calendar.dart';
 
 class GroupedSales {
   const GroupedSales({
@@ -39,75 +40,22 @@ class FinancialSummaryBlock extends StatefulWidget {
 }
 
 class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
-  late int _selectedYear;
-  late int _selectedMonth;
-  late final ScrollController _monthScrollController;
+  bool _showPurchaseSummary = false;
 
-  @override
-  void initState() {
-    super.initState();
-    final now = DateTime.now();
-    _selectedYear = now.year;
-    _selectedMonth = now.month;
-    _monthScrollController = ScrollController();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _monthScrollController.hasClients) {
-        final initialIndex = now.month - 1;
-        final targetOffset = initialIndex * 35.0;
-        final maxScroll = _monthScrollController.position.maxScrollExtent;
-        _monthScrollController.jumpTo(targetOffset.clamp(0.0, maxScroll));
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _monthScrollController.dispose();
-    super.dispose();
-  }
-
-  Widget _buildLegendItem(Color color, String label, AppColors colors, {Color? borderColor}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(2),
-            border: borderColor != null ? Border.all(color: borderColor, width: 0.75) : null,
-          ),
-        ),
-        const SizedBox(width: 4),
-        Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: colors.foreground,
-            fontSize: 7.5,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ],
+  void _showFinancialsSheet(
+    BuildContext context,
+    GroupedSales grouped,
+    AppColors colors,
+  ) {
+    final totalDaySales = grouped.sales.fold<int>(
+      0,
+      (sum, s) => sum + s.total,
     );
-  }
-
-  Widget _buildWeekdayLabel(String text, AppColors colors) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        text,
-        style: AppTypography.labelSmall.copyWith(
-          color: colors.mutedFg,
-          fontSize: 7.5,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
+    final totalDayAdvance = grouped.sales.fold<int>(
+      0,
+      (sum, s) => sum + s.advance,
     );
-  }
 
-  void _showFinancialsSheet(BuildContext context, GroupedSales grouped, AppColors colors) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -122,7 +70,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
             left: AppSpacing.lg,
             right: AppSpacing.lg,
             top: AppSpacing.lg,
-            bottom: MediaQuery.of(context).padding.bottom + 88.0 + AppSpacing.lg,
+            bottom: MediaQuery.of(context).padding.bottom + AppSpacing.lg,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -134,7 +82,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                   height: 4,
                   margin: const EdgeInsets.only(bottom: 16),
                   decoration: BoxDecoration(
-                    color: colors.muted.withValues(alpha: 0.3),
+                    color: colors.muted.withValues(alpha: 0.4),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -143,308 +91,75 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Financial Summary',
-                    style: AppTypography.titleMedium.copyWith(fontWeight: FontWeight.bold),
+                    DateFormat('dd MMM yyyy').format(grouped.date),
+                    style: AppTypography.titleLarge.copyWith(
+                      color: colors.foreground,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                  IconButton(
-                    icon: Icon(Icons.close, color: colors.mutedFg),
-                    onPressed: () => Navigator.pop(context),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      grouped.saleType,
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Purchases on ${dateFull(grouped.date)}',
-                style: AppTypography.bodySmall.copyWith(color: colors.mutedFg),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: _StatBox(
+                      label: 'Day Total',
+                      value: rupees(totalDaySales),
+                      colors: colors,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: _StatBox(
+                      label: 'Advance Paid',
+                      value: rupees(totalDayAdvance),
+                      valueColor: colors.success,
+                      colors: colors,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    children: grouped.sales.asMap().entries.map((entry) {
-                      final idx = entry.key;
-                      final sale = entry.value;
-                      final isLend = sale.saleType.toUpperCase() == 'LEND';
-                      final isCredit = sale.saleType.toUpperCase() == 'CREDIT';
-                      final badgeColor = isLend ? Colors.orange : (isCredit ? colors.danger : colors.success);
-                      final lend = isLend ? _LendDetails.parse(sale.note ?? '') : null;
-                      
-                      final itemsTotal = sale.items.fold<int>(0, (sum, item) => sum + item.quantity * item.unitPrice);
-                      final returnedTotal = sale.items.where((it) => it.status == 'returned').fold<int>(0, (sum, it) => sum + it.quantity * it.unitPrice);
-                      final creditCharge = (sale.total - itemsTotal).clamp(0, 9999999);
-                      final timeStr = DateFormat('hh:mm a').format(sale.at);
-
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (idx > 0) const Divider(height: 32),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                timeStr,
-                                style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: badgeColor.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  sale.saleType.toUpperCase(),
-                                  style: AppTypography.labelSmall.copyWith(
-                                    color: badgeColor,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          // Content / Items list
-                          if (isLend) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6.0),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      const Icon(Icons.handshake_outlined, size: 16, color: Colors.orange),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        'Cash Loan / Lend',
-                                        style: AppTypography.bodyMedium.copyWith(
-                                          color: colors.foreground,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Text(
-                                    rupees((lend != null && lend.principal > 0) ? lend.principal : sale.total),
-                                    style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (lend != null && lend.note.isNotEmpty) ...[
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 6.0),
-                                child: Text(
-                                  '"${lend.note}"',
-                                  style: AppTypography.bodySmall.copyWith(
-                                    color: colors.mutedFg,
-                                    fontStyle: FontStyle.italic,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ] else ...[
-                            // Products list
-                            ...sale.items.map((item) {
-                              final isReturned = item.status == 'returned';
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 6.0),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              '${item.productName} (x${item.quantity})',
-                                              style: AppTypography.bodyMedium.copyWith(
-                                                color: isReturned ? colors.mutedFg : colors.foreground.withValues(alpha: 0.8),
-                                                decoration: isReturned ? TextDecoration.lineThrough : null,
-                                                decorationColor: isReturned ? colors.danger : null,
-                                                decorationThickness: 2.0,
-                                              ),
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
-                                          ),
-                                          if (isReturned) ...[
-                                            const SizedBox(width: 6),
-                                            Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFFDE047).withValues(alpha: 0.25),
-                                                borderRadius: BorderRadius.circular(4),
-                                                border: Border.all(color: const Color(0xFFFDE047), width: 0.8),
-                                              ),
-                                              child: Text(
-                                                'Returned',
-                                                style: AppTypography.labelSmall.copyWith(
-                                                  color: const Color(0xFF854D0E),
-                                                  fontSize: 9,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      rupees(item.unitPrice * item.quantity),
-                                      style: AppTypography.bodyMedium.copyWith(
-                                        fontWeight: FontWeight.w600,
-                                        color: isReturned ? colors.mutedFg : null,
-                                        decoration: isReturned ? TextDecoration.lineThrough : null,
-                                        decorationColor: isReturned ? colors.danger : null,
-                                        decorationThickness: 2.0,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }),
-                          ],
-                          const SizedBox(height: 12),
-                          // Elevated Financial Card
-                          Card(
-                            elevation: 4,
-                            shadowColor: colors.border.withValues(alpha: 0.2),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                              side: BorderSide(color: colors.border.withValues(alpha: 0.5)),
-                            ),
-                            color: colors.surface,
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.md),
-                              child: Column(
-                                children: [
-                                  if (isLend) ...[
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text('Principal Amount', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                        Text(rupees((lend != null && lend.principal > 0) ? lend.principal : sale.total), style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                                      ],
-                                    ),
-                                    if ((lend?.charge ?? 0) > 0) ...[
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('Surcharge Interest', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                          Text('+ ${rupees(lend!.charge)}', style: AppTypography.bodyMedium.copyWith(color: Colors.orange, fontWeight: FontWeight.w600)),
-                                        ],
-                                      ),
-                                    ],
-                                    const Divider(height: 16),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text('Total Loan Amount', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                                        Text(rupees(sale.total), style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold, color: Colors.orange)),
-                                      ],
-                                    ),
-                                    if (sale.advance > 0) ...[
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('Upfront Payment', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                          Text('- ${rupees(sale.advance)}', style: AppTypography.bodyMedium.copyWith(color: colors.success, fontWeight: FontWeight.w600)),
-                                        ],
-                                      ),
-                                    ],
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text('Financed Outstanding', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                        Text('+ ${rupees(sale.creditAdded)}', style: AppTypography.bodyMedium.copyWith(color: colors.danger, fontWeight: FontWeight.bold)),
-                                      ],
-                                    ),
-                                  ] else ...[
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text('Items Total', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                        Text(rupees(itemsTotal), style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                                      ],
-                                    ),
-                                    if (creditCharge > 0) ...[
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('Credit Charge', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                          Text('+ ${rupees(creditCharge)}', style: AppTypography.bodyMedium.copyWith(color: colors.warning, fontWeight: FontWeight.w600)),
-                                        ],
-                                      ),
-                                    ],
-                                    const Divider(height: 16),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text('Grand Total', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                                        Text(rupees(itemsTotal + creditCharge), style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold, color: colors.primary)),
-                                      ],
-                                    ),
-                                    if (returnedTotal > 0) ...[
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Container(
-                                                width: 8,
-                                                height: 8,
-                                                margin: const EdgeInsets.only(right: 6),
-                                                decoration: BoxDecoration(
-                                                  color: const Color(0xFFFDE047),
-                                                  borderRadius: BorderRadius.circular(2),
-                                                ),
-                                              ),
-                                              Text('Returned Product Deduction', style: AppTypography.bodyMedium.copyWith(color: const Color(0xFF854D0E), fontWeight: FontWeight.w600)),
-                                            ],
-                                          ),
-                                          Text('- ${rupees(returnedTotal)}', style: AppTypography.bodyMedium.copyWith(color: const Color(0xFF854D0E), fontWeight: FontWeight.bold)),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('Net Sale Total', style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold)),
-                                          Text(rupees((itemsTotal + creditCharge - returnedTotal).clamp(0, 9999999)), style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.bold, color: colors.primary)),
-                                        ],
-                                      ),
-                                    ],
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text('Down Payment', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                        Text('- ${rupees(sale.advance)}', style: AppTypography.bodyMedium.copyWith(color: colors.success, fontWeight: FontWeight.w600)),
-                                      ],
-                                    ),
-                                    if (isCredit) ...[
-                                      const SizedBox(height: 6),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                        children: [
-                                          Text('Financed Outstanding', style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg)),
-                                          Text('+ ${rupees(sale.creditAdded)}', style: AppTypography.bodyMedium.copyWith(color: colors.danger, fontWeight: FontWeight.bold)),
-                                        ],
-                                      ),
-                                    ],
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    }).toList(),
+              const SizedBox(height: AppSpacing.md),
+              ...grouped.sales.map(
+                (s) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: colors.primary.withValues(alpha: 0.1),
+                    child: Icon(Icons.shopping_bag_outlined,
+                        size: 16, color: colors.primary),
+                  ),
+                  title: Text(
+                    s.saleType == 'READY' ? 'Ready Sale' : 'Credit Sale',
+                    style: AppTypography.bodyMedium
+                        .copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: s.note != null && s.note!.isNotEmpty
+                      ? Text(s.note!, maxLines: 1, overflow: TextOverflow.ellipsis)
+                      : null,
+                  trailing: Text(
+                    rupees(s.total),
+                    style: AppTypography.currencySmall.copyWith(
+                      color: colors.foreground,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ),
@@ -455,640 +170,272 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
     );
   }
 
+  Widget _buildModeToggle(AppColors colors) {
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: colors.muted.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ToggleChip(
+            label: 'Balance',
+            selected: !_showPurchaseSummary,
+            onTap: () => setState(() => _showPurchaseSummary = false),
+            colors: colors,
+          ),
+          _ToggleChip(
+            label: 'Purchases',
+            selected: _showPurchaseSummary,
+            onTap: () => setState(() => _showPurchaseSummary = true),
+            colors: colors,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRunningBalanceView(AppColors colors) {
+    final o = widget.outstanding;
+    final hasDue = o.outstandingAmount > 0;
+    final double progress = o.totalFinanced > 0
+        ? (o.totalCollected / o.totalFinanced).clamp(0.0, 1.0)
+        : 1.0;
+    final int paidPercent = (progress * 100).round();
+    final Color statusColor = hasDue ? colors.danger : colors.success;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Hero Balance Banner
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            color: statusColor.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: statusColor.withValues(alpha: 0.2)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text(
+                          'RUNNING BALANCE',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.mutedFg,
+                            letterSpacing: 0.6,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 10,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: statusColor.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            hasDue ? 'DUE' : 'SETTLED',
+                            style: AppTypography.labelSmall.copyWith(
+                              color: statusColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 9,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    AmountText(
+                      amount: o.outstandingAmount,
+                      style: AppTypography.currencyLarge.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.customer.credit > 0)
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: colors.success.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                    border: Border.all(
+                        color: colors.success.withValues(alpha: 0.3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        'CREDIT',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.success,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        rupees(widget.customer.credit),
+                        style: AppTypography.labelMedium.copyWith(
+                          color: colors.success,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Labeled Collection Progress
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Collection Progress',
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.mutedFg,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Text(
+              '$paidPercent% paid',
+              style: AppTypography.labelSmall.copyWith(
+                color: hasDue ? colors.primary : colors.success,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          child: LinearProgressIndicator(
+            value: progress,
+            minHeight: 7,
+            backgroundColor: colors.muted.withValues(alpha: 0.4),
+            valueColor: AlwaysStoppedAnimation<Color>(
+              hasDue ? colors.primary : colors.success,
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // 3-Column Hairline-Divided Metric Strip
+        Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
+          decoration: BoxDecoration(
+            color: colors.background,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: colors.border.withValues(alpha: 0.4)),
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _MetricCell(
+                    label: 'Financed',
+                    value: rupees(o.totalFinanced),
+                    colors: colors,
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: colors.border.withValues(alpha: 0.4),
+                ),
+                Expanded(
+                  child: _MetricCell(
+                    label: 'Collected',
+                    value: rupees(o.totalCollected),
+                    valueColor: colors.success,
+                    colors: colors,
+                  ),
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 1,
+                  color: colors.border.withValues(alpha: 0.4),
+                ),
+                Expanded(
+                  child: _MetricCell(
+                    label: 'Credit',
+                    value: rupees(widget.customer.credit),
+                    valueColor: widget.customer.credit > 0
+                        ? colors.success
+                        : colors.mutedFg,
+                    colors: colors,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPurchaseSummaryView(AppColors colors) {
+    return PurchaseSummaryCalendar(
+      groupedSales: widget.groupedSales,
+      onDayTap: (grouped) => _showFinancialsSheet(context, grouped, colors),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
 
     return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        side: BorderSide(color: colors.border.withValues(alpha: 0.45)),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Running Balance Summary',
-              style: AppTypography.titleSmall.copyWith(
-                color: colors.foreground,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Total Purchases',
-                        style: AppTypography.labelSmall.copyWith(color: colors.mutedFg),
-                      ),
-                      const SizedBox(height: 4),
-                      AmountText(
-                        amount: widget.outstanding.totalFinanced,
-                        style: AppTypography.currencyMedium.copyWith(
-                          color: colors.foreground,
-                          fontSize: 20,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  width: 1,
-                  height: 40,
-                  color: colors.border,
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Total Collected',
-                        style: AppTypography.labelSmall.copyWith(color: colors.mutedFg),
-                      ),
-                      const SizedBox(height: 4),
-                      AmountText(
-                        amount: widget.outstanding.totalCollected,
-                        style: AppTypography.currencyMedium.copyWith(
-                          color: colors.success,
-                          fontSize: 20,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
-            const Divider(),
-            const SizedBox(height: AppSpacing.md),
-             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'NET OUTSTANDING',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: colors.mutedFg,
-                    letterSpacing: 0.5,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                AmountText(
-                  amount: widget.outstanding.outstandingAmount,
-                  style: AppTypography.currencyLarge.copyWith(
-                    color: widget.outstanding.outstandingAmount > 0 ? colors.danger : colors.success,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'RETURNED CREDIT',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: colors.success,
-                    letterSpacing: 0.5,
-                    fontWeight: FontWeight.bold,
+                  _showPurchaseSummary ? 'Purchase Summary' : 'Account Summary',
+                  style: AppTypography.titleSmall.copyWith(
+                    color: colors.foreground,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                AmountText(
-                  amount: widget.customer.credit,
-                  style: AppTypography.currencyLarge.copyWith(
-                    color: colors.success,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  '  • Product Sale Outstanding',
-                  style: AppTypography.bodySmall.copyWith(
-                    color: colors.mutedFg,
-                  ),
-                ),
-                AmountText(
-                  amount: widget.outstanding.saleOutstanding,
-                  style: AppTypography.currencySmall.copyWith(
-                    color: widget.outstanding.saleOutstanding > 0 ? colors.danger : colors.success,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      '  • Cash Loan / Lend Outstanding',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.mutedFg,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: Colors.orange,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                  ],
-                ),
-                AmountText(
-                  amount: widget.outstanding.lendOutstanding,
-                  style: AppTypography.currencySmall.copyWith(
-                    color: widget.outstanding.lendOutstanding > 0 ? Colors.orange : colors.success,
-                  ),
-                ),
+                _buildModeToggle(colors),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            const Divider(),
-            const SizedBox(height: AppSpacing.md),
-            
-            // Purchase Summary Title
-            Text(
-              'Purchase Summary',
-              style: AppTypography.titleSmall.copyWith(
-                color: colors.foreground,
-                fontWeight: FontWeight.w700,
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: KeyedSubtree(
+                key: ValueKey(_showPurchaseSummary),
+                child: _showPurchaseSummary
+                    ? _buildPurchaseSummaryView(colors)
+                    : _buildRunningBalanceView(colors),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            
-            if (widget.groupedSales.isEmpty)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colors.surface.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  border: Border.all(color: colors.border.withValues(alpha: 0.3)),
-                ),
-                child: Text(
-                  'No purchases recorded yet.',
-                  style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg),
-                ),
-              )
-            else
-              Builder(
-                builder: (context) {
-                  final currentYear = DateTime.now().year;
-                  final yearsSet = <int>{currentYear, _selectedYear};
-                  for (final g in widget.groupedSales) {
-                    yearsSet.add(g.date.year);
-                  }
-                  for (int i = 0; i < 5; i++) {
-                    yearsSet.add(currentYear - i);
-                  }
-                  final years = yearsSet.toList()..sort((a, b) => b.compareTo(a));
-
-                  final salesMap = {
-                    for (var g in widget.groupedSales)
-                      DateTime(g.date.year, g.date.month, g.date.day): g
-                  };
-
-                  // Calendar math for grid columns
-                  final firstOfMonth = DateTime(_selectedYear, _selectedMonth, 1);
-                  final startMonday = firstOfMonth.subtract(Duration(days: firstOfMonth.weekday - 1));
-                  final lastOfMonth = DateTime(_selectedYear, _selectedMonth + 1, 0);
-                  final totalDaysSpan = lastOfMonth.difference(startMonday).inDays + 1;
-                  final numWeeks = (totalDaysSpan / 7.0).ceil();
-
-                  // Filtered sales of selected month/year
-                  final monthEvents = widget.groupedSales.where((g) {
-                    return g.date.year == _selectedYear && g.date.month == _selectedMonth;
-                  }).toList();
-                  monthEvents.sort((a, b) => b.date.compareTo(a.date)); // Newest first
-
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Left column: Scrollable 12 Months with 5 displayed at a time
-                          SizedBox(
-                            width: 52,
-                            height: 170,
-                            child: ListView.builder(
-                              controller: _monthScrollController,
-                              primary: false,
-                              physics: const ClampingScrollPhysics(),
-                              padding: EdgeInsets.zero,
-                              itemCount: 12,
-                              itemBuilder: (context, index) {
-                                final month = index + 1; // 1 to 12 (Jan to Dec)
-                                final monthName = DateFormat('MMM').format(DateTime(_selectedYear, month, 1));
-                                final isSelected = month == _selectedMonth;
-                                final isLast = index == 11;
-
-                                return Padding(
-                                  padding: EdgeInsets.only(bottom: isLast ? 0 : 5.0),
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => _selectedMonth = month),
-                                    child: Container(
-                                      height: 30,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: isSelected ? colors.primary.withValues(alpha: 0.15) : colors.surface,
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(
-                                          color: isSelected ? colors.primary : colors.border.withValues(alpha: 0.8),
-                                          width: isSelected ? 1.5 : 1.0,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        monthName,
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: isSelected ? colors.primary : colors.foreground,
-                                          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                          fontSize: 8.5,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-
-                          const SizedBox(width: 12),
-
-                          // Right Column: Main area (Dropdown, Grid)
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Year Dropdown alignment row
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Activity Calendar',
-                                      style: AppTypography.labelSmall.copyWith(color: colors.mutedFg, fontSize: 8),
-                                    ),
-                                    // Year Filter Dropdown
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: colors.surface,
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: colors.border.withValues(alpha: 0.4)),
-                                      ),
-                                      child: DropdownButtonHideUnderline(
-                                        child: DropdownButton<int>(
-                                          value: _selectedYear,
-                                          isDense: true,
-                                          icon: Icon(Icons.arrow_drop_down, color: colors.primary, size: 14),
-                                          style: AppTypography.labelSmall.copyWith(
-                                            color: colors.foreground,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 8.5,
-                                          ),
-                                          dropdownColor: colors.surface,
-                                          onChanged: (year) {
-                                            if (year != null) {
-                                              setState(() {
-                                                _selectedYear = year;
-                                                final targetMonth = year == DateTime.now().year ? DateTime.now().month : 1;
-                                                _selectedMonth = targetMonth;
-                                                final targetIndex = targetMonth - 1;
-                                                if (_monthScrollController.hasClients) {
-                                                  final targetOffset = targetIndex * 35.0;
-                                                  final maxScroll = _monthScrollController.position.maxScrollExtent;
-                                                  _monthScrollController.jumpTo(targetOffset.clamp(0.0, maxScroll));
-                                                }
-                                              });
-                                            }
-                                          },
-                                          items: years.map((year) {
-                                            return DropdownMenuItem<int>(
-                                              value: year,
-                                              child: Text('$year'),
-                                            );
-                                          }).toList(),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-
-                                // GitHub Blank Contribution Grid (Mon-Sun rows)
-                                Container(
-                                  padding: const EdgeInsets.all(AppSpacing.sm),
-                                  decoration: BoxDecoration(
-                                    color: colors.surface,
-                                    borderRadius: BorderRadius.circular(AppRadius.md),
-                                    border: Border.all(color: colors.border.withValues(alpha: 0.9), width: 1.2),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      // Y-Axis Weekday Labels
-                                      Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          _buildWeekdayLabel('Mon', colors),
-                                          const SizedBox(height: 16),
-                                          _buildWeekdayLabel('Wed', colors),
-                                          const SizedBox(height: 16),
-                                          _buildWeekdayLabel('Fri', colors),
-                                          const SizedBox(height: 16),
-                                          _buildWeekdayLabel('Sun', colors),
-                                        ],
-                                      ),
-                                      const SizedBox(width: 8),
-
-                                      // Weeks Grid Columns
-                                      Expanded(
-                                        child: SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          physics: const BouncingScrollPhysics(),
-                                          child: Row(
-                                            children: List.generate(numWeeks, (weekIdx) {
-                                              final columnMonday = startMonday.add(Duration(days: weekIdx * 7));
-                                              return Padding(
-                                                padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                                                child: Column(
-                                                  children: List.generate(7, (dayIdx) {
-                                                    final cellDate = columnMonday.add(Duration(days: dayIdx));
-                                                    final isCurrentMonth = cellDate.month == _selectedMonth;
-                                                    
-                                                    if (!isCurrentMonth) {
-                                                      // Render transparent placeholder outside selected month dates
-                                                      return Container(width: 12, height: 12, margin: const EdgeInsets.all(2));
-                                                    }
-
-                                                    final daySales = salesMap[cellDate];
-                                                    final hasSales = daySales != null;
-
-                                                    Widget cellContent;
-                                                    if (!hasSales) {
-                                                      cellContent = Container(
-                                                        width: 12,
-                                                        height: 12,
-                                                        margin: const EdgeInsets.all(2),
-                                                        decoration: BoxDecoration(
-                                                          color: colors.muted.withValues(alpha: 0.6),
-                                                          borderRadius: BorderRadius.circular(2),
-                                                          border: Border.all(
-                                                            color: colors.border.withValues(alpha: 0.8),
-                                                            width: 0.75,
-                                                          ),
-                                                        ),
-                                                      );
-                                                    } else {
-                                                      final hasReady = daySales.sales.any((s) => s.saleType.toUpperCase() == 'READY' && s.items.any((it) => it.status != 'returned'));
-                                                      final hasCredit = daySales.sales.any((s) => s.saleType.toUpperCase() == 'CREDIT' && s.items.any((it) => it.status != 'returned'));
-                                                      final hasLend = daySales.sales.any((s) => s.saleType.toUpperCase() == 'LEND');
-                                                      final hasReturned = daySales.sales.any((s) => s.items.any((it) => it.status == 'returned'));
-
-                                                      final List<Color> activeColors = [];
-                                                      if (hasReady) activeColors.add(colors.success);
-                                                      if (hasCredit) activeColors.add(colors.danger);
-                                                      if (hasLend) activeColors.add(Colors.orange);
-                                                      if (hasReturned) activeColors.add(const Color(0xFFFDE047));
-
-                                                      if (activeColors.isEmpty) {
-                                                        activeColors.add(colors.success);
-                                                      }
-
-                                                      cellContent = Container(
-                                                        width: 12,
-                                                        height: 12,
-                                                        margin: const EdgeInsets.all(2),
-                                                        decoration: BoxDecoration(
-                                                          borderRadius: BorderRadius.circular(2),
-                                                        ),
-                                                        clipBehavior: Clip.antiAlias,
-                                                        child: Row(
-                                                          children: activeColors
-                                                              .map((c) => Expanded(child: Container(color: c)))
-                                                              .toList(),
-                                                        ),
-                                                      );
-                                                    }
-
-                                                    return GestureDetector(
-                                                      onTap: () {
-                                                        if (hasSales) {
-                                                          _showFinancialsSheet(context, daySales, colors);
-                                                        }
-                                                      },
-                                                      child: cellContent,
-                                                    );
-                                                  }),
-                                                ),
-                                              );
-                                            }),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Grid Legend
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          _buildLegendItem(colors.success, 'Ready Sale', colors),
-                          const SizedBox(width: 8),
-                          _buildLegendItem(colors.danger, 'Credit Sale', colors),
-                          const SizedBox(width: 8),
-                          _buildLegendItem(Colors.orange, 'Lend', colors),
-                          const SizedBox(width: 8),
-                          _buildLegendItem(const Color(0xFFFDE047), 'Return', colors),
-                          const SizedBox(width: 8),
-                          _buildLegendItem(
-                            colors.muted.withValues(alpha: 0.6),
-                            'No Sale',
-                            colors,
-                            borderColor: colors.border.withValues(alpha: 0.8),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Section Title: Events chips list
-                      Text(
-                        'Monthly Events (${monthEvents.length})',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: colors.foreground,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 8.5,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-
-                      if (monthEvents.isEmpty)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: colors.surface.withValues(alpha: 0.3),
-                            borderRadius: BorderRadius.circular(AppRadius.md),
-                            border: Border.all(color: colors.border.withValues(alpha: 0.2)),
-                          ),
-                          child: Text(
-                            'No sales recorded in this month.',
-                            style: AppTypography.bodySmall.copyWith(color: colors.mutedFg),
-                          ),
-                        )
-                      else
-                        // Event record cards: outlined, bold date, and single hr line between date and badges
-                        ...monthEvents.map((grouped) {
-                          final hasReady = grouped.sales.any((s) => s.saleType.toUpperCase() == 'READY' && s.items.any((it) => it.status != 'returned'));
-                          final hasCredit = grouped.sales.any((s) => s.saleType.toUpperCase() == 'CREDIT' && s.items.any((it) => it.status != 'returned'));
-                          final hasLend = grouped.sales.any((s) => s.saleType.toUpperCase() == 'LEND');
-                          final hasReturned = grouped.sales.any((s) => s.items.any((it) => it.status == 'returned'));
-
-                          return GestureDetector(
-                            onTap: () => _showFinancialsSheet(context, grouped, colors),
-                            child: Container(
-                              margin: const EdgeInsets.only(bottom: 6),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: colors.surface,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: colors.border.withValues(alpha: 0.7), width: 1.0),
-                              ),
-                              child: Row(
-                                children: [
-                                  // Bold Date Text
-                                  Text(
-                                    DateFormat('dd MMM').format(grouped.date),
-                                    style: AppTypography.labelSmall.copyWith(
-                                      color: colors.foreground,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 9.5,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-
-                                  // Single HR line between date and badges only
-                                  Container(
-                                    height: 12,
-                                    width: 1,
-                                    color: colors.border.withValues(alpha: 0.7),
-                                  ),
-                                  const SizedBox(width: 8),
-
-                                  // Type badges with color (side-by-side, no dividers between badges)
-                                  if (hasReady)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: colors.success.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: colors.success.withValues(alpha: 0.5), width: 0.75),
-                                      ),
-                                      child: Text(
-                                        'Ready',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: colors.success,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  if (hasCredit) ...[
-                                    if (hasReady) const SizedBox(width: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: colors.danger.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: colors.danger.withValues(alpha: 0.5), width: 0.75),
-                                      ),
-                                      child: Text(
-                                        'Credit',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: colors.danger,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                  if (hasLend) ...[
-                                    if (hasReady || hasCredit) const SizedBox(width: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.orange.withValues(alpha: 0.15),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: Colors.orange.withValues(alpha: 0.5), width: 0.75),
-                                      ),
-                                      child: Text(
-                                        'Lend',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: Colors.orange,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                  if (hasReturned) ...[
-                                    if (hasReady || hasCredit || hasLend) const SizedBox(width: 4),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFDE047).withValues(alpha: 0.25),
-                                        borderRadius: BorderRadius.circular(4),
-                                        border: Border.all(color: const Color(0xFFFDE047), width: 0.8),
-                                      ),
-                                      child: Text(
-                                        'Return',
-                                        style: AppTypography.labelSmall.copyWith(
-                                          color: const Color(0xFF854D0E),
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-
-                                  const Spacer(),
-
-                                  // Total sum amount
-                                  Text(
-                                    rupees(grouped.sales.fold<int>(0, (sum, s) => sum + s.total)),
-                                    style: AppTypography.labelMedium.copyWith(
-                                      color: colors.foreground,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 10.5,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }),
-                    ],
-                  );
-                },
-              ),
           ],
         ),
       ),
@@ -1096,27 +443,133 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
   }
 }
 
-class _LendDetails {
-  final int principal;
-  final int charge;
-  final String note;
+class _ToggleChip extends StatelessWidget {
+  const _ToggleChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.colors,
+  });
 
-  _LendDetails({required this.principal, required this.charge, required this.note});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final AppColors colors;
 
-  factory _LendDetails.parse(String remarks) {
-    if (!remarks.startsWith('LEND_DETAILS:')) {
-      return _LendDetails(principal: 0, charge: 0, note: remarks);
-    }
-    try {
-      final query = remarks.substring('LEND_DETAILS:'.length);
-      final params = Uri.splitQueryString(query);
-      return _LendDetails(
-        principal: int.parse(params['principal'] ?? '0'),
-        charge: int.parse(params['charge'] ?? '0'),
-        note: params['note'] ?? '',
-      );
-    } catch (_) {
-      return _LendDetails(principal: 0, charge: 0, note: remarks);
-    }
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? colors.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          label,
+          style: AppTypography.labelSmall.copyWith(
+            color: selected ? colors.primary : colors.mutedFg,
+            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MetricCell extends StatelessWidget {
+  const _MetricCell({
+    required this.label,
+    required this.value,
+    required this.colors,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final AppColors colors;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.mutedFg,
+              fontSize: 10,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: AppTypography.labelLarge.copyWith(
+                color: valueColor ?? colors.foreground,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatBox extends StatelessWidget {
+  const _StatBox({
+    required this.label,
+    required this.value,
+    required this.colors,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final AppColors colors;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md,
+        vertical: AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: colors.border.withValues(alpha: 0.4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: AppTypography.labelSmall.copyWith(
+              color: colors.mutedFg,
+              fontSize: 10,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: AppTypography.labelLarge.copyWith(
+              color: valueColor ?? colors.foreground,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

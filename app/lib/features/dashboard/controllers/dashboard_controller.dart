@@ -16,6 +16,8 @@ class DashboardData {
     required this.placeCount,
     required this.areaCount,
     required this.customerCount,
+    required this.routeCustomerCount,
+    required this.visitedCustomersCount,
     required this.expectedAmount,
     required this.collectedAmount,
     required this.pendingVisitsCount,
@@ -28,6 +30,8 @@ class DashboardData {
   final int placeCount;
   final int areaCount;
   final int customerCount;
+  final int routeCustomerCount;
+  final int visitedCustomersCount;
   final int expectedAmount;
   final int collectedAmount;
   final int pendingVisitsCount;
@@ -263,14 +267,20 @@ class DashboardController extends StateNotifier<AsyncValue<DashboardData>> {
       recent.sort((a, b) => b.date.compareTo(a.date));
       final trimmedRecent = recent.take(5).toList();
 
+      final int safePending = pending < 0 ? 0 : pending;
+      final int visitedCount =
+          (routeCustomerIds.length - safePending).clamp(0, routeCustomerIds.length);
+
       state = AsyncValue.data(DashboardData(
         weekdayName: weekdayName,
         placeCount: places.length,
         areaCount: areaCount,
         customerCount: customerCount,
+        routeCustomerCount: routeCustomerIds.length,
+        visitedCustomersCount: visitedCount,
         expectedAmount: expected,
         collectedAmount: collected,
-        pendingVisitsCount: pending < 0 ? 0 : pending,
+        pendingVisitsCount: safePending,
         totalOutstanding: totalOutstanding,
         recentTransactions: trimmedRecent,
         todayPlaces: places,

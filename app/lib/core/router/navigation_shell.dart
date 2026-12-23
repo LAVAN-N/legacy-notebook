@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../widgets/floating_bottom_nav.dart';
 import 'routes.dart';
-import '../../data/models/customer.dart';
 import '../../data/providers.dart';
 
 /// Represents a breadcrumb in the navigation hierarchy
@@ -14,19 +13,6 @@ class BreadcrumbItem {
   final String? route; // null if it's the current page (not a link)
 
   BreadcrumbItem({required this.label, this.route});
-}
-
-String _getWeekdayNameById(String id) {
-  final map = {
-    'w-1': 'Monday',
-    'w-2': 'Tuesday',
-    'w-3': 'Wednesday',
-    'w-4': 'Thursday',
-    'w-5': 'Friday',
-    'w-6': 'Saturday',
-    'w-7': 'Sunday',
-  };
-  return map[id] ?? 'Monday';
 }
 
 String _getPlaceName(BuildContext context, String placeId) {
@@ -79,56 +65,9 @@ List<BreadcrumbItem> _buildBreadcrumbs(BuildContext context, GoRouterState state
     return [];
   }
 
-  // 1. Create & Edit Client Form
+  // 1. Create & Edit Client Form (full-screen wizard, no breadcrumbs)
   if (path == Routes.newClient) {
-    final customer = state.extra as Customer?;
-    if (customer == null) {
-      // Create Client
-      return [
-        BreadcrumbItem(label: 'Dashboard', route: Routes.dashboard),
-        BreadcrumbItem(label: 'Client'),
-      ];
-    } else {
-      // Edit Client
-      final source = queryParams['source'] ?? '';
-      final parentSource = queryParams['parent_source'] ?? '';
-      if (source == 'sale') {
-        final day = _getWeekdayNameById(customer.weekdayId);
-        final clientRoute = Routes.customer(day, customer.placeId, customer.areaId, customer.id);
-        final saleRoute = '${Routes.sale(day, customer.placeId, customer.areaId, customer.id)}?source=$parentSource';
-        
-        if (parentSource == 'create') {
-          return [
-            BreadcrumbItem(label: 'Dashboard', route: Routes.dashboard),
-            BreadcrumbItem(label: 'Client', route: clientRoute),
-            BreadcrumbItem(label: 'New Sale', route: saleRoute),
-            BreadcrumbItem(label: 'Edit'),
-          ];
-        } else {
-          return [
-            BreadcrumbItem(label: 'Dashboard', route: Routes.dashboard),
-            BreadcrumbItem(label: day, route: Routes.weekday(day)),
-            BreadcrumbItem(label: _getPlaceName(context, customer.placeId), route: Routes.place(day, customer.placeId)),
-            BreadcrumbItem(label: _getAreaName(context, customer.areaId), route: Routes.area(day, customer.placeId, customer.areaId)),
-            BreadcrumbItem(label: customer.name, route: clientRoute),
-            BreadcrumbItem(label: 'New Sale', route: saleRoute),
-            BreadcrumbItem(label: 'Edit'),
-          ];
-        }
-      } else {
-        // Edit from client card
-        final day = _getWeekdayNameById(customer.weekdayId);
-        final clientRoute = Routes.customer(day, customer.placeId, customer.areaId, customer.id);
-        return [
-          BreadcrumbItem(label: 'Dashboard', route: Routes.dashboard),
-          BreadcrumbItem(label: day, route: Routes.weekday(day)),
-          BreadcrumbItem(label: _getPlaceName(context, customer.placeId), route: Routes.place(day, customer.placeId)),
-          BreadcrumbItem(label: _getAreaName(context, customer.areaId), route: Routes.area(day, customer.placeId, customer.areaId)),
-          BreadcrumbItem(label: customer.name, route: clientRoute),
-          BreadcrumbItem(label: 'Edit'),
-        ];
-      }
-    }
+    return [];
   }
 
   // 2. New Sale

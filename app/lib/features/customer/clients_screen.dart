@@ -238,16 +238,13 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
           padding: EdgeInsets.only(
             bottom: isKeyboardOpen ? 16.0 : 88.0 + rawSafeAreaBottom,
           ),
-          child: Opacity(
-            opacity: 0.85,
-            child: FloatingActionButton(
-              heroTag: 'clients_fab',
-              onPressed: () => context.push(Routes.newClient),
-              shape: const CircleBorder(),
-              backgroundColor: colors.primary,
-              foregroundColor: colors.primaryFg,
-              child: const Icon(Icons.person_add_alt_1_rounded),
-            ),
+          child: FloatingActionButton.extended(
+            heroTag: 'clients_fab',
+            onPressed: () => context.push(Routes.newClient),
+            backgroundColor: colors.primary,
+            foregroundColor: colors.primaryFg,
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            label: const Text('Add Client'),
           ),
         ),
       ),
@@ -290,10 +287,17 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
-                      color: (_selectedStatus == 'Lend' ? Colors.orange : (_selectedStatus == 'Settled' ? colors.success : colors.danger)).withValues(alpha: 0.08),
+                      color: (_selectedStatus == 'Settled'
+                              ? colors.success
+                              : colors.danger)
+                          .withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
-                          color: (_selectedStatus == 'Lend' ? Colors.orange : (_selectedStatus == 'Settled' ? colors.success : colors.danger)).withValues(alpha: 0.15)),
+                        color: (_selectedStatus == 'Settled'
+                                ? colors.success
+                                : colors.danger)
+                            .withValues(alpha: 0.15),
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -301,13 +305,19 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                         Row(
                           children: [
                             Icon(
-                              _selectedStatus == 'Lend' ? Icons.handshake_outlined : (_selectedStatus == 'Outstanding' ? Icons.shopping_bag_outlined : (_selectedStatus == 'Settled' ? Icons.check_circle_outline : Icons.error_outline_rounded)),
-                              color: _selectedStatus == 'Lend' ? Colors.orange : (_selectedStatus == 'Settled' ? colors.success : colors.danger),
+                              _selectedStatus == 'Settled'
+                                  ? Icons.check_circle_outline
+                                  : Icons.error_outline_rounded,
+                              color: _selectedStatus == 'Settled'
+                                  ? colors.success
+                                  : colors.danger,
                               size: 16,
                             ),
                             const SizedBox(width: AppSpacing.xs),
                             Text(
-                              _selectedStatus == 'Lend' ? 'Lend Outstanding' : (_selectedStatus == 'Outstanding' ? 'Sale Outstanding' : (_selectedStatus == 'Settled' ? 'Settled Clients' : 'Outstanding')),
+                              _selectedStatus == 'Settled'
+                                  ? 'Settled Clients'
+                                  : 'Outstanding',
                               style: AppTypography.labelMedium
                                   .copyWith(color: colors.mutedFg),
                             ),
@@ -315,9 +325,14 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                         ),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          _selectedStatus == 'Settled' ? '${filtered.length}' : rupees(totalOutstanding),
-                          style: AppTypography.currencyMedium
-                              .copyWith(color: _selectedStatus == 'Lend' ? Colors.orange : (_selectedStatus == 'Settled' ? colors.success : colors.danger)),
+                          _selectedStatus == 'Settled'
+                              ? '${filtered.length}'
+                              : rupees(totalOutstanding),
+                          style: AppTypography.currencyMedium.copyWith(
+                            color: _selectedStatus == 'Settled'
+                                ? colors.success
+                                : colors.danger,
+                          ),
                         ),
                       ],
                     ),
@@ -329,7 +344,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
 
           // Search bar
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.xs),
             child: TextField(
               controller: _searchController,
               onChanged: (val) => setState(() => _searchQuery = val),
@@ -383,49 +399,80 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
             ),
           ),
 
-          // Filters row
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          // Filters row (evenly distributed, no horizontal clipping)
+          Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
             child: Row(
-              children: statusOptions.map((status) {
-                final isSelected = _selectedStatus == status;
-                Color chipColor;
-                if (status == 'Lend') {
-                  chipColor = Colors.orange;
-                } else if (status == 'Outstanding') {
-                  chipColor = colors.danger;
-                } else if (status == 'Settled') {
-                  chipColor = colors.success;
-                } else {
-                  chipColor = colors.primary;
-                }
-                return Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: FilterChip(
-                    label: Text(status),
-                    selected: isSelected,
-                    onSelected: (selected) {
-                      if (selected) setState(() => _selectedStatus = status);
-                    },
-                    backgroundColor: colors.surface,
-                    selectedColor: chipColor.withValues(alpha: 0.15),
-                    checkmarkColor: chipColor,
-                    side: BorderSide(
-                      color: isSelected ? chipColor : colors.border,
-                    ),
-                    labelStyle: TextStyle(
-                      color: isSelected ? chipColor : colors.mutedFg,
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
-                    ),
+              children: [
+                for (int i = 0; i < statusOptions.length; i++) ...[
+                  if (i > 0) const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Builder(builder: (context) {
+                      final status = statusOptions[i];
+                      final isSelected = _selectedStatus == status;
+                      final chipColor = status == 'Outstanding'
+                          ? colors.danger
+                          : (status == 'Settled'
+                              ? colors.success
+                              : colors.primary);
+                      return FilterChip(
+                        label: Center(child: Text(status)),
+                        selected: isSelected,
+                        showCheckmark: false,
+                        onSelected: (selected) {
+                          if (selected) setState(() => _selectedStatus = status);
+                        },
+                        backgroundColor: colors.surface,
+                        selectedColor: chipColor.withValues(alpha: 0.14),
+                        side: BorderSide(
+                          color: isSelected ? chipColor : colors.border,
+                        ),
+                        labelStyle: TextStyle(
+                          color: isSelected ? chipColor : colors.mutedFg,
+                          fontWeight:
+                              isSelected ? FontWeight.bold : FontWeight.w500,
+                          fontSize: 12.5,
+                        ),
+                      );
+                    }),
                   ),
-                );
-              }).toList(),
+                ],
+              ],
             ),
           ),
 
-          const SizedBox(height: AppSpacing.md),
+          // Active route filter banner + sort caption
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md, AppSpacing.xs, AppSpacing.md, AppSpacing.xs),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '${filtered.length} ${filtered.length == 1 ? 'client' : 'clients'} · Highest due first',
+                  style:
+                      AppTypography.labelSmall.copyWith(color: colors.mutedFg),
+                ),
+                if (_selectedWeekday != null ||
+                    _selectedPlace != null ||
+                    _selectedArea != null)
+                  GestureDetector(
+                    onTap: () => setState(() {
+                      _selectedWeekday = null;
+                      _selectedPlace = null;
+                      _selectedArea = null;
+                    }),
+                    child: Text(
+                      'Reset route filter',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
 
           // List or Empty State
           Expanded(
@@ -504,9 +551,9 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                     physics: const ClampingScrollPhysics(),
                     padding: EdgeInsets.fromLTRB(
                       AppSpacing.md,
-                      0,
+                      AppSpacing.xs,
                       AppSpacing.md,
-                      16.0 + 88.0 + rawSafeAreaBottom,
+                      16.0 + 148.0 + rawSafeAreaBottom,
                     ),
                     itemCount: filtered.length,
                     separatorBuilder: (context, index) =>
@@ -528,7 +575,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                         cardColor = colors.danger;
                       } else if (_selectedStatus == 'Lend') {
                         cardLabel = 'Lend Pending';
-                        cardColor = Colors.orange;
+                        cardColor = colors.warning;
                       } else if (_selectedStatus == 'Settled') {
                         cardLabel = 'Settled';
                         cardColor = colors.success;
@@ -543,11 +590,11 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                               cardColor = colors.danger;
                             } else {
                               cardLabel = 'Lend Pending';
-                              cardColor = Colors.orange;
+                              cardColor = colors.warning;
                             }
                           } else if (lendOut > 0) {
                             cardLabel = 'Lend Pending';
-                            cardColor = Colors.orange;
+                            cardColor = colors.warning;
                           } else {
                             cardLabel = 'Sale Pending';
                             cardColor = colors.danger;
@@ -766,7 +813,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                           final isSelected = _selectedStatus == status;
                           Color chipColor;
                           if (status == 'Lend') {
-                            chipColor = Colors.orange;
+                            chipColor = colors.warning;
                           } else if (status == 'Outstanding') {
                             chipColor = colors.danger;
                           } else if (status == 'Settled') {

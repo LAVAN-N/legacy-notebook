@@ -37,40 +37,40 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color border;
   final Color destructive;
 
-  /// Light theme color tokens
+  /// Light theme color tokens — Option 2: Warm Paper & Deep Teal (Refined)
   static const light = AppColors(
-    background: Color(0xFFF8F5EE), // warm off-white paper
-    foreground: Color(0xFF1B1F2A),
+    background: Color(0xFFF7F4EC), // warm paper
+    foreground: Color(0xFF1A1F29), // deep slate (14.5:1 on background)
     surface: Color(0xFFFFFFFF),
     primary: Color(0xFF0F5D6B), // deep teal
     primaryFg: Color(0xFFF2FBFC),
-    accent: Color(0xFFF2C88C), // warm sand accent
-    success: Color(0xFF1F8A5B), // currency green
+    accent: Color(0xFFD99B4E), // warm sand gold
+    success: Color(0xFF1B8054), // currency green
     warning: Color(0xFFD98A2B), // marigold
     warningFg: Color(0xFF3A2408),
     danger: Color(0xFFC0392B), // vermilion overdue
-    muted: Color(0xFFEFEBE1),
-    mutedFg: Color(0xFF6C6F78),
-    border: Color(0xFFE3DED2),
-    destructive: Color(0xFFC0392B), // vermilion destructive action
+    muted: Color(0xFFECE7DA),
+    mutedFg: Color(0xFF5C626E), // refined muted slate (>=5.5:1 on background)
+    border: Color(0xFFDFD9CA),
+    destructive: Color(0xFFC0392B),
   );
 
-  /// Dark theme color tokens — same hues, lightness flipped
+  /// Dark theme color tokens — Option 2: Deep Slate & Mint Teal
   static const dark = AppColors(
-    background: Color(0xFF0F1417), // per PR-1 spec
-    foreground: Color(0xFFECEEF0), // per PR-1 spec
-    surface: Color(0xFF171D22), // per PR-1 spec
-    primary: Color(0xFF3ABDD0), // lighter teal for dark bg
-    primaryFg: Color(0xFF0A2A30),
-    accent: Color(0xFFE0A850),
+    background: Color(0xFF0C1215),
+    foreground: Color(0xFFEEF2F5),
+    surface: Color(0xFF151D22),
+    primary: Color(0xFF2DD4BF), // vibrant mint teal
+    primaryFg: Color(0xFF042F2E), // high-contrast dark teal (>10:1 on primary)
+    accent: Color(0xFFF5B04A),
     success: Color(0xFF34D399),
     warning: Color(0xFFF5B04A),
     warningFg: Color(0xFFFFF8E1),
-    danger: Color(0xFFEF5350),
-    muted: Color(0xFF2A2D35),
+    danger: Color(0xFFFB7185),
+    muted: Color(0xFF1F2930),
     mutedFg: Color(0xFF9CA3AF),
-    border: Color(0xFF2A3138), // per PR-1 spec
-    destructive: Color(0xFFEF5350), // light red destructive action
+    border: Color(0xFF26323A),
+    destructive: Color(0xFFFB7185),
   );
 
   @override

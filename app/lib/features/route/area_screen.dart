@@ -179,7 +179,7 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                         padding: const EdgeInsets.all(AppSpacing.md),
                         decoration: BoxDecoration(
                           color: (_selectedStatus == 'Lend'
-                                  ? Colors.orange
+                                  ? colors.warning
                                   : (_selectedStatus == 'Settled'
                                       ? colors.success
                                       : colors.danger))
@@ -187,7 +187,7 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: (_selectedStatus == 'Lend'
-                                    ? Colors.orange
+                                    ? colors.warning
                                     : (_selectedStatus == 'Settled'
                                         ? colors.success
                                         : colors.danger))
@@ -208,7 +208,7 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                                               ? Icons.check_circle_outline
                                               : Icons.error_outline_rounded)),
                                   color: _selectedStatus == 'Lend'
-                                      ? Colors.orange
+                                      ? colors.warning
                                       : (_selectedStatus == 'Settled'
                                           ? colors.success
                                           : colors.danger),
@@ -239,7 +239,7 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                                   : rupees(totalOutstanding),
                               style: AppTypography.currencyMedium.copyWith(
                                 color: _selectedStatus == 'Lend'
-                                    ? Colors.orange
+                                    ? colors.warning
                                     : (_selectedStatus == 'Settled'
                                         ? colors.success
                                         : colors.danger),
@@ -298,7 +298,7 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                     final isSelected = _selectedStatus == status;
                     Color chipColor;
                     if (status == 'Lend') {
-                      chipColor = Colors.orange;
+                      chipColor = colors.warning;
                     } else if (status == 'Outstanding') {
                       chipColor = colors.danger;
                     } else if (status == 'Settled') {
@@ -461,7 +461,7 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
       cardColor = colors.danger;
     } else if (_selectedStatus == 'Lend') {
       cardLabel = 'Lend Pending';
-      cardColor = Colors.orange;
+      cardColor = colors.warning;
     } else if (_selectedStatus == 'Settled') {
       cardLabel = 'Settled';
       cardColor = colors.success;
@@ -476,11 +476,11 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
             cardColor = colors.danger;
           } else {
             cardLabel = 'Lend Pending';
-            cardColor = Colors.orange;
+            cardColor = colors.warning;
           }
         } else if (lendOut > 0) {
           cardLabel = 'Lend Pending';
-          cardColor = Colors.orange;
+          cardColor = colors.warning;
         } else {
           cardLabel = 'Sale Pending';
           cardColor = colors.danger;
