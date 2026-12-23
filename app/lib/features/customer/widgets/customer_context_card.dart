@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -36,29 +37,6 @@ class CustomerContextCard extends ConsumerWidget {
     try {
       await launchUrl(Uri.parse('https://www.google.com/maps?q=$lat,$lng'));
     } catch (_) {}
-  }
-
-  String _calculateAge(String? dob) {
-    if (dob == null || dob.isEmpty) return 'Not Provided';
-    try {
-      final parts = dob.replaceAll('-', '/').split('/');
-      if (parts.length == 3) {
-        final day = int.tryParse(parts[0]);
-        final month = int.tryParse(parts[1]);
-        final year = int.tryParse(parts[2]);
-        if (day != null && month != null && year != null) {
-          final dobDate = DateTime(year, month, day);
-          final today = DateTime.now();
-          int age = today.year - dobDate.year;
-          if (today.month < dobDate.month ||
-              (today.month == dobDate.month && today.day < dobDate.day)) {
-            age--;
-          }
-          return '$age years';
-        }
-      }
-    } catch (_) {}
-    return dob;
   }
 
   Color _getStatusColor(String status, AppColors colors) {
@@ -204,14 +182,20 @@ class CustomerContextCard extends ConsumerWidget {
                     icon: Icons.calendar_today_outlined,
                   ),
                   _InfoItem(
-                    label: 'Age',
-                    value: _calculateAge(customer.dob),
-                    icon: Icons.cake_outlined,
+                    label: 'House Type',
+                    value: customer.residenceType == 'OWN'
+                        ? 'Own House'
+                        : (customer.residenceType == 'RENTED'
+                            ? 'Rented House'
+                            : 'Not Specified'),
+                    icon: Icons.home_outlined,
                   ),
                   _InfoItem(
-                    label: 'Occupation',
-                    value: customer.occupation ?? 'Not Provided',
-                    icon: Icons.work_outline,
+                    label: 'Years at Address',
+                    value: customer.yearsAtAddress != null
+                        ? '${customer.yearsAtAddress} ${customer.yearsAtAddress == 1 ? 'year' : 'years'}'
+                        : 'Not Provided',
+                    icon: Icons.timelapse_outlined,
                   ),
                   _InfoItem(
                     label: 'Route',
@@ -308,6 +292,53 @@ class CustomerContextCard extends ConsumerWidget {
                 ],
                 const SizedBox(height: AppSpacing.md),
                 _buildLocationCard(colors),
+
+                if (customer.placePhotos.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Place Photos (${customer.placePhotos.length})',
+                    style: AppTypography.labelMedium.copyWith(
+                      color: colors.mutedFg,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    height: 84,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: customer.placePhotos.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, idx) {
+                        final path = customer.placePhotos[idx];
+                        return GestureDetector(
+                          onTap: () => showDialog(
+                            context: context,
+                            builder: (_) => Dialog(
+                              child: path.startsWith('http')
+                                  ? Image.network(path, fit: BoxFit.contain)
+                                  : Image.file(File(path), fit: BoxFit.contain),
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            child: path.startsWith('http')
+                                ? Image.network(path,
+                                    width: 84,
+                                    height: 84,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 250)
+                                : Image.file(File(path),
+                                    width: 84,
+                                    height: 84,
+                                    fit: BoxFit.cover,
+                                    cacheWidth: 250),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
 
                 // Extracted Nominees & ID Proofs section
                 CustomerDocumentsSection(customer: customer),

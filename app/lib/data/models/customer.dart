@@ -29,6 +29,9 @@ abstract class Customer with _$Customer {
     required String status, // 'ACTIVE' or 'INACTIVE' or 'DO_NOT_VISIT'
     String? dob,
     String? occupation,
+    String? residenceType, // 'OWN' or 'RENTED'
+    int? yearsAtAddress,
+    @Default([]) List<String> placePhotos,
     String? notes,
     @Default(0) int credit,
   }) = _Customer;

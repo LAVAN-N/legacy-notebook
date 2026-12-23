@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 17,
+      version: 18,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
@@ -99,6 +99,9 @@ class DatabaseHelper {
         status TEXT NOT NULL DEFAULT 'ACTIVE',
         dob TEXT,
         occupation TEXT,
+        residence_type TEXT,
+        years_at_address INTEGER,
+        place_photos TEXT NOT NULL DEFAULT '[]',
         notes TEXT,
         created_by TEXT NOT NULL,
         nominees TEXT NOT NULL DEFAULT '[]',
@@ -506,6 +509,12 @@ class DatabaseHelper {
       await db.execute('CREATE INDEX IF NOT EXISTS idx_collections_visit_datetime ON collections(visit_datetime DESC)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_collections_customer_status ON collections(customer_id, status)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_inventory_reference ON inventory_transactions(reference_id)');
+    }
+
+    if (oldVersion < 18) {
+      await db.execute('ALTER TABLE customers ADD COLUMN residence_type TEXT');
+      await db.execute('ALTER TABLE customers ADD COLUMN years_at_address INTEGER');
+      await db.execute("ALTER TABLE customers ADD COLUMN place_photos TEXT NOT NULL DEFAULT '[]'");
     }
   }
 

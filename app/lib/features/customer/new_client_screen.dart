@@ -24,6 +24,7 @@ import '../../data/models/location.dart';
 import '../../data/models/id_proof.dart';
 import '../../data/models/customer.dart';
 import 'new_client_controller.dart';
+import 'widgets/new_client_residence_section.dart';
 
 class NewClientScreen extends ConsumerStatefulWidget {
   const NewClientScreen({super.key, this.customer});
@@ -38,8 +39,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
   late TextEditingController _nameController;
   late TextEditingController _phoneController;
   late TextEditingController _alternatePhoneController;
-  late TextEditingController _occupationController;
-  late TextEditingController _dobController;
+  late TextEditingController _yearsAtAddressController;
   late TextEditingController _addressController;
   late TextEditingController _landmarkController;
   late TextEditingController _notesController;
@@ -55,9 +55,9 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
         TextEditingController(text: widget.customer?.phone ?? '');
     _alternatePhoneController =
         TextEditingController(text: widget.customer?.alternatePhone ?? '');
-    _occupationController =
-        TextEditingController(text: widget.customer?.occupation ?? '');
-    _dobController = TextEditingController(text: widget.customer?.dob ?? '');
+    _yearsAtAddressController = TextEditingController(
+      text: widget.customer?.yearsAtAddress?.toString() ?? '',
+    );
     _addressController =
         TextEditingController(text: widget.customer?.address ?? '');
     _landmarkController =
@@ -89,8 +89,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     _nameController.dispose();
     _phoneController.dispose();
     _alternatePhoneController.dispose();
-    _occupationController.dispose();
-    _dobController.dispose();
+    _yearsAtAddressController.dispose();
     _addressController.dispose();
     _landmarkController.dispose();
     _notesController.dispose();
@@ -381,8 +380,7 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                   nameController: _nameController,
                   phoneController: _phoneController,
                   alternatePhoneController: _alternatePhoneController,
-                  occupationController: _occupationController,
-                  dobController: _dobController,
+                  yearsAtAddressController: _yearsAtAddressController,
                   addressController: _addressController,
                   landmarkController: _landmarkController,
                   notesController: _notesController,
@@ -405,9 +403,10 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                         alternatePhone: _alternatePhoneController.text,
                         address: _addressController.text,
                         landmark: _landmarkController.text,
-                        dob: _dobController.text,
-                        occupation: _occupationController.text,
                         notes: _notesController.text,
+                      );
+                      controller.setYearsAtAddress(
+                        int.tryParse(_yearsAtAddressController.text.trim()),
                       );
                       final customer = await controller.createAndSale();
                       if (customer == null) {
@@ -472,9 +471,10 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                         alternatePhone: _alternatePhoneController.text,
                         address: _addressController.text,
                         landmark: _landmarkController.text,
-                        dob: _dobController.text,
-                        occupation: _occupationController.text,
                         notes: _notesController.text,
+                      );
+                      controller.setYearsAtAddress(
+                        int.tryParse(_yearsAtAddressController.text.trim()),
                       );
                       final customer = await controller.createOnly();
                       if (customer == null) {
@@ -921,8 +921,7 @@ class _CustomerDetailsSection extends StatelessWidget {
     required this.nameController,
     required this.phoneController,
     required this.alternatePhoneController,
-    required this.occupationController,
-    required this.dobController,
+    required this.yearsAtAddressController,
     required this.addressController,
     required this.landmarkController,
     required this.notesController,
@@ -934,31 +933,12 @@ class _CustomerDetailsSection extends StatelessWidget {
   final TextEditingController nameController;
   final TextEditingController phoneController;
   final TextEditingController alternatePhoneController;
-  final TextEditingController occupationController;
-  final TextEditingController dobController;
+  final TextEditingController yearsAtAddressController;
   final TextEditingController addressController;
   final TextEditingController landmarkController;
   final TextEditingController notesController;
   final NewClientController controller;
   final AppColors colors;
-
-  void _selectDate(BuildContext context, TextEditingController textController,
-      Function(String) onDateSelected) async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now().subtract(const Duration(days: 365 * 18)),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-    );
-    if (picked != null) {
-      final day = picked.day.toString().padLeft(2, '0');
-      final month = picked.month.toString().padLeft(2, '0');
-      final year = picked.year.toString();
-      final dateStr = '$day/$month/$year';
-      textController.text = dateStr;
-      onDateSelected(dateStr);
-    }
-  }
 
   void _showPhotoPicker(BuildContext context) {
     showModalBottomSheet(
@@ -1125,30 +1105,6 @@ class _CustomerDetailsSection extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            // Date of birth (optional)
-            _buildDateField(
-              label: 'Date of birth',
-              controller: dobController,
-              onChanged: controller.setDob,
-              errorText: state.errors['dob'],
-              hintText: 'DD/MM/YYYY',
-              colors: colors,
-              onCalendarTap: () =>
-                  _selectDate(context, dobController, controller.setDob),
-            ),
-            const SizedBox(height: AppSpacing.md),
-
-            // Occupation (single row)
-            _buildTextField(
-              label: 'Occupation',
-              controller: occupationController,
-              onChanged: controller.setOccupation,
-              hintText: 'e.g., Engineer',
-              maxLength: 60,
-              colors: colors,
-            ),
-            const SizedBox(height: AppSpacing.md),
-
             // Location block
             _LocationBlock(
               location: state.location,
@@ -1206,6 +1162,14 @@ class _CustomerDetailsSection extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.md),
 
+            NewClientResidenceSection(
+              state: state,
+              yearsController: yearsAtAddressController,
+              controller: controller,
+              colors: colors,
+            ),
+            const SizedBox(height: AppSpacing.md),
+
             // Nominees block
             _NomineesBlock(
               nominees: state.nominees,
@@ -1236,42 +1200,6 @@ class _CustomerDetailsSection extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildDateField({
-    required String label,
-    required TextEditingController controller,
-    required Function(String) onChanged,
-    required VoidCallback onCalendarTap,
-    String? errorText,
-    String? hintText,
-    required AppColors colors,
-  }) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: AppTypography.labelSmall.copyWith(color: colors.mutedFg)),
-        const SizedBox(height: AppSpacing.sm),
-        TextField(
-          controller: controller,
-          onChanged: onChanged,
-          keyboardType: TextInputType.datetime,
-          decoration: InputDecoration(
-            hintText: hintText ?? 'DD/MM/YYYY',
-            errorText: errorText,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            suffixIcon: IconButton(
-              icon: Icon(Icons.calendar_today_outlined,
-                  color: colors.primary, size: 20),
-              onPressed: onCalendarTap,
-            ),
-          ),
-        ),
-      ],
     );
   }
 

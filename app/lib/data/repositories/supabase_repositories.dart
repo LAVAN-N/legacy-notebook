@@ -147,6 +147,15 @@ class SupabaseCustomerRepository implements CustomerRepository {
       status: (map['status'] as String?) ?? 'ACTIVE',
       dob: map['dob'] as String?,
       occupation: map['occupation'] as String?,
+      residenceType: map['residence_type'] as String?,
+      yearsAtAddress: (map['years_at_address'] as num?)?.toInt(),
+      placePhotos: map['place_photos'] != null
+          ? List<String>.from(
+              (map['place_photos'] is String
+                  ? jsonDecode(map['place_photos'] as String)
+                  : map['place_photos']) as List,
+            )
+          : const [],
       notes: map['notes'] as String?,
       credit: (map['credit'] as num?)?.toInt() ?? 0,
     );
@@ -515,6 +524,28 @@ class SupabaseCustomerRepository implements CustomerRepository {
     }
   }
 
+  Future<List<String>> _uploadPlacePhotos(
+    String customerId,
+    List<String> paths,
+  ) async {
+    final List<String> uploaded = [];
+    for (int i = 0; i < paths.length; i++) {
+      final path = paths[i];
+      if (path.isEmpty) continue;
+      if (path.startsWith('http')) {
+        uploaded.add(path);
+        continue;
+      }
+      final ext = path.split('.').last.split('?').first.toLowerCase();
+      final remotePath =
+          '$customerId/place_${i + 1}_${DateTime.now().millisecondsSinceEpoch}.$ext'
+              .toLowerCase();
+      final remoteUrl = await _uploadFile('customer-photos', path, remotePath);
+      uploaded.add(remoteUrl);
+    }
+    return uploaded;
+  }
+
   @override
   Future<Customer> addCustomer({
     required String name,
@@ -528,6 +559,9 @@ class SupabaseCustomerRepository implements CustomerRepository {
     String? notes,
     String? dob,
     String? occupation,
+    String? residenceType,
+    int? yearsAtAddress,
+    List<String>? placePhotos,
     int openingBalance = 0,
     List<Nominee>? nominees,
     List<IdProof>? idProofs,
@@ -591,6 +625,11 @@ class SupabaseCustomerRepository implements CustomerRepository {
         }
       }
 
+      final uploadedPlacePhotos = await _uploadPlacePhotos(
+        customerId,
+        placePhotos ?? const [],
+      );
+
       final customerData = {
         'id': customerId,
         'customer_code': code,
@@ -609,6 +648,9 @@ class SupabaseCustomerRepository implements CustomerRepository {
         'status': 'ACTIVE',
         'dob': dob,
         'occupation': occupation,
+        'residence_type': residenceType,
+        'years_at_address': yearsAtAddress,
+        'place_photos': uploadedPlacePhotos,
         'notes': notes,
         'created_by': 'collector_local',
         'nominees': updatedNominees.map((n) => n.toJson()).toList(),
@@ -699,6 +741,11 @@ class SupabaseCustomerRepository implements CustomerRepository {
       ));
     }
 
+    final uploadedPlacePhotos = await _uploadPlacePhotos(
+      customer.id,
+      customer.placePhotos,
+    );
+
     final locUrl = customer.locationUrl ?? (customer.location != null ? 'https://maps.google.com/?q=${customer.location!.lat},${customer.location!.lng}' : null);
 
     await _client.from('customers').update({
@@ -717,6 +764,9 @@ class SupabaseCustomerRepository implements CustomerRepository {
       'status': customer.status,
       'dob': customer.dob,
       'occupation': customer.occupation,
+      'residence_type': customer.residenceType,
+      'years_at_address': customer.yearsAtAddress,
+      'place_photos': uploadedPlacePhotos,
       'notes': customer.notes,
       'nominees': customer.nominees.map((n) => n.toJson()).toList(),
       'id_proofs': uploadedProofs.map((p) => p.toJson()).toList(),

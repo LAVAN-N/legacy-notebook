@@ -241,8 +241,8 @@ class _Product implements Product {
 @override final  String? imageUrl;
 @override final  String? imageUrl2;
 @override final  String? description;
-@override @JsonKey() final  String mfgDate;
-@override @JsonKey() final  double warranty;
+@override@JsonKey() final  String mfgDate;
+@override@JsonKey() final  double warranty;
 @override final  String? updatedAt;
 
 /// Create a copy of Product

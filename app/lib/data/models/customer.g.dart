@@ -35,6 +35,13 @@ _Customer _$CustomerFromJson(Map<String, dynamic> json) => _Customer(
   status: json['status'] as String,
   dob: json['dob'] as String?,
   occupation: json['occupation'] as String?,
+  residenceType: json['residenceType'] as String?,
+  yearsAtAddress: (json['yearsAtAddress'] as num?)?.toInt(),
+  placePhotos:
+      (json['placePhotos'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList() ??
+      const [],
   notes: json['notes'] as String?,
   credit: (json['credit'] as num?)?.toInt() ?? 0,
 );
@@ -58,6 +65,9 @@ Map<String, dynamic> _$CustomerToJson(_Customer instance) => <String, dynamic>{
   'status': instance.status,
   'dob': instance.dob,
   'occupation': instance.occupation,
+  'residenceType': instance.residenceType,
+  'yearsAtAddress': instance.yearsAtAddress,
+  'placePhotos': instance.placePhotos,
   'notes': instance.notes,
   'credit': instance.credit,
 };

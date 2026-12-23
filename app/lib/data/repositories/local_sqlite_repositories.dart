@@ -155,6 +155,11 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
         status: map['status'] as String,
         dob: map['dob'] as String?,
         occupation: map['occupation'] as String?,
+        residenceType: map['residence_type'] as String?,
+        yearsAtAddress: map['years_at_address'] as int?,
+        placePhotos: map['place_photos'] != null
+            ? List<String>.from(jsonDecode(map['place_photos'] as String) as List)
+            : const [],
         notes: map['notes'] as String?,
         credit: map['credit'] as int? ?? 0,
       ));
@@ -218,6 +223,11 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
       status: map['status'] as String,
       dob: map['dob'] as String?,
       occupation: map['occupation'] as String?,
+      residenceType: map['residence_type'] as String?,
+      yearsAtAddress: map['years_at_address'] as int?,
+      placePhotos: map['place_photos'] != null
+          ? List<String>.from(jsonDecode(map['place_photos'] as String) as List)
+          : const [],
       notes: map['notes'] as String?,
       credit: map['credit'] as int? ?? 0,
     );
@@ -463,6 +473,9 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
     String? notes,
     String? dob,
     String? occupation,
+    String? residenceType,
+    int? yearsAtAddress,
+    List<String>? placePhotos,
     int openingBalance = 0,
     List<Nominee>? nominees,
     List<IdProof>? idProofs,
@@ -508,6 +521,9 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
         'status': 'ACTIVE',
         'dob': dob,
         'occupation': occupation,
+        'residence_type': residenceType,
+        'years_at_address': yearsAtAddress,
+        'place_photos': jsonEncode(placePhotos ?? const []),
         'notes': notes,
         'created_by': 'collector_local',
         'nominees': jsonEncode((nominees ?? []).map((n) => n.toJson()).toList()),
@@ -564,6 +580,9 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
       'status': customer.status,
       'dob': customer.dob,
       'occupation': customer.occupation,
+      'residence_type': customer.residenceType,
+      'years_at_address': customer.yearsAtAddress,
+      'place_photos': jsonEncode(customer.placePhotos),
       'notes': customer.notes,
       'credit': customer.credit,
       'nominees': jsonEncode(customer.nominees.map((n) => n.toJson()).toList()),

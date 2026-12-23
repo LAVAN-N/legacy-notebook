@@ -33,8 +33,9 @@ class NewClientFormState {
     this.places = const [],
     this.areas = const [],
     this.isLoading = false,
-    this.dob = '',
-    this.occupation = '',
+    this.residenceType,
+    this.yearsAtAddress,
+    this.placePhotos = const [],
     this.notes = '',
   });
 
@@ -56,8 +57,9 @@ class NewClientFormState {
   final List<Place> places;
   final List<Area> areas;
   final bool isLoading;
-  final String dob;
-  final String occupation;
+  final String? residenceType;
+  final int? yearsAtAddress;
+  final List<String> placePhotos;
   final String notes;
 
   NewClientFormState copyWith({
@@ -79,8 +81,9 @@ class NewClientFormState {
     List<Place>? places,
     List<Area>? areas,
     bool? isLoading,
-    String? dob,
-    String? occupation,
+    String? residenceType,
+    int? yearsAtAddress,
+    List<String>? placePhotos,
     String? notes,
   }) {
     return NewClientFormState(
@@ -102,8 +105,9 @@ class NewClientFormState {
       places: places ?? this.places,
       areas: areas ?? this.areas,
       isLoading: isLoading ?? this.isLoading,
-      dob: dob ?? this.dob,
-      occupation: occupation ?? this.occupation,
+      residenceType: residenceType ?? this.residenceType,
+      yearsAtAddress: yearsAtAddress ?? this.yearsAtAddress,
+      placePhotos: placePhotos ?? this.placePhotos,
       notes: notes ?? this.notes,
     );
   }
@@ -179,8 +183,6 @@ class NewClientController extends StateNotifier<NewClientFormState> {
     String? alternatePhone,
     String? address,
     String? landmark,
-    String? dob,
-    String? occupation,
     String? notes,
   }) {
     state = state.copyWith(
@@ -189,8 +191,6 @@ class NewClientController extends StateNotifier<NewClientFormState> {
       alternatePhone: alternatePhone != null ? alternatePhone.trim() : state.alternatePhone,
       address: address != null ? address.trim() : state.address,
       landmark: landmark != null ? landmark.trim() : state.landmark,
-      dob: dob != null ? dob.trim() : state.dob,
-      occupation: occupation != null ? occupation.trim() : state.occupation,
       notes: notes != null ? notes.trim() : state.notes,
     );
   }
@@ -228,15 +228,24 @@ class NewClientController extends StateNotifier<NewClientFormState> {
     state = state.copyWith(landmark: landmark);
   }
 
-  void setDob(String dob) {
-    if (state.dob == dob && state.errors['dob'] == null) return;
-    final newErrors = Map<String, String>.from(state.errors)..remove('dob');
-    state = state.copyWith(dob: dob, errors: newErrors);
+  void setResidenceType(String? residenceType) {
+    if (state.residenceType == residenceType) return;
+    state = state.copyWith(residenceType: residenceType);
   }
 
-  void setOccupation(String occupation) {
-    if (state.occupation == occupation) return;
-    state = state.copyWith(occupation: occupation);
+  void setYearsAtAddress(int? years) {
+    if (state.yearsAtAddress == years) return;
+    state = state.copyWith(yearsAtAddress: years);
+  }
+
+  void setPlacePhotos(List<String> photos) {
+    state = state.copyWith(placePhotos: photos.take(5).toList());
+  }
+
+  void removePlacePhotoAt(int index) {
+    if (index < 0 || index >= state.placePhotos.length) return;
+    final next = List<String>.from(state.placePhotos)..removeAt(index);
+    state = state.copyWith(placePhotos: next);
   }
 
   void setNotes(String notes) {
@@ -484,13 +493,14 @@ class NewClientController extends StateNotifier<NewClientFormState> {
       location: customer.location,
       places: places,
       areas: areas,
-      dob: customer.dob ?? '',
-      occupation: customer.occupation ?? '',
+      residenceType: customer.residenceType,
+      yearsAtAddress: customer.yearsAtAddress,
+      placePhotos: customer.placePhotos,
       notes: customer.notes ?? '',
     );
   }
 
-  Future<Customer?> createAndSale() async {
+  Future<Customer?> _saveCustomer() async {
     if (state.isLoading) return null;
 
     final errors = _validate();
@@ -508,7 +518,9 @@ class NewClientController extends StateNotifier<NewClientFormState> {
         if (existing == null) {
           throw Exception('Customer not found');
         }
-        final locUrl = state.location != null ? 'https://maps.google.com/?q=${state.location!.lat},${state.location!.lng}' : null;
+        final locUrl = state.location != null
+            ? 'https://maps.google.com/?q=${state.location!.lat},${state.location!.lng}'
+            : null;
         customer = existing.copyWith(
           name: state.name,
           phone: state.phone.replaceAll(RegExp(r'\D'), ''),
@@ -523,8 +535,9 @@ class NewClientController extends StateNotifier<NewClientFormState> {
           idProofs: state.idProofs,
           location: state.location,
           locationUrl: locUrl,
-          dob: state.dob.isNotEmpty ? state.dob : null,
-          occupation: state.occupation.isNotEmpty ? state.occupation : null,
+          residenceType: state.residenceType,
+          yearsAtAddress: state.yearsAtAddress,
+          placePhotos: state.placePhotos,
           notes: state.notes.isNotEmpty ? state.notes : null,
         );
         await customerRepo.updateCustomer(customer);
@@ -542,18 +555,16 @@ class NewClientController extends StateNotifier<NewClientFormState> {
           idProofs: state.idProofs,
           location: state.location,
           notes: state.notes.isNotEmpty ? state.notes : null,
-          dob: state.dob.isNotEmpty ? state.dob : null,
-          occupation: state.occupation.isNotEmpty ? state.occupation : null,
+          residenceType: state.residenceType,
+          yearsAtAddress: state.yearsAtAddress,
+          placePhotos: state.placePhotos,
           profileUrl: state.profileUrl,
         );
       }
 
       state = state.copyWith(isLoading: false);
-      
-      // Invalidate dashboard controller to refresh data
       ref.invalidate(dashboardControllerProvider);
       ref.invalidate(customerDetailControllerProvider(customer.id));
-      
       return customer;
     } catch (e) {
       state = state.copyWith(
@@ -564,79 +575,9 @@ class NewClientController extends StateNotifier<NewClientFormState> {
     }
   }
 
-  Future<Customer?> createOnly() async {
-    if (state.isLoading) return null;
+  Future<Customer?> createAndSale() => _saveCustomer();
 
-    final errors = _validate();
-    if (errors.isNotEmpty) {
-      state = state.copyWith(errors: errors);
-      return null;
-    }
-
-    state = state.copyWith(isLoading: true);
-
-    try {
-      Customer customer;
-      if (state.editingCustomerId != null) {
-        final existing = await customerRepo.getCustomerById(state.editingCustomerId!);
-        if (existing == null) {
-          throw Exception('Customer not found');
-        }
-        final locUrl = state.location != null ? 'https://maps.google.com/?q=${state.location!.lat},${state.location!.lng}' : null;
-        customer = existing.copyWith(
-          name: state.name,
-          phone: state.phone.replaceAll(RegExp(r'\D'), ''),
-          alternatePhone: state.alternatePhone.isNotEmpty ? state.alternatePhone : null,
-          address: state.address,
-          landmark: state.landmark.isNotEmpty ? state.landmark : null,
-          profileUrl: state.profileUrl,
-          weekdayId: state.weekdayId,
-          placeId: state.placeId,
-          areaId: state.areaId,
-          nominees: state.nominees,
-          idProofs: state.idProofs,
-          location: state.location,
-          locationUrl: locUrl,
-          dob: state.dob.isNotEmpty ? state.dob : null,
-          occupation: state.occupation.isNotEmpty ? state.occupation : null,
-          notes: state.notes.isNotEmpty ? state.notes : null,
-        );
-        await customerRepo.updateCustomer(customer);
-      } else {
-        customer = await customerRepo.addCustomer(
-          name: state.name,
-          phone: state.phone.replaceAll(RegExp(r'\D'), ''),
-          alternatePhone: state.alternatePhone.isNotEmpty ? state.alternatePhone : null,
-          address: state.address,
-          landmark: state.landmark.isNotEmpty ? state.landmark : null,
-          weekdayId: state.weekdayId,
-          placeId: state.placeId,
-          areaId: state.areaId,
-          nominees: state.nominees,
-          idProofs: state.idProofs,
-          location: state.location,
-          notes: state.notes.isNotEmpty ? state.notes : null,
-          dob: state.dob.isNotEmpty ? state.dob : null,
-          occupation: state.occupation.isNotEmpty ? state.occupation : null,
-          profileUrl: state.profileUrl,
-        );
-      }
-
-      state = state.copyWith(isLoading: false);
-      
-      // Invalidate dashboard controller to refresh data
-      ref.invalidate(dashboardControllerProvider);
-      ref.invalidate(customerDetailControllerProvider(customer.id));
-      
-      return customer;
-    } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        errors: {'submit': e.toString()},
-      );
-      return null;
-    }
-  }
+  Future<Customer?> createOnly() => _saveCustomer();
 
 
   void saveFormState() {
