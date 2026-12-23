@@ -7,33 +7,68 @@ import '../theme/app_typography.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_radius.dart';
 
+enum SyncStepStatus { pending, active, done }
+
+class SyncStep {
+  const SyncStep({required this.label, required this.status});
+  final String label;
+  final SyncStepStatus status;
+}
+
 // Simple StateNotifier for mock sync status
 class SyncStateNotifier extends StateNotifier<SyncState> {
+  static const List<String> _stepLabels = [
+    'Customers',
+    'Sales & ledger',
+    'Collections',
+  ];
+
   SyncStateNotifier()
       : super(SyncState(
           status: SyncStatus.synced,
           pendingCount: 0,
           lastSyncedAt: DateTime.now(),
+          steps: _buildSteps(SyncStepStatus.done),
         )) {
     // Periodically change state to simulate sync activity for UI/demo purposes
     _startDemoLoop();
+  }
+
+  static List<SyncStep> _buildSteps(SyncStepStatus status) {
+    return [
+      for (final label in _stepLabels) SyncStep(label: label, status: status),
+    ];
   }
 
   void _startDemoLoop() async {
     while (mounted) {
       await Future.delayed(const Duration(seconds: 15));
       if (!mounted) break;
-      state = SyncState(
-        status: SyncStatus.syncing,
-        pendingCount: 3,
-        lastSyncedAt: state.lastSyncedAt,
-      );
-      await Future.delayed(const Duration(seconds: 4));
+      for (var i = 0; i < _stepLabels.length; i++) {
+        if (!mounted) return;
+        final steps = [
+          for (var j = 0; j < _stepLabels.length; j++)
+            SyncStep(
+              label: _stepLabels[j],
+              status: j < i
+                  ? SyncStepStatus.done
+                  : (j == i ? SyncStepStatus.active : SyncStepStatus.pending),
+            ),
+        ];
+        state = SyncState(
+          status: SyncStatus.syncing,
+          pendingCount: _stepLabels.length - i,
+          lastSyncedAt: state.lastSyncedAt,
+          steps: steps,
+        );
+        await Future.delayed(const Duration(milliseconds: 1200));
+      }
       if (!mounted) break;
       state = SyncState(
         status: SyncStatus.synced,
         pendingCount: 0,
         lastSyncedAt: DateTime.now(),
+        steps: _buildSteps(SyncStepStatus.done),
       );
     }
   }
@@ -43,6 +78,7 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
       status: SyncStatus.offline,
       pendingCount: state.pendingCount + 1,
       lastSyncedAt: state.lastSyncedAt,
+      steps: _buildSteps(SyncStepStatus.pending),
     );
     // Auto-resolve sync in 4 seconds
     Future.delayed(const Duration(seconds: 4), () {
@@ -51,6 +87,7 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
           status: SyncStatus.synced,
           pendingCount: 0,
           lastSyncedAt: DateTime.now(),
+          steps: _buildSteps(SyncStepStatus.done),
         );
       }
     });
@@ -64,11 +101,13 @@ class SyncState {
     required this.status,
     required this.pendingCount,
     this.lastSyncedAt,
+    this.steps = const [],
   });
 
   final SyncStatus status;
   final int pendingCount;
   final DateTime? lastSyncedAt;
+  final List<SyncStep> steps;
 }
 
 final syncProvider = StateNotifierProvider<SyncStateNotifier, SyncState>((ref) {
@@ -100,151 +139,192 @@ class SyncStatusIndicator extends ConsumerWidget {
         : '${DateFormat('dd MMM').format(dt)}, $timeStr ($relative)';
   }
 
-  void _showSyncStatusSheet(BuildContext context, SyncState syncState) {
-    final colors = context.colors;
-
-    IconData icon;
-    Color statusColor;
-    String statusTitle;
-    String statusSubtitle;
-
+  (IconData icon, Color color, String title, String subtitle) _describe(
+    SyncState syncState,
+    AppColors colors,
+  ) {
     switch (syncState.status) {
       case SyncStatus.synced:
-        icon = Icons.sync_rounded;
-        statusColor = colors.success;
-        statusTitle = 'All changes synced';
-        statusSubtitle = 'Your data is up to date.';
-        break;
+        return (
+          Icons.cloud_done_rounded,
+          colors.success,
+          'All changes synced',
+          'Data is up to date',
+        );
       case SyncStatus.offline:
-        icon = Icons.sync_problem_rounded;
-        statusColor = colors.warning;
-        statusTitle = 'Offline';
-        statusSubtitle =
-            '${syncState.pendingCount} pending ${syncState.pendingCount == 1 ? 'change' : 'changes'} waiting to sync.';
-        break;
+        return (
+          Icons.cloud_off_rounded,
+          colors.warning,
+          'Offline',
+          '${syncState.pendingCount} pending ${syncState.pendingCount == 1 ? 'change' : 'changes'}',
+        );
       case SyncStatus.syncing:
-        icon = Icons.sync_rounded;
-        statusColor = colors.primary;
-        statusTitle = 'Syncing…';
-        statusSubtitle = syncState.pendingCount > 0
-            ? 'Syncing ${syncState.pendingCount} pending ${syncState.pendingCount == 1 ? 'change' : 'changes'}.'
-            : 'Updating records.';
-        break;
+        return (
+          Icons.sync_rounded,
+          colors.primary,
+          'Syncing…',
+          syncState.pendingCount > 0
+              ? '${syncState.pendingCount} remaining'
+              : 'Updating records',
+        );
     }
+  }
 
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: colors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.lg)),
-      ),
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(icon, color: statusColor, size: 22),
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            statusTitle,
-                            style: AppTypography.titleMedium.copyWith(
-                              color: colors.foreground,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            statusSubtitle,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: colors.mutedFg,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: () => Navigator.of(sheetContext).pop(),
-                      icon: Icon(Icons.close, size: 20, color: colors.mutedFg),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md),
-                const Divider(),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Icon(Icons.schedule_rounded,
-                        size: 16, color: colors.mutedFg),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Last synced: ',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: colors.mutedFg,
-                      ),
-                    ),
-                    Expanded(
-                      child: Text(
-                        _formatLastSynced(syncState.lastSyncedAt),
-                        style: AppTypography.bodySmall.copyWith(
-                          color: colors.foreground,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-              ],
-            ),
+  Widget _buildStepIcon(SyncStepStatus status, AppColors colors) {
+    switch (status) {
+      case SyncStepStatus.done:
+        return Icon(Icons.check_circle_rounded, size: 15, color: colors.success);
+      case SyncStepStatus.active:
+        return SizedBox(
+          width: 13,
+          height: 13,
+          child: CircularProgressIndicator(
+            strokeWidth: 1.8,
+            color: colors.primary,
           ),
         );
-      },
-    );
+      case SyncStepStatus.pending:
+        return Icon(
+          Icons.radio_button_unchecked_rounded,
+          size: 15,
+          color: colors.mutedFg.withValues(alpha: 0.7),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final syncState = ref.watch(syncProvider);
     final colors = context.colors;
+    final (icon, color, _, _) = _describe(syncState, colors);
 
-    IconData icon;
-    Color color;
+    return PopupMenuButton<void>(
+      tooltip: '',
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      color: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: colors.border.withValues(alpha: 0.5)),
+      ),
+      constraints: const BoxConstraints(minWidth: 230, maxWidth: 280),
+      itemBuilder: (_) => [
+        PopupMenuItem<void>(
+          enabled: false,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          // Consumer keeps the open popover live in lockstep with the icon.
+          child: Consumer(
+            builder: (context, menuRef, _) {
+              final liveState = menuRef.watch(syncProvider);
+              final liveColors = context.colors;
+              final (liveIcon, liveColor, title, subtitle) =
+                  _describe(liveState, liveColors);
 
-    switch (syncState.status) {
-      case SyncStatus.synced:
-        icon = Icons.sync_rounded;
-        color = colors.success;
-        break;
-      case SyncStatus.offline:
-        icon = Icons.sync_problem_rounded;
-        color = colors.warning;
-        break;
-      case SyncStatus.syncing:
-        icon = Icons.sync_rounded;
-        color = colors.primary;
-        break;
-    }
-
-    return InkWell(
-      onTap: () => _showSyncStatusSheet(context, syncState),
-      borderRadius: BorderRadius.circular(20),
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: liveColor.withValues(alpha: 0.12),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(liveIcon, color: liveColor, size: 16),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: AppTypography.labelMedium.copyWith(
+                                color: liveColors.foreground,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              subtitle,
+                              style: AppTypography.labelSmall.copyWith(
+                                color: liveColors.mutedFg,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (liveState.steps.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Divider(
+                        height: 1,
+                        color: liveColors.border.withValues(alpha: 0.4)),
+                    const SizedBox(height: AppSpacing.xs),
+                    for (final step in liveState.steps)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 18,
+                              child: Center(
+                                child: _buildStepIcon(step.status, liveColors),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                step.label,
+                                style: AppTypography.labelSmall.copyWith(
+                                  color: step.status == SyncStepStatus.pending
+                                      ? liveColors.mutedFg
+                                      : liveColors.foreground,
+                                  fontWeight:
+                                      step.status == SyncStepStatus.active
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  const SizedBox(height: AppSpacing.xs),
+                  Divider(
+                      height: 1,
+                      color: liveColors.border.withValues(alpha: 0.4)),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Icon(Icons.schedule_rounded,
+                          size: 13, color: liveColors.mutedFg),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          'Last synced: ${_formatLastSynced(liveState.lastSyncedAt)}',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: liveColors.foreground,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
       child: Padding(
         padding: const EdgeInsets.all(6),
         child: AnimatedSwitcher(

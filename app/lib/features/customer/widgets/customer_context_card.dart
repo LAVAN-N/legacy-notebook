@@ -12,10 +12,42 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/weekday_constants.dart';
 import '../../../core/widgets/avatar.dart';
 import '../../../data/models/customer.dart';
+import '../../../data/providers.dart';
 import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../route/controllers/route_controller.dart';
 import '../controllers/customer_controller.dart';
 import 'customer_documents_section.dart';
+
+final _customerRouteLabelProvider = FutureProvider.autoDispose
+    .family<String, ({String weekdayId, String placeId, String areaId})>(
+        (ref, key) async {
+  final dayName = WeekdayConstants.nameForId(key.weekdayId);
+  final routeRepo = ref.read(routeRepositoryProvider);
+  final parts = <String>[dayName];
+
+  try {
+    if (key.placeId.isNotEmpty) {
+      final places = await routeRepo.getPlacesByWeekday(key.weekdayId);
+      for (final p in places) {
+        if (p.id == key.placeId) {
+          parts.add(p.name);
+          break;
+        }
+      }
+    }
+    if (key.areaId.isNotEmpty && key.placeId.isNotEmpty) {
+      final areas = await routeRepo.getAreasByPlace(key.placeId);
+      for (final a in areas) {
+        if (a.id == key.areaId) {
+          parts.add(a.name);
+          break;
+        }
+      }
+    }
+  } catch (_) {}
+
+  return parts.join(' · ');
+});
 
 class CustomerContextCard extends ConsumerWidget {
   const CustomerContextCard({
@@ -43,6 +75,84 @@ class CustomerContextCard extends ConsumerWidget {
         mode: LaunchMode.externalApplication,
       );
     } catch (_) {}
+  }
+
+  Widget _buildPhoneActionButton(
+    AppColors colors, {
+    required bool isWhatsApp,
+  }) {
+    final primary = customer.phone.trim();
+    final alternate = customer.alternatePhone?.trim() ?? '';
+    final launch = isWhatsApp ? _openWhatsApp : _callPhone;
+    final accentColor = isWhatsApp ? colors.success : colors.primary;
+    final iconWidget = isWhatsApp
+        ? _WhatsAppIcon(size: 20, color: accentColor)
+        : Icon(Icons.call_outlined, size: 20, color: accentColor);
+
+    if (alternate.isEmpty || alternate == primary) {
+      return IconButton(
+        tooltip: isWhatsApp ? 'WhatsApp' : 'Call',
+        icon: iconWidget,
+        onPressed: () => launch(primary),
+      );
+    }
+
+    PopupMenuItem<String> buildItem(String label, String phone) {
+      return PopupMenuItem<String>(
+        value: phone,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            isWhatsApp
+                ? _WhatsAppIcon(size: 16, color: accentColor)
+                : Icon(Icons.call_outlined, size: 16, color: accentColor),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.mutedFg,
+                    fontSize: 10,
+                  ),
+                ),
+                Text(
+                  phone,
+                  style: AppTypography.bodySmall.copyWith(
+                    color: colors.foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
+    return PopupMenuButton<String>(
+      tooltip: isWhatsApp ? 'WhatsApp' : 'Call',
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 4),
+      color: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 6,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: BorderSide(color: colors.border.withValues(alpha: 0.5)),
+      ),
+      onSelected: (phone) => launch(phone),
+      itemBuilder: (_) => [
+        buildItem('Primary Phone', primary),
+        buildItem('Alternate Phone', alternate),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: iconWidget,
+      ),
+    );
   }
 
   String _formatSinceDuration(DateTime date) {
@@ -82,6 +192,15 @@ class CustomerContextCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.colors;
     final statusColor = _getStatusColor(customer.status, colors);
+    final routeLabelAsync = ref.watch(
+      _customerRouteLabelProvider((
+        weekdayId: customer.weekdayId,
+        placeId: customer.placeId,
+        areaId: customer.areaId,
+      )),
+    );
+    final routeLabel = routeLabelAsync.value ??
+        WeekdayConstants.nameForId(customer.weekdayId);
 
     return Card(
       elevation: 2,
@@ -163,17 +282,8 @@ class CustomerContextCard extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Call primary phone',
-                      icon: Icon(Icons.call_outlined,
-                          size: 20, color: colors.primary),
-                      onPressed: () => _callPhone(customer.phone),
-                    ),
-                    IconButton(
-                      tooltip: 'WhatsApp',
-                      icon: _WhatsAppIcon(size: 20, color: colors.success),
-                      onPressed: () => _openWhatsApp(customer.phone),
-                    ),
+                    _buildPhoneActionButton(colors, isWhatsApp: false),
+                    _buildPhoneActionButton(colors, isWhatsApp: true),
                     IconButton(
                       tooltip: 'Edit customer',
                       icon: Icon(Icons.edit_outlined,
@@ -199,44 +309,59 @@ class CustomerContextCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
 
-                // 2. Categorized Info Cells
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _CategorizedInfoCell(
-                      category: 'ROUTE',
-                      icon: Icons.calendar_today_outlined,
-                      value: WeekdayConstants.nameForId(customer.weekdayId),
-                      colors: colors,
-                    ),
-                    if (customer.residenceType != null ||
-                        customer.yearsAtAddress != null)
-                      _CategorizedInfoCell(
-                        category: 'RESIDENCE',
-                        icon: Icons.home_outlined,
-                        value: [
-                          if (customer.residenceType != null)
-                            customer.residenceType == 'OWN'
-                                ? 'Own House'
-                                : 'Rented House',
-                          if (customer.yearsAtAddress != null)
-                            '${customer.yearsAtAddress} ${customer.yearsAtAddress == 1 ? 'yr' : 'yrs'}',
-                        ].join(' · '),
-                        colors: colors,
-                      ),
-                    if (createdDate != null)
-                      Tooltip(
-                        message: _formatFullDate(createdDate!),
-                        child: _CategorizedInfoCell(
-                          category: 'MEMBER',
-                          icon: Icons.event_available_outlined,
-                          value: _formatSinceDuration(createdDate!),
-                          colors: colors,
-                        ),
-                      ),
-                  ],
+                // 2. Categorized Info Cells (full-width balanced grid)
+                SizedBox(
+                  width: double.infinity,
+                  child: _CategorizedInfoCell(
+                    category: 'ROUTE',
+                    icon: Icons.route_outlined,
+                    value: routeLabel,
+                    colors: colors,
+                    maxLines: 2,
+                  ),
                 ),
+                if (customer.residenceType != null ||
+                    customer.yearsAtAddress != null ||
+                    createdDate != null) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      if (customer.residenceType != null ||
+                          customer.yearsAtAddress != null)
+                        Expanded(
+                          child: _CategorizedInfoCell(
+                            category: 'RESIDENCE',
+                            icon: Icons.home_outlined,
+                            value: [
+                              if (customer.residenceType != null)
+                                customer.residenceType == 'OWN'
+                                    ? 'Own House'
+                                    : 'Rented House',
+                              if (customer.yearsAtAddress != null)
+                                '${customer.yearsAtAddress} ${customer.yearsAtAddress == 1 ? 'yr' : 'yrs'}',
+                            ].join(' · '),
+                            colors: colors,
+                          ),
+                        ),
+                      if ((customer.residenceType != null ||
+                              customer.yearsAtAddress != null) &&
+                          createdDate != null)
+                        const SizedBox(width: 8),
+                      if (createdDate != null)
+                        Expanded(
+                          child: Tooltip(
+                            message: _formatFullDate(createdDate!),
+                            child: _CategorizedInfoCell(
+                              category: 'MEMBER',
+                              icon: Icons.event_available_outlined,
+                              value: _formatSinceDuration(createdDate!),
+                              colors: colors,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -550,12 +675,14 @@ class _CategorizedInfoCell extends StatelessWidget {
     required this.icon,
     required this.value,
     required this.colors,
+    this.maxLines = 1,
   });
 
   final String category;
   final IconData icon;
   final String value;
   final AppColors colors;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
@@ -593,7 +720,7 @@ class _CategorizedInfoCell extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     fontSize: 11,
                   ),
-                  maxLines: 1,
+                  maxLines: maxLines,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
