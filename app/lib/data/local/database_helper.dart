@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 18,
+      version: 19,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
@@ -173,7 +173,42 @@ class DatabaseHelper {
       )
     ''');
 
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sync_queue (
+        id TEXT PRIMARY KEY,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        operation TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        idempotency_key TEXT NOT NULL UNIQUE,
+        status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )
+    ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS crash_logs (
+        id TEXT PRIMARY KEY,
+        severity TEXT NOT NULL DEFAULT 'ERROR',
+        source TEXT NOT NULL,
+        error_type TEXT,
+        message TEXT NOT NULL,
+        stack_trace TEXT,
+        context TEXT NOT NULL DEFAULT '{}',
+        occurred_at TEXT NOT NULL,
+        sync_status TEXT NOT NULL DEFAULT 'PENDING',
+        retry_count INTEGER NOT NULL DEFAULT 0,
+        last_error TEXT,
+        synced_at TEXT
+      )
+    ''');
+
     // 12. Create Database Indexes for Query Optimization
+    await db.execute('CREATE INDEX idx_sync_queue_status_created ON sync_queue(status, created_at ASC)');
+    await db.execute('CREATE INDEX idx_crash_logs_sync_status ON crash_logs(sync_status, occurred_at ASC)');
     await db.execute('CREATE INDEX idx_customers_area ON customers(area_id)');
     await db.execute('CREATE INDEX idx_customers_weekday ON customers(weekday_id)');
     await db.execute('CREATE INDEX idx_customers_place ON customers(place_id)');
@@ -515,6 +550,42 @@ class DatabaseHelper {
       await db.execute('ALTER TABLE customers ADD COLUMN residence_type TEXT');
       await db.execute('ALTER TABLE customers ADD COLUMN years_at_address INTEGER');
       await db.execute("ALTER TABLE customers ADD COLUMN place_photos TEXT NOT NULL DEFAULT '[]'");
+    }
+
+    if (oldVersion < 19) {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS sync_queue (
+          id TEXT PRIMARY KEY,
+          entity_type TEXT NOT NULL,
+          entity_id TEXT NOT NULL,
+          operation TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          idempotency_key TEXT NOT NULL UNIQUE,
+          status TEXT NOT NULL DEFAULT 'PENDING',
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      ''');
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS crash_logs (
+          id TEXT PRIMARY KEY,
+          severity TEXT NOT NULL DEFAULT 'ERROR',
+          source TEXT NOT NULL,
+          error_type TEXT,
+          message TEXT NOT NULL,
+          stack_trace TEXT,
+          context TEXT NOT NULL DEFAULT '{}',
+          occurred_at TEXT NOT NULL,
+          sync_status TEXT NOT NULL DEFAULT 'PENDING',
+          retry_count INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT,
+          synced_at TEXT
+        )
+      ''');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_sync_queue_status_created ON sync_queue(status, created_at ASC)');
+      await db.execute('CREATE INDEX IF NOT EXISTS idx_crash_logs_sync_status ON crash_logs(sync_status, occurred_at ASC)');
     }
   }
 

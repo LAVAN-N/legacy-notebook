@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:intl/intl.dart';
 import '../../data/providers.dart';
+import '../services/crash_logger.dart';
+import '../services/sync_outbox.dart';
+import '../services/sync_worker.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
 import '../theme/app_spacing.dart';
@@ -22,40 +26,49 @@ class SyncStep {
   final String? detail;
 }
 
-enum SyncStatus { idle, synced, offline, syncing }
+enum SyncStatus { idle, synced, offline, error, syncing }
 
 class SyncState {
   const SyncState({
     required this.status,
     required this.pendingCount,
     this.lastSyncedAt,
+    this.lastError,
     this.steps = const [],
+    this.outboxPending = 0,
+    this.crashLogsPending = 0,
   });
 
   final SyncStatus status;
   final int pendingCount;
   final DateTime? lastSyncedAt;
+  final String? lastError;
   final List<SyncStep> steps;
+  final int outboxPending;
+  final int crashLogsPending;
 }
 
-/// Tracks genuine backend sync/refresh progress against live repositories.
+/// Orchestrates Layer 3 sync (outbox push -> crash log upload -> live pull)
+/// with honest error classification (network offline vs server/auth error).
 class SyncStateNotifier extends StateNotifier<SyncState> {
   SyncStateNotifier(this._ref)
       : super(const SyncState(
           status: SyncStatus.idle,
           pendingCount: 0,
           steps: [
+            SyncStep(label: 'Outbox queue', status: SyncStepStatus.pending),
+            SyncStep(label: 'Crash logs', status: SyncStepStatus.pending),
             SyncStep(label: 'Customers', status: SyncStepStatus.pending),
             SyncStep(label: 'Sales', status: SyncStepStatus.pending),
             SyncStep(label: 'Collections', status: SyncStepStatus.pending),
             SyncStep(label: 'Products', status: SyncStepStatus.pending),
           ],
         )) {
-    // Run an initial genuine check after first microtask.
     Future.microtask(syncAll);
   }
 
   final Ref _ref;
+  final SyncWorker _worker = SyncWorker();
   bool _isSyncing = false;
 
   Future<void> syncAll() async {
@@ -64,9 +77,27 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
 
     final tasks = <(String label, Future<String> Function() run)>[
       (
+        'Outbox queue',
+        () async {
+          final res = await _worker.flushOutbox();
+          if (res.failed > 0) {
+            throw StateError('${res.failed} queued write(s) failed');
+          }
+          return res.synced > 0 ? '${res.synced} pushed' : 'Clear';
+        }
+      ),
+      (
+        'Crash logs',
+        () async {
+          final res = await _worker.flushCrashLogs();
+          return res.uploaded > 0 ? '${res.uploaded} sent' : 'Clear';
+        }
+      ),
+      (
         'Customers',
         () async {
-          final rows = await _ref.read(customerRepositoryProvider).getAllCustomers();
+          final rows =
+              await _ref.read(customerRepositoryProvider).getAllCustomers();
           _ref.invalidate(customersStreamProvider);
           return '${rows.length}';
         }
@@ -104,6 +135,8 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
     ];
 
     int failedCount = 0;
+    bool sawNetworkError = false;
+    String? firstError;
 
     try {
       for (var i = 0; i < tasks.length; i++) {
@@ -114,37 +147,96 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
           pendingCount: tasks.length - i,
           lastSyncedAt: state.lastSyncedAt,
           steps: List.unmodifiable(steps),
+          outboxPending: state.outboxPending,
+          crashLogsPending: state.crashLogsPending,
         );
 
         try {
-          final count = await tasks[i].$2();
+          final detail = await tasks[i].$2();
           if (!mounted) return;
           steps[i] = SyncStep(
             label: tasks[i].$1,
             status: SyncStepStatus.done,
-            detail: count,
+            detail: detail,
           );
-        } catch (_) {
+        } catch (e, stack) {
           if (!mounted) return;
           failedCount++;
+          final network = isNetworkError(e);
+          if (network) sawNetworkError = true;
+          firstError ??= network ? 'No internet connection' : e.toString();
+
+          // Log non-crash-log sync errors locally so diagnostics persist.
+          if (tasks[i].$1 != 'Crash logs') {
+            unawaited(
+              CrashLogger.instance.recordError(
+                e,
+                stack,
+                source: 'sync_${tasks[i].$1.toLowerCase().replaceAll(' ', '_')}',
+                severity: network ? 'WARNING' : 'ERROR',
+              ),
+            );
+          }
+
           steps[i] = SyncStep(
             label: tasks[i].$1,
             status: SyncStepStatus.error,
-            detail: 'Failed',
+            detail: network ? 'Offline' : 'Error',
           );
         }
       }
 
+      if (failedCount == 0) {
+        unawaited(_worker.purgeOldRecords());
+      }
+
+      final outboxPending = await SyncOutboxService.instance.getPendingCount();
+      final crashPending = await CrashLogger.instance.getPendingCount();
       if (!mounted) return;
+
+      final nextStatus = failedCount == 0
+          ? SyncStatus.synced
+          : (sawNetworkError ? SyncStatus.offline : SyncStatus.error);
+
       state = SyncState(
-        status: failedCount == 0 ? SyncStatus.synced : SyncStatus.offline,
+        status: nextStatus,
         pendingCount: failedCount,
         lastSyncedAt: failedCount == 0 ? DateTime.now() : state.lastSyncedAt,
+        lastError: failedCount == 0 ? null : firstError,
         steps: List.unmodifiable(steps),
+        outboxPending: outboxPending,
+        crashLogsPending: crashPending,
       );
     } finally {
       _isSyncing = false;
     }
+  }
+
+  /// Reports a live repository write failure to the sync indicator and local
+  /// crash log store.
+  void reportWriteError(
+    String source,
+    Object error, [
+    StackTrace? stackTrace,
+  ]) {
+    final network = isNetworkError(error);
+    unawaited(
+      CrashLogger.instance.recordError(
+        error,
+        stackTrace,
+        source: source,
+        severity: network ? 'WARNING' : 'ERROR',
+      ),
+    );
+    state = SyncState(
+      status: network ? SyncStatus.offline : SyncStatus.error,
+      pendingCount: state.pendingCount + 1,
+      lastSyncedAt: state.lastSyncedAt,
+      lastError: network ? 'No internet connection' : error.toString(),
+      steps: state.steps,
+      outboxPending: state.outboxPending,
+      crashLogsPending: state.crashLogsPending + 1,
+    );
   }
 
   /// Marks an offline/pending change (used by mock repository).
@@ -153,7 +245,10 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
       status: SyncStatus.offline,
       pendingCount: state.pendingCount + 1,
       lastSyncedAt: state.lastSyncedAt,
+      lastError: state.lastError,
       steps: state.steps,
+      outboxPending: state.outboxPending + 1,
+      crashLogsPending: state.crashLogsPending,
     );
   }
 }
@@ -162,8 +257,34 @@ final syncProvider = StateNotifierProvider<SyncStateNotifier, SyncState>((ref) {
   return SyncStateNotifier(ref);
 });
 
-class SyncStatusIndicator extends ConsumerWidget {
+class SyncStatusIndicator extends ConsumerStatefulWidget {
   const SyncStatusIndicator({super.key});
+
+  @override
+  ConsumerState<SyncStatusIndicator> createState() =>
+      _SyncStatusIndicatorState();
+}
+
+class _SyncStatusIndicatorState extends ConsumerState<SyncStatusIndicator> {
+  AppLifecycleListener? _lifecycleListener;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycleListener = AppLifecycleListener(
+      onResume: () {
+        if (mounted) {
+          unawaited(ref.read(syncProvider.notifier).syncAll());
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycleListener?.dispose();
+    super.dispose();
+  }
 
   String _formatLastSynced(DateTime? dt) {
     if (dt == null) return 'Not synced yet';
@@ -204,13 +325,20 @@ class SyncStatusIndicator extends ConsumerWidget {
           Icons.cloud_done_rounded,
           colors.success,
           'All data synced',
-          'Fetched from Supabase',
+          'Outbox & crash logs clear',
         );
       case SyncStatus.offline:
         return (
           Icons.cloud_off_rounded,
           colors.warning,
-          'Sync incomplete',
+          'Offline',
+          '${syncState.pendingCount} ${syncState.pendingCount == 1 ? 'step' : 'steps'} waiting for network',
+        );
+      case SyncStatus.error:
+        return (
+          Icons.sync_problem_rounded,
+          colors.danger,
+          'Sync error',
           '${syncState.pendingCount} ${syncState.pendingCount == 1 ? 'step' : 'steps'} failed',
         );
       case SyncStatus.syncing:
@@ -220,7 +348,7 @@ class SyncStatusIndicator extends ConsumerWidget {
           'Syncing…',
           syncState.pendingCount > 0
               ? '${syncState.pendingCount} remaining'
-              : 'Refreshing records',
+              : 'Updating records',
         );
     }
   }
@@ -250,7 +378,7 @@ class SyncStatusIndicator extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final syncState = ref.watch(syncProvider);
     final colors = context.colors;
     final (icon, color, _, _) = _describe(syncState, colors);
@@ -266,7 +394,7 @@ class SyncStatusIndicator extends ConsumerWidget {
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: colors.border.withValues(alpha: 0.5)),
       ),
-      constraints: const BoxConstraints(minWidth: 240, maxWidth: 290),
+      constraints: const BoxConstraints(minWidth: 250, maxWidth: 300),
       itemBuilder: (_) => [
         PopupMenuItem<void>(
           enabled: false,
