@@ -29,6 +29,11 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
   late int _selectedMonth;
   late final ScrollController _monthScrollController;
 
+  late List<int> _years;
+  late Map<DateTime, GroupedSales> _salesMap;
+  late List<GroupedSales> _monthEvents;
+  int _monthTotal = 0;
+
   @override
   void initState() {
     super.initState();
@@ -36,6 +41,7 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
     _selectedYear = now.year;
     _selectedMonth = now.month;
     _monthScrollController = ScrollController();
+    _recomputeCache();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _monthScrollController.hasClients) {
@@ -44,6 +50,59 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
         _monthScrollController.jumpTo(targetOffset.clamp(0.0, maxScroll));
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant PurchaseSummaryCalendar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.groupedSales != widget.groupedSales) {
+      _recomputeCache();
+    }
+  }
+
+  void _recomputeCache() {
+    final currentYear = DateTime.now().year;
+    final yearsSet = <int>{currentYear, _selectedYear};
+    final map = <DateTime, GroupedSales>{};
+    for (final g in widget.groupedSales) {
+      yearsSet.add(g.date.year);
+      map[DateTime(g.date.year, g.date.month, g.date.day)] = g;
+    }
+    for (int i = 0; i < 5; i++) {
+      yearsSet.add(currentYear - i);
+    }
+    _years = yearsSet.toList()..sort((a, b) => b.compareTo(a));
+    _salesMap = map;
+    _recomputeMonthEvents();
+  }
+
+  void _recomputeMonthEvents() {
+    final events = widget.groupedSales
+        .where(
+            (g) => g.date.year == _selectedYear && g.date.month == _selectedMonth)
+        .toList()
+      ..sort((a, b) => b.date.compareTo(a.date));
+    _monthEvents = events;
+    _monthTotal = events.fold<int>(
+      0,
+      (sum, g) => sum + g.sales.fold<int>(0, (s, e) => s + e.total),
+    );
+  }
+
+  void _openMonthlyEventsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _MonthlyEventsSheet(
+        monthLabel: DateFormat('MMMM yyyy')
+            .format(DateTime(_selectedYear, _selectedMonth, 1)),
+        monthEvents: _monthEvents,
+        monthTotal: _monthTotal,
+        onDayTap: widget.onDayTap,
+      ),
+    );
   }
 
   @override
@@ -120,20 +179,9 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
       );
     }
 
-    final currentYear = DateTime.now().year;
-    final yearsSet = <int>{currentYear, _selectedYear};
-    for (final g in widget.groupedSales) {
-      yearsSet.add(g.date.year);
-    }
-    for (int i = 0; i < 5; i++) {
-      yearsSet.add(currentYear - i);
-    }
-    final years = yearsSet.toList()..sort((a, b) => b.compareTo(a));
-
-    final salesMap = {
-      for (final g in widget.groupedSales)
-        DateTime(g.date.year, g.date.month, g.date.day): g,
-    };
+    final years = _years;
+    final salesMap = _salesMap;
+    final monthEvents = _monthEvents;
 
     final firstOfMonth = DateTime(_selectedYear, _selectedMonth, 1);
     final startMonday =
@@ -141,12 +189,6 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
     final lastOfMonth = DateTime(_selectedYear, _selectedMonth + 1, 0);
     final totalDaysSpan = lastOfMonth.difference(startMonday).inDays + 1;
     final numWeeks = (totalDaysSpan / 7.0).ceil();
-
-    final monthEvents = widget.groupedSales
-        .where(
-            (g) => g.date.year == _selectedYear && g.date.month == _selectedMonth)
-        .toList()
-      ..sort((a, b) => b.date.compareTo(a.date));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -173,7 +215,10 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
                   return Padding(
                     padding: EdgeInsets.only(bottom: isLast ? 0 : 5.0),
                     child: GestureDetector(
-                      onTap: () => setState(() => _selectedMonth = month),
+                      onTap: () => setState(() {
+                        _selectedMonth = month;
+                        _recomputeMonthEvents();
+                      }),
                       child: Container(
                         height: 30,
                         alignment: Alignment.center,
@@ -251,6 +296,7 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
                                           ? DateTime.now().month
                                           : 1;
                                   _selectedMonth = targetMonth;
+                                  _recomputeMonthEvents();
                                   if (_monthScrollController.hasClients) {
                                     final targetOffset =
                                         (targetMonth - 1) * 35.0;
@@ -439,13 +485,27 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
           ],
         ),
         const SizedBox(height: 12),
-        Text(
-          'Monthly Events (${monthEvents.length})',
-          style: AppTypography.labelSmall.copyWith(
-            color: colors.foreground,
-            fontWeight: FontWeight.bold,
-            fontSize: 8.5,
-          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Monthly Events (${monthEvents.length})',
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.foreground,
+                fontWeight: FontWeight.bold,
+                fontSize: 8.5,
+              ),
+            ),
+            if (monthEvents.isNotEmpty)
+              Text(
+                'Total ${rupees(_monthTotal)}',
+                style: AppTypography.labelSmall.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 9,
+                ),
+              ),
+          ],
         ),
         const SizedBox(height: 8),
         if (monthEvents.isEmpty)
@@ -463,82 +523,34 @@ class _PurchaseSummaryCalendarState extends State<PurchaseSummaryCalendar> {
               style: AppTypography.bodySmall.copyWith(color: colors.mutedFg),
             ),
           )
-        else
-          ...monthEvents.map((grouped) {
-            final hasReady = grouped.sales.any((s) =>
-                s.saleType.toUpperCase() == 'READY' &&
-                s.items.any((it) => it.status != 'returned'));
-            final hasCredit = grouped.sales.any((s) =>
-                s.saleType.toUpperCase() == 'CREDIT' &&
-                s.items.any((it) => it.status != 'returned'));
-            final hasLend =
-                grouped.sales.any((s) => s.saleType.toUpperCase() == 'LEND');
-            final hasReturned = grouped.sales
-                .any((s) => s.items.any((it) => it.status == 'returned'));
-
-            return GestureDetector(
+        else ...[
+          for (final grouped in monthEvents.take(3))
+            _MonthEventTile(
+              grouped: grouped,
               onTap: () => widget.onDayTap(grouped),
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                      color: colors.border.withValues(alpha: 0.7), width: 1.0),
+            ),
+          if (monthEvents.length > 3)
+            Center(
+              child: TextButton.icon(
+                onPressed: _openMonthlyEventsSheet,
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.primary,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: Row(
-                  children: [
-                    Text(
-                      DateFormat('dd MMM').format(grouped.date),
-                      style: AppTypography.labelSmall.copyWith(
-                        color: colors.foreground,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 9.5,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      height: 12,
-                      width: 1,
-                      color: colors.border.withValues(alpha: 0.7),
-                    ),
-                    const SizedBox(width: 8),
-                    if (hasReady)
-                      _EventBadge(label: 'Ready', color: colors.success),
-                    if (hasCredit) ...[
-                      if (hasReady) const SizedBox(width: 4),
-                      _EventBadge(label: 'Credit', color: colors.danger),
-                    ],
-                    if (hasLend) ...[
-                      if (hasReady || hasCredit) const SizedBox(width: 4),
-                      const _EventBadge(label: 'Lend', color: Colors.orange),
-                    ],
-                    if (hasReturned) ...[
-                      if (hasReady || hasCredit || hasLend)
-                        const SizedBox(width: 4),
-                      const _EventBadge(
-                        label: 'Return',
-                        color: Color(0xFFFDE047),
-                        textColor: Color(0xFF854D0E),
-                      ),
-                    ],
-                    const Spacer(),
-                    Text(
-                      rupees(grouped.sales
-                          .fold<int>(0, (sum, s) => sum + s.total)),
-                      style: AppTypography.labelMedium.copyWith(
-                        color: colors.foreground,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ],
+                icon: const Icon(Icons.list_alt_rounded, size: 15),
+                label: Text(
+                  'View all (${monthEvents.length})',
+                  style: AppTypography.labelSmall.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            );
-          }),
+            ),
+        ],
       ],
     );
   }
@@ -570,6 +582,266 @@ class _EventBadge extends StatelessWidget {
           color: textColor ?? color,
           fontSize: 8,
           fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthEventTile extends StatelessWidget {
+  const _MonthEventTile({
+    required this.grouped,
+    required this.onTap,
+  });
+
+  final GroupedSales grouped;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final hasReady = grouped.sales.any((s) =>
+        s.saleType.toUpperCase() == 'READY' &&
+        s.items.any((it) => it.status != 'returned'));
+    final hasCredit = grouped.sales.any((s) =>
+        s.saleType.toUpperCase() == 'CREDIT' &&
+        s.items.any((it) => it.status != 'returned'));
+    final hasLend =
+        grouped.sales.any((s) => s.saleType.toUpperCase() == 'LEND');
+    final hasReturned =
+        grouped.sales.any((s) => s.items.any((it) => it.status == 'returned'));
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(8),
+          border:
+              Border.all(color: colors.border.withValues(alpha: 0.7), width: 1),
+        ),
+        child: Row(
+          children: [
+            Text(
+              DateFormat('dd MMM').format(grouped.date),
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.foreground,
+                fontWeight: FontWeight.w800,
+                fontSize: 9.5,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              height: 12,
+              width: 1,
+              color: colors.border.withValues(alpha: 0.7),
+            ),
+            const SizedBox(width: 8),
+            if (hasReady) _EventBadge(label: 'Ready', color: colors.success),
+            if (hasCredit) ...[
+              if (hasReady) const SizedBox(width: 4),
+              _EventBadge(label: 'Credit', color: colors.danger),
+            ],
+            if (hasLend) ...[
+              if (hasReady || hasCredit) const SizedBox(width: 4),
+              const _EventBadge(label: 'Lend', color: Colors.orange),
+            ],
+            if (hasReturned) ...[
+              if (hasReady || hasCredit || hasLend) const SizedBox(width: 4),
+              const _EventBadge(
+                label: 'Return',
+                color: Color(0xFFFDE047),
+                textColor: Color(0xFF854D0E),
+              ),
+            ],
+            const Spacer(),
+            Text(
+              rupees(grouped.sales.fold<int>(0, (sum, s) => sum + s.total)),
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.foreground,
+                fontWeight: FontWeight.bold,
+                fontSize: 10.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MonthlyEventsSheet extends StatefulWidget {
+  const _MonthlyEventsSheet({
+    required this.monthLabel,
+    required this.monthEvents,
+    required this.monthTotal,
+    required this.onDayTap,
+  });
+
+  final String monthLabel;
+  final List<GroupedSales> monthEvents;
+  final int monthTotal;
+  final void Function(GroupedSales grouped) onDayTap;
+
+  @override
+  State<_MonthlyEventsSheet> createState() => _MonthlyEventsSheetState();
+}
+
+class _MonthlyEventsSheetState extends State<_MonthlyEventsSheet> {
+  String _filter = 'All';
+
+  List<GroupedSales> get _filteredEvents {
+    if (_filter == 'All') return widget.monthEvents;
+    return widget.monthEvents.where((g) {
+      switch (_filter) {
+        case 'Ready':
+          return g.sales.any((s) =>
+              s.saleType.toUpperCase() == 'READY' &&
+              s.items.any((it) => it.status != 'returned'));
+        case 'Credit':
+          return g.sales.any((s) =>
+              s.saleType.toUpperCase() == 'CREDIT' &&
+              s.items.any((it) => it.status != 'returned'));
+        case 'Lend':
+          return g.sales.any((s) => s.saleType.toUpperCase() == 'LEND');
+        case 'Return':
+          return g.sales
+              .any((s) => s.items.any((it) => it.status == 'returned'));
+        default:
+          return true;
+      }
+    }).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final filtered = _filteredEvents;
+
+    return Material(
+      color: colors.background,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.72,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: colors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.monthLabel,
+                          style: AppTypography.titleLarge.copyWith(
+                            color: colors.foreground,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          '${widget.monthEvents.length} active days · Total ${rupees(widget.monthTotal)}',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.mutedFg,
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close_rounded),
+                      color: colors.mutedFg,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final chip in const [
+                        'All',
+                        'Ready',
+                        'Credit',
+                        'Lend',
+                        'Return',
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            label: Text(chip),
+                            selected: _filter == chip,
+                            onSelected: (_) => setState(() => _filter = chip),
+                            labelStyle: AppTypography.labelSmall.copyWith(
+                              color: _filter == chip
+                                  ? colors.primary
+                                  : colors.mutedFg,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            selectedColor:
+                                colors.primary.withValues(alpha: 0.12),
+                            backgroundColor: colors.surface,
+                            side: BorderSide(
+                              color: _filter == chip
+                                  ? colors.primary
+                                  : colors.border,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No $_filter events in ${widget.monthLabel}.',
+                            style: AppTypography.bodySmall
+                                .copyWith(color: colors.mutedFg),
+                          ),
+                        )
+                      : ListView.builder(
+                          itemCount: filtered.length,
+                          itemBuilder: (_, idx) {
+                            final grouped = filtered[idx];
+                            return _MonthEventTile(
+                              grouped: grouped,
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                widget.onDayTap(grouped);
+                              },
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

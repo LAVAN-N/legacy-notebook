@@ -282,60 +282,41 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
         : 1.0;
     final int paidPercent = (progress * 100).round();
     final Color statusColor = hasDue ? colors.danger : colors.success;
+    final Color progressColor = hasDue ? colors.primary : colors.success;
+    final hasCredit = widget.customer.credit > 0;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Hero Balance Banner
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: BoxDecoration(
-            color: statusColor.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: statusColor.withValues(alpha: 0.2)),
-          ),
-          child: Row(
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: colors.background,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: colors.border.withValues(alpha: 0.45)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Zone 1: Hero balance + circular repayment ring
+          Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Text(
-                          'RUNNING BALANCE',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.mutedFg,
-                            letterSpacing: 0.6,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 10,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: statusColor.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: Text(
-                            hasDue ? 'DUE' : 'SETTLED',
-                            style: AppTypography.labelSmall.copyWith(
-                              color: statusColor,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 9,
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      hasDue ? 'Amount Due' : 'Account Settled',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.mutedFg,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     AmountText(
                       amount: o.outstandingAmount,
                       style: AppTypography.currencyLarge.copyWith(
+                        fontSize: 34,
+                        height: 1.05,
+                        letterSpacing: -0.8,
                         color: statusColor,
                         fontWeight: FontWeight.w800,
                       ),
@@ -343,128 +324,124 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                   ],
                 ),
               ),
-              if (widget.customer.credit > 0)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: colors.success.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(
-                        color: colors.success.withValues(alpha: 0.3)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        'CREDIT',
-                        style: AppTypography.labelSmall.copyWith(
-                          color: colors.success,
-                          fontSize: 9,
-                          fontWeight: FontWeight.bold,
-                        ),
+              const SizedBox(width: AppSpacing.md),
+              SizedBox(
+                width: 64,
+                height: 64,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: progress,
+                        strokeWidth: 6,
+                        strokeCap: StrokeCap.round,
+                        backgroundColor: colors.muted.withValues(alpha: 0.45),
+                        valueColor:
+                            AlwaysStoppedAnimation<Color>(progressColor),
                       ),
-                      Text(
-                        rupees(widget.customer.credit),
-                        style: AppTypography.labelMedium.copyWith(
-                          color: colors.success,
-                          fontWeight: FontWeight.bold,
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$paidPercent%',
+                          style: AppTypography.labelLarge.copyWith(
+                            color: progressColor,
+                            fontWeight: FontWeight.w800,
+                            height: 1.0,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'PAID',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.mutedFg,
+                            fontSize: 8.5,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            height: 1.0,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
+              ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        // Labeled Collection Progress
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Collection Progress',
-              style: AppTypography.labelSmall.copyWith(
-                color: colors.mutedFg,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              '$paidPercent% paid',
-              style: AppTypography.labelSmall.copyWith(
-                color: hasDue ? colors.primary : colors.success,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.full),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 7,
-            backgroundColor: colors.muted.withValues(alpha: 0.4),
-            valueColor: AlwaysStoppedAnimation<Color>(
-              hasDue ? colors.primary : colors.success,
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm + 2),
+            child: Divider(
+              height: 1,
+              thickness: 1,
+              color: colors.border.withValues(alpha: 0.35),
             ),
           ),
-        ),
-        const SizedBox(height: AppSpacing.md),
-
-        // 3-Column Hairline-Divided Metric Strip
-        Container(
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
-          decoration: BoxDecoration(
-            color: colors.background,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: colors.border.withValues(alpha: 0.4)),
-          ),
-          child: IntrinsicHeight(
-            child: Row(
-              children: [
-                Expanded(
-                  child: _MetricCell(
-                    label: 'Financed',
-                    value: rupees(o.totalFinanced),
-                    colors: colors,
-                  ),
+          // Zone 2: Financed / Collected breakdown + optional Credit coupon
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Financed',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.mutedFg,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        AmountText(
+                          amount: o.totalFinanced,
+                          style: AppTypography.labelMedium.copyWith(
+                            color: colors.foreground,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(width: AppSpacing.lg),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Collected',
+                          style: AppTypography.labelSmall.copyWith(
+                            color: colors.mutedFg,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        AmountText(
+                          amount: o.totalCollected,
+                          style: AppTypography.labelMedium.copyWith(
+                            color: colors.success,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: colors.border.withValues(alpha: 0.4),
-                ),
-                Expanded(
-                  child: _MetricCell(
-                    label: 'Collected',
-                    value: rupees(o.totalCollected),
-                    valueColor: colors.success,
-                    colors: colors,
-                  ),
-                ),
-                VerticalDivider(
-                  width: 1,
-                  thickness: 1,
-                  color: colors.border.withValues(alpha: 0.4),
-                ),
-                Expanded(
-                  child: _MetricCell(
-                    label: 'Credit',
-                    value: rupees(widget.customer.credit),
-                    valueColor: widget.customer.credit > 0
-                        ? colors.success
-                        : colors.mutedFg,
-                    colors: colors,
-                  ),
+              ),
+              if (hasCredit) ...[
+                const SizedBox(width: AppSpacing.sm),
+                _CreditCouponBadge(
+                  amount: widget.customer.credit,
+                  colors: colors,
                 ),
               ],
-            ),
+            ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -518,52 +495,6 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
   }
 }
 
-class _MetricCell extends StatelessWidget {
-  const _MetricCell({
-    required this.label,
-    required this.value,
-    required this.colors,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final AppColors colors;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            style: AppTypography.labelSmall.copyWith(
-              color: colors.mutedFg,
-              fontSize: 10,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: AppTypography.labelLarge.copyWith(
-                color: valueColor ?? colors.foreground,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _StatBox extends StatelessWidget {
   const _StatBox({
     required this.label,
@@ -610,5 +541,128 @@ class _StatBox extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _CreditCouponBadge extends StatelessWidget {
+  const _CreditCouponBadge({
+    required this.amount,
+    required this.colors,
+  });
+
+  final int amount;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _CouponPainter(
+        fillColor: colors.primary.withValues(alpha: 0.08),
+        borderColor: colors.primary.withValues(alpha: 0.4),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.confirmation_number_outlined,
+              size: 13,
+              color: colors.primary,
+            ),
+            const SizedBox(width: 5),
+            Text(
+              'Credit',
+              style: AppTypography.labelSmall.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              rupees(amount),
+              style: AppTypography.labelMedium.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CouponPainter extends CustomPainter {
+  const _CouponPainter({
+    required this.fillColor,
+    required this.borderColor,
+  });
+
+  final Color fillColor;
+  final Color borderColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const r = 7.0;
+    const nr = 4.0;
+    final w = size.width;
+    final h = size.height;
+    final cy = h / 2;
+
+    final path = Path()
+      ..moveTo(r, 0)
+      ..lineTo(w - r, 0)
+      ..arcToPoint(Offset(w, r), radius: const Radius.circular(r))
+      ..lineTo(w, cy - nr)
+      ..arcToPoint(
+        Offset(w, cy + nr),
+        radius: const Radius.circular(nr),
+        clockwise: false,
+      )
+      ..lineTo(w, h - r)
+      ..arcToPoint(Offset(w - r, h), radius: const Radius.circular(r))
+      ..lineTo(r, h)
+      ..arcToPoint(Offset(0, h - r), radius: const Radius.circular(r))
+      ..lineTo(0, cy + nr)
+      ..arcToPoint(
+        Offset(0, cy - nr),
+        radius: const Radius.circular(nr),
+        clockwise: false,
+      )
+      ..lineTo(0, r)
+      ..arcToPoint(const Offset(r, 0), radius: const Radius.circular(r))
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = fillColor
+        ..style = PaintingStyle.fill,
+    );
+
+    final borderPaint = Paint()
+      ..color = borderColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0
+      ..strokeCap = StrokeCap.round;
+
+    const dashWidth = 3.5;
+    const dashSpace = 2.5;
+    for (final metric in path.computeMetrics()) {
+      double distance = 0.0;
+      while (distance < metric.length) {
+        final next = (distance + dashWidth).clamp(0.0, metric.length);
+        canvas.drawPath(metric.extractPath(distance, next), borderPaint);
+        distance += dashWidth + dashSpace;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _CouponPainter oldDelegate) {
+    return oldDelegate.fillColor != fillColor ||
+        oldDelegate.borderColor != borderColor;
   }
 }
