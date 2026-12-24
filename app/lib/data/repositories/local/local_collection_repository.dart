@@ -9,6 +9,12 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
   @override
   Future<List<Collection>> getAllCollections() => _getAllCollections();
 
+  @override
+  Future<List<Collection>> getCollectionsPage({int offset = 0, int limit = 100}) async {
+    final all = await _getAllCollections();
+    return all.skip(offset).take(limit).toList();
+  }
+
   Future<List<Collection>> _getAllCollections() async {
     final db = await DatabaseHelper.instance.database;
     final maps = await db.query('collections', orderBy: 'visit_datetime DESC');

@@ -3,19 +3,26 @@ part of '../supabase_repositories.dart';
 class SupabaseCollectionRepository implements CollectionRepository {
   final _client = Supabase.instance.client;
 
+  Collection _mapToCollection(Map<String, dynamic> c) {
+    return Collection.fromJson({
+      'id': c['id'],
+      'customerId': c['customer_id'],
+      'visitDatetime': c['visit_datetime'],
+      'status': c['status'],
+      'amount': c['amount'],
+      'reason': c['reason'],
+      'collectedBy': c['collected_by'],
+    });
+  }
+
   @override
   Stream<List<Collection>> watchAllCollections() {
-    return _client.from('collections').stream(primaryKey: ['id']).order('visit_datetime').map(
-      (list) => list.map((c) => Collection.fromJson({
-        'id': c['id'],
-        'customerId': c['customer_id'],
-        'visitDatetime': c['visit_datetime'],
-        'status': c['status'],
-        'amount': c['amount'],
-        'reason': c['reason'],
-        'collectedBy': c['collected_by'],
-      })).toList()
-    );
+    return _client
+        .from('collections')
+        .stream(primaryKey: ['id'])
+        .order('visit_datetime', ascending: false)
+        .limit(500)
+        .map((list) => list.map(_mapToCollection).toList());
   }
 
   @override
@@ -25,24 +32,32 @@ class SupabaseCollectionRepository implements CollectionRepository {
         .select()
         .order('visit_datetime', ascending: false)
         .limit(500);
-    return maps.map((c) => Collection.fromJson({
-      'id': c['id'],
-      'customerId': c['customer_id'],
-      'visitDatetime': c['visit_datetime'],
-      'status': c['status'],
-      'amount': c['amount'],
-      'reason': c['reason'],
-      'collectedBy': c['collected_by'],
-    })).toList();
+    return maps.map(_mapToCollection).toList();
+  }
+
+  @override
+  Future<List<Collection>> getCollectionsPage({int offset = 0, int limit = 100}) async {
+    final maps = await _client
+        .from('collections')
+        .select()
+        .order('visit_datetime', ascending: false)
+        .range(offset, offset + limit - 1);
+    return maps.map(_mapToCollection).toList();
   }
 
   @override
   Stream<List<Collection>> watchCollectionsForCustomerToday(String customerId) {
     final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    return watchAllCollections().map((list) => list.where((c) {
-      final dateStr = c.visitDatetime.toIso8601String().substring(0, 10);
-      return c.customerId == customerId && dateStr == todayStr;
-    }).toList());
+    return _client
+        .from('collections')
+        .stream(primaryKey: ['id'])
+        .eq('customer_id', customerId)
+        .order('visit_datetime', ascending: false)
+        .limit(50)
+        .map((list) => list
+            .map(_mapToCollection)
+            .where((c) => c.visitDatetime.toIso8601String().substring(0, 10) == todayStr)
+            .toList());
   }
 
   @override

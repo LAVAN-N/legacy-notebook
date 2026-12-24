@@ -4,6 +4,7 @@ import '../models/sale_item.dart';
 abstract class SaleRepository {
   Stream<List<Sale>> watchAllSales();
   Future<List<Sale>> getAllSales();
+  Future<List<Sale>> getSalesPage({int offset = 0, int limit = 100});
   Future<List<Sale>> getSalesByCustomer(String customerId);
   Future<void> saveSale({
     required String customerId,

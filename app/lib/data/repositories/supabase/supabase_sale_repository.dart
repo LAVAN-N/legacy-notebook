@@ -3,26 +3,31 @@ part of '../supabase_repositories.dart';
 class SupabaseSaleRepository implements SaleRepository {
   final _client = Supabase.instance.client;
 
+  Sale _mapToSale(Map<String, dynamic> s) {
+    final remarks = s['remarks'] as String?;
+    final isLend = remarks != null && remarks.startsWith('LEND_DETAILS:');
+    final saleType = isLend ? 'LEND' : s['sale_type'];
+    return Sale.fromJson({
+      'id': s['id'],
+      'customerId': s['customer_id'],
+      'saleDatetime': s['sale_datetime'],
+      'saleType': saleType,
+      'totalAmount': s['total_amount'],
+      'advanceAmount': s['advance_amount'],
+      'financedAmount': s['financed_amount'],
+      'soldBy': s['sold_by'],
+      'remarks': remarks,
+    });
+  }
+
   @override
   Stream<List<Sale>> watchAllSales() {
-    return _client.from('sales').stream(primaryKey: ['id']).order('sale_datetime').map(
-      (list) => list.map((s) {
-        final remarks = s['remarks'] as String?;
-        final isLend = remarks != null && remarks.startsWith('LEND_DETAILS:');
-        final saleType = isLend ? 'LEND' : s['sale_type'];
-        return Sale.fromJson({
-          'id': s['id'],
-          'customerId': s['customer_id'],
-          'saleDatetime': s['sale_datetime'],
-          'saleType': saleType,
-          'totalAmount': s['total_amount'],
-          'advanceAmount': s['advance_amount'],
-          'financedAmount': s['financed_amount'],
-          'soldBy': s['sold_by'],
-          'remarks': remarks,
-        });
-      }).toList()
-    );
+    return _client
+        .from('sales')
+        .stream(primaryKey: ['id'])
+        .order('sale_datetime', ascending: false)
+        .limit(500)
+        .map((list) => list.map(_mapToSale).toList());
   }
 
   @override
@@ -32,23 +37,17 @@ class SupabaseSaleRepository implements SaleRepository {
         .select()
         .order('sale_datetime', ascending: false)
         .limit(500);
-    return maps.map((s) {
-      final remarks = s['remarks'] as String?;
-      final isLend = remarks != null && remarks.startsWith('LEND_DETAILS:');
-      final saleType = isLend ? 'LEND' : s['sale_type'];
+    return maps.map(_mapToSale).toList();
+  }
 
-      return Sale.fromJson({
-        'id': s['id'],
-        'customerId': s['customer_id'],
-        'saleDatetime': s['sale_datetime'],
-        'saleType': saleType,
-        'totalAmount': s['total_amount'],
-        'advanceAmount': s['advance_amount'],
-        'financedAmount': s['financed_amount'],
-        'soldBy': s['sold_by'],
-        'remarks': remarks,
-      });
-    }).toList();
+  @override
+  Future<List<Sale>> getSalesPage({int offset = 0, int limit = 100}) async {
+    final maps = await _client
+        .from('sales')
+        .select()
+        .order('sale_datetime', ascending: false)
+        .range(offset, offset + limit - 1);
+    return maps.map(_mapToSale).toList();
   }
 
   @override
@@ -59,23 +58,7 @@ class SupabaseSaleRepository implements SaleRepository {
         .eq('customer_id', customerId)
         .order('sale_datetime', ascending: false)
         .limit(200);
-    return maps.map((s) {
-      final remarks = s['remarks'] as String?;
-      final isLend = remarks != null && remarks.startsWith('LEND_DETAILS:');
-      final saleType = isLend ? 'LEND' : s['sale_type'];
-
-      return Sale.fromJson({
-        'id': s['id'],
-        'customerId': s['customer_id'],
-        'saleDatetime': s['sale_datetime'],
-        'saleType': saleType,
-        'totalAmount': s['total_amount'],
-        'advanceAmount': s['advance_amount'],
-        'financedAmount': s['financed_amount'],
-        'soldBy': s['sold_by'],
-        'remarks': remarks,
-      });
-    }).toList();
+    return maps.map(_mapToSale).toList();
   }
 
   @override

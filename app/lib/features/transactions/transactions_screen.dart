@@ -9,7 +9,9 @@ import '../../core/widgets/loading_skeleton.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/app_pull_to_refresh.dart';
 import '../../core/utils/formatters.dart';
+import '../../data/models/collection.dart';
 import '../../data/models/customer.dart';
+import '../../data/models/sale.dart';
 import '../../data/providers.dart';
 import 'models/transaction_item.dart';
 import 'widgets/transaction_card.dart';
@@ -25,6 +27,50 @@ class TransactionsScreen extends ConsumerStatefulWidget {
 class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
   final TextEditingController _searchController = TextEditingController();
   DateTimeRange? _selectedDateRange;
+  final List<Sale> _extraSales = [];
+  final List<Collection> _extraCollections = [];
+  bool _isLoadingMore = false;
+  bool _hasMoreSales = true;
+  bool _hasMoreCollections = true;
+
+  Future<void> _loadMoreTransactions(
+    int baseSalesCount,
+    int baseCollectionsCount,
+  ) async {
+    if (_isLoadingMore || (!_hasMoreSales && !_hasMoreCollections)) return;
+    setState(() => _isLoadingMore = true);
+    try {
+      const pageSize = 200;
+      final salesFuture = _hasMoreSales
+          ? ref.read(saleRepositoryProvider).getSalesPage(
+                offset: baseSalesCount + _extraSales.length,
+                limit: pageSize,
+              )
+          : Future.value(const <Sale>[]);
+      final collectionsFuture = _hasMoreCollections
+          ? ref.read(collectionRepositoryProvider).getCollectionsPage(
+                offset: baseCollectionsCount + _extraCollections.length,
+                limit: pageSize,
+              )
+          : Future.value(const <Collection>[]);
+      final results = await Future.wait([salesFuture, collectionsFuture]);
+      if (!mounted) return;
+      final newSales = results[0] as List<Sale>;
+      final newCols = results[1] as List<Collection>;
+      setState(() {
+        if (_hasMoreSales) {
+          _extraSales.addAll(newSales);
+          _hasMoreSales = newSales.length == pageSize;
+        }
+        if (_hasMoreCollections) {
+          _extraCollections.addAll(newCols);
+          _hasMoreCollections = newCols.length == pageSize;
+        }
+      });
+    } finally {
+      if (mounted) setState(() => _isLoadingMore = false);
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -316,8 +362,22 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
     }
 
     final customers = customersAsync.value ?? [];
-    final sales = salesAsync.value ?? [];
-    final collections = collectionsAsync.value ?? [];
+    final streamSales = salesAsync.value ?? [];
+    final streamCollections = collectionsAsync.value ?? [];
+    final seenSaleIds = <String>{for (final s in streamSales) s.id};
+    final sales = [
+      ...streamSales,
+      for (final s in _extraSales)
+        if (seenSaleIds.add(s.id)) s,
+    ];
+    final seenColIds = <String>{for (final c in streamCollections) c.id};
+    final collections = [
+      ...streamCollections,
+      for (final c in _extraCollections)
+        if (seenColIds.add(c.id)) c,
+    ];
+    final canLoadMore = (streamSales.length >= 500 && _hasMoreSales) ||
+        (streamCollections.length >= 500 && _hasMoreCollections);
 
     String getCustomerName(String id) {
       final c = customers.firstWhere((c) => c.id == id,
@@ -712,10 +772,32 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                       AppSpacing.md,
                       88.0 + rawSafeAreaBottom,
                     ),
-                    itemCount: filtered.length,
+                    itemCount: filtered.length + (canLoadMore ? 1 : 0),
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (context, index) {
+                      if (index == filtered.length) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                          child: Center(
+                            child: OutlinedButton(
+                              onPressed: _isLoadingMore
+                                  ? null
+                                  : () => _loadMoreTransactions(
+                                        streamSales.length,
+                                        streamCollections.length,
+                                      ),
+                              child: _isLoadingMore
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Text('Load older transactions'),
+                            ),
+                          ),
+                        );
+                      }
                       return TransactionCard(
                         item: filtered[index],
                         colors: colors,

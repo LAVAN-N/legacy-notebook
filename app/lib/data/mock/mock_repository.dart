@@ -66,6 +66,11 @@ class MockRepository implements CustomerRepository, RouteRepository, CollectionR
   }
 
   @override
+  Future<List<Customer>> getCustomersPage({int offset = 0, int limit = 100}) async {
+    return _customers.skip(offset).take(limit).toList();
+  }
+
+  @override
   Stream<List<Customer>> watchCustomersByArea(String areaId) async* {
     yield _customers.where((c) => c.areaId == areaId).toList()
       ..sort((a, b) => a.id.compareTo(b.id));
@@ -579,6 +584,10 @@ class MockRepository implements CustomerRepository, RouteRepository, CollectionR
   Future<List<Collection>> getAllCollections() async => _collections;
 
   @override
+  Future<List<Collection>> getCollectionsPage({int offset = 0, int limit = 100}) async =>
+      _collections.skip(offset).take(limit).toList();
+
+  @override
   Stream<List<Collection>> watchCollectionsForCustomerToday(String customerId) async* {
     yield _collections.where((col) =>
         col.customerId == customerId &&
@@ -684,6 +693,10 @@ class MockRepository implements CustomerRepository, RouteRepository, CollectionR
 
   @override
   Future<List<Sale>> getAllSales() async => _sales;
+
+  @override
+  Future<List<Sale>> getSalesPage({int offset = 0, int limit = 100}) async =>
+      _sales.skip(offset).take(limit).toList();
 
   @override
   Future<List<Sale>> getSalesByCustomer(String customerId) async =>

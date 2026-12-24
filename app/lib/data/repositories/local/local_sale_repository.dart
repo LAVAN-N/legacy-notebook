@@ -10,6 +10,12 @@ class LocalSqliteSaleRepository implements SaleRepository {
   Future<List<Sale>> getAllSales() => _getAllSales();
 
   @override
+  Future<List<Sale>> getSalesPage({int offset = 0, int limit = 100}) async {
+    final all = await _getAllSales();
+    return all.skip(offset).take(limit).toList();
+  }
+
+  @override
   Future<List<Sale>> getSalesByCustomer(String customerId) async {
     final db = await DatabaseHelper.instance.database;
     final maps = await db.query(

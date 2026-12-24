@@ -37,6 +37,12 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
   }
 
   @override
+  Future<List<Customer>> getCustomersPage({int offset = 0, int limit = 100}) async {
+    final all = await getAllCustomers();
+    return all.skip(offset).take(limit).toList();
+  }
+
+  @override
   Future<List<Customer>> getAllCustomers() async {
     final db = await DatabaseHelper.instance.database;
     final maps = await db.query('customers', orderBy: 'id ASC');

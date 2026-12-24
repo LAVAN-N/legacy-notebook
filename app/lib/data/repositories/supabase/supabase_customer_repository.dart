@@ -86,6 +86,7 @@ class SupabaseCustomerRepository implements CustomerRepository {
         .from('customers')
         .stream(primaryKey: ['id'])
         .order('id')
+        .limit(1000)
         .map((maps) => maps.map((map) => _mapToCustomer(map)).toList());
   }
 
@@ -100,8 +101,24 @@ class SupabaseCustomerRepository implements CustomerRepository {
   }
 
   @override
+  Future<List<Customer>> getCustomersPage({int offset = 0, int limit = 100}) async {
+    final maps = await _client
+        .from('customers')
+        .select()
+        .order('id')
+        .range(offset, offset + limit - 1);
+    return maps.map((map) => _mapToCustomer(map)).toList();
+  }
+
+  @override
   Stream<List<Customer>> watchCustomersByArea(String areaId) {
-    return watchAllCustomers().map((list) => list.where((c) => c.areaId == areaId).toList());
+    return _client
+        .from('customers')
+        .stream(primaryKey: ['id'])
+        .eq('area_id', areaId)
+        .order('sequence_number')
+        .limit(500)
+        .map((maps) => maps.map((map) => _mapToCustomer(map)).toList());
   }
 
   @override
@@ -124,10 +141,12 @@ class SupabaseCustomerRepository implements CustomerRepository {
 
   @override
   Stream<Customer?> watchCustomerById(String id) {
-    return watchAllCustomers().map((list) {
-      final matches = list.where((c) => c.id == id);
-      return matches.isEmpty ? null : matches.first;
-    });
+    return _client
+        .from('customers')
+        .stream(primaryKey: ['id'])
+        .eq('id', id)
+        .limit(1)
+        .map((maps) => maps.isEmpty ? null : _mapToCustomer(maps.first));
   }
 
   @override

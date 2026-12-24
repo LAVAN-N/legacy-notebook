@@ -8,6 +8,7 @@ import '../models/id_proof.dart';
 abstract class CustomerRepository {
   Stream<List<Customer>> watchAllCustomers();
   Future<List<Customer>> getAllCustomers();
+  Future<List<Customer>> getCustomersPage({int offset = 0, int limit = 100});
   Stream<List<Customer>> watchCustomersByArea(String areaId);
   Future<List<Customer>> getCustomersByArea(String areaId);
   Future<Customer?> getCustomerById(String id);

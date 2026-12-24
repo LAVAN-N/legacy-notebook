@@ -15,6 +15,7 @@ import '../../core/widgets/app_pull_to_refresh.dart';
 import '../../data/models/weekday.dart';
 import '../../data/models/place.dart';
 import '../../data/models/area.dart';
+import '../../data/models/customer.dart';
 import '../../data/providers.dart';
 import 'widgets/route_wheel_picker.dart';
 
@@ -33,6 +34,27 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   String? _selectedPlace;
   String? _selectedArea;
   final ValueNotifier<bool> _isFabVisible = ValueNotifier<bool>(true);
+  final List<Customer> _extraCustomers = [];
+  bool _isLoadingMore = false;
+  bool _hasMoreCustomers = true;
+
+  Future<void> _loadMoreCustomers(int baseCount) async {
+    if (_isLoadingMore || !_hasMoreCustomers) return;
+    setState(() => _isLoadingMore = true);
+    try {
+      const pageSize = 200;
+      final page = await ref
+          .read(customerRepositoryProvider)
+          .getCustomersPage(offset: baseCount + _extraCustomers.length, limit: pageSize);
+      if (!mounted) return;
+      setState(() {
+        _extraCustomers.addAll(page);
+        _hasMoreCustomers = page.length == pageSize;
+      });
+    } finally {
+      if (mounted) setState(() => _isLoadingMore = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -82,7 +104,14 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
       );
     }
 
-    final allCustomers = customersAsync.value ?? [];
+    final streamCustomers = customersAsync.value ?? [];
+    final seenIds = <String>{for (final c in streamCustomers) c.id};
+    final allCustomers = [
+      ...streamCustomers,
+      for (final c in _extraCustomers)
+        if (seenIds.add(c.id)) c,
+    ];
+    final canLoadMore = streamCustomers.length >= 1000 && _hasMoreCustomers;
     final allSales = salesAsync.value ?? [];
     final allCollections = collectionsAsync.value ?? [];
     final allWeekdays = (weekdaysAsync.value ?? []).toList()
@@ -555,10 +584,29 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                       AppSpacing.md,
                       16.0 + 148.0 + rawSafeAreaBottom,
                     ),
-                    itemCount: filtered.length,
+                    itemCount: filtered.length + (canLoadMore ? 1 : 0),
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: AppSpacing.sm),
                     itemBuilder: (context, index) {
+                      if (index == filtered.length) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                          child: Center(
+                            child: OutlinedButton(
+                              onPressed: _isLoadingMore
+                                  ? null
+                                  : () => _loadMoreCustomers(streamCustomers.length),
+                              child: _isLoadingMore
+                                  ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(strokeWidth: 2),
+                                    )
+                                  : const Text('Load more clients'),
+                            ),
+                          ),
+                        );
+                      }
                       final c = filtered[index];
                       final displayOutstanding = getDisplayOutstanding(c.id);
 
