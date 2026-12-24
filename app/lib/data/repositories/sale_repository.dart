@@ -13,6 +13,8 @@ abstract class SaleRepository {
     required String soldBy,
     int discount = 0,
     int creditCharge = 0,
+    String? creditChargeType,
+    double creditChargeValue = 0,
     String? remarks,
     DateTime? customDate,
     int? lendAmount,

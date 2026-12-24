@@ -120,7 +120,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
         final isLend = saleType == 'LEND' || (note?.startsWith('LEND_DETAILS:') ?? false);
         final formattedRemarks = isLend
             ? LendDetails.parse(note ?? '').toSimpleInfo()
-            : (note ?? '');
+            : CreditChargeDetails.parse(note).cleanNote;
         item = TransactionItem(
           id: id,
           customerId: customer.id,

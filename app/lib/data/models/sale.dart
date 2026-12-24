@@ -15,6 +15,9 @@ abstract class Sale with _$Sale {
     required int financedAmount, // Credit Added: totalAmount - advanceAmount
     required String soldBy,
     String? remarks,
+    String? creditChargeType,
+    @Default(0.0) double creditChargeValue,
+    @Default(0) int creditChargeAmount,
   }) = _Sale;
 
   factory Sale.fromJson(Map<String, dynamic> json) => _$SaleFromJson(json);

@@ -16,6 +16,9 @@ _Sale _$SaleFromJson(Map<String, dynamic> json) => _Sale(
   financedAmount: (json['financedAmount'] as num).toInt(),
   soldBy: json['soldBy'] as String,
   remarks: json['remarks'] as String?,
+  creditChargeType: json['creditChargeType'] as String?,
+  creditChargeValue: (json['creditChargeValue'] as num?)?.toDouble() ?? 0.0,
+  creditChargeAmount: (json['creditChargeAmount'] as num?)?.toInt() ?? 0,
 );
 
 Map<String, dynamic> _$SaleToJson(_Sale instance) => <String, dynamic>{
@@ -28,4 +31,7 @@ Map<String, dynamic> _$SaleToJson(_Sale instance) => <String, dynamic>{
   'financedAmount': instance.financedAmount,
   'soldBy': instance.soldBy,
   'remarks': instance.remarks,
+  'creditChargeType': instance.creditChargeType,
+  'creditChargeValue': instance.creditChargeValue,
+  'creditChargeAmount': instance.creditChargeAmount,
 };

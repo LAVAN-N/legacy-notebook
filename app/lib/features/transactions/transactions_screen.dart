@@ -409,7 +409,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
       final isLend = s.saleType == 'LEND' || (s.remarks != null && s.remarks!.startsWith('LEND_DETAILS:'));
       final formattedRemarks = isLend
           ? LendDetails.parse(s.remarks ?? '').toSimpleInfo()
-          : (s.remarks ?? '');
+          : CreditChargeDetails.parse(s.remarks).cleanNote;
 
       allItems.add(TransactionItem(
         id: s.id,

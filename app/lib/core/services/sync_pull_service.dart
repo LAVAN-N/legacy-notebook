@@ -251,6 +251,11 @@ class SyncPullService {
             'financed_amount': (s['financed_amount'] as num?)?.toInt() ?? 0,
             'sold_by': s['sold_by']?.toString() ?? 'supabase',
             'remarks': s['remarks']?.toString(),
+            'credit_charge_type': s['credit_charge_type']?.toString(),
+            'credit_charge_value':
+                (s['credit_charge_value'] as num?)?.toDouble() ?? 0.0,
+            'credit_charge_amount':
+                (s['credit_charge_amount'] as num?)?.toInt() ?? 0,
           },
           conflictAlgorithm: ConflictAlgorithm.replace,
         );

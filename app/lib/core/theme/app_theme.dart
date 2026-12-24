@@ -143,14 +143,18 @@ class AppTheme {
         unselectedLabelStyle: AppTypography.labelSmall,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: colors.foreground,
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.primary,
         contentTextStyle: AppTypography.bodyMedium.copyWith(
-          color: colors.surface,
+          color: colors.primaryFg,
+          fontWeight: FontWeight.w500,
         ),
+        actionTextColor: colors.accent,
+        elevation: 4,
+        insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.mdAll,
         ),
-        behavior: SnackBarBehavior.floating,
       ),
       dividerTheme: DividerThemeData(
         color: colors.border,

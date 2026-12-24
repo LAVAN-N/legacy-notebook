@@ -131,6 +131,22 @@ class _TransactionSummarySheet extends ConsumerWidget {
     final lendDetails = isLendSale
         ? LendDetails.parse(sale?.remarks ?? item.remarks)
         : null;
+    final CreditChargeDetails? creditChargeDetails;
+    if (!isLendSale && isSale) {
+      if ((sale?.creditChargeAmount ?? 0) > 0) {
+        creditChargeDetails = CreditChargeDetails(
+          amount: sale!.creditChargeAmount,
+          cleanNote: CreditChargeDetails.parse(sale.remarks ?? item.remarks).cleanNote,
+          chargeType: sale.creditChargeType,
+          chargeVal: sale.creditChargeValue,
+        );
+      } else {
+        creditChargeDetails =
+            CreditChargeDetails.parse(sale?.remarks ?? item.remarks);
+      }
+    } else {
+      creditChargeDetails = null;
+    }
 
     final int totalAmount = sale?.totalAmount ?? item.amount;
     final int advanceAmount = sale?.advanceAmount ?? 0;
@@ -159,7 +175,9 @@ class _TransactionSummarySheet extends ConsumerWidget {
                 : colors.success));
 
     final String rawNote = isSale
-        ? (isLendSale ? (lendDetails?.note ?? '') : (sale?.remarks ?? item.remarks))
+        ? (isLendSale
+            ? (lendDetails?.note ?? '')
+            : (creditChargeDetails?.cleanNote ?? sale?.remarks ?? item.remarks))
         : CollectionDetails.parse(collection?.reason ?? item.remarks).note;
 
     final String actor = isSale
@@ -273,6 +291,7 @@ class _TransactionSummarySheet extends ConsumerWidget {
                             colors: colors,
                             isLendSale: isLendSale,
                             lendDetails: lendDetails,
+                            creditChargeDetails: creditChargeDetails,
                             totalAmount: totalAmount,
                             advanceAmount: advanceAmount,
                             financedAmount: financedAmount,
@@ -389,6 +408,7 @@ class _TransactionSummarySheet extends ConsumerWidget {
     required AppColors colors,
     required bool isLendSale,
     required LendDetails? lendDetails,
+    required CreditChargeDetails? creditChargeDetails,
     required int totalAmount,
     required int advanceAmount,
     required int financedAmount,
@@ -397,6 +417,12 @@ class _TransactionSummarySheet extends ConsumerWidget {
     required String classificationLabel,
     required Color badgeColor,
   }) {
+    final int productCreditCharge = creditChargeDetails?.amount ?? 0;
+    final int itemsSubtotal =
+        (!isLendSale && productCreditCharge > 0 && totalAmount > productCreditCharge)
+            ? totalAmount - productCreditCharge
+            : totalAmount;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -409,22 +435,48 @@ class _TransactionSummarySheet extends ConsumerWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         _SummaryRow(
-          label: isLendSale ? 'Principal Lent Amount' : 'Total Purchase Value',
+          label: isLendSale
+              ? 'Principal Lent Amount'
+              : (productCreditCharge > 0
+                  ? 'Items Subtotal'
+                  : 'Total Purchase Value'),
           valueWidget: AmountText(
             amount: isLendSale && (lendDetails?.principal ?? 0) > 0
                 ? lendDetails!.principal
-                : totalAmount,
+                : itemsSubtotal,
             style: AppTypography.currencySmall,
           ),
         ),
         if (isLendSale && (lendDetails?.charge ?? 0) > 0) ...[
           const SizedBox(height: 8),
           _SummaryRow(
-            label: 'Credit Charge',
+            label: lendDetails!.chargeLabel,
             labelColor: colors.warning,
             valueWidget: Text(
-              '+ ${rupees(lendDetails!.charge)}',
+              '+ ${rupees(lendDetails.charge)}',
               style: AppTypography.currencySmall.copyWith(color: colors.warning),
+            ),
+          ),
+        ],
+        if (!isLendSale && productCreditCharge > 0) ...[
+          const SizedBox(height: 8),
+          _SummaryRow(
+            label: creditChargeDetails!.label,
+            labelColor: colors.warning,
+            valueWidget: Text(
+              '+ ${rupees(productCreditCharge)}',
+              style: AppTypography.currencySmall.copyWith(color: colors.warning),
+            ),
+          ),
+          const SizedBox(height: 8),
+          _SummaryRow(
+            label: 'Total Purchase Value',
+            isBold: true,
+            valueWidget: AmountText(
+              amount: totalAmount,
+              style: AppTypography.currencySmall.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],

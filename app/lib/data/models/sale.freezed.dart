@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Sale {
 
- String get id; String get customerId; DateTime get saleDatetime; String get saleType; int get totalAmount; int get advanceAmount; int get financedAmount; String get soldBy; String? get remarks;
+ String get id; String get customerId; DateTime get saleDatetime; String get saleType; int get totalAmount; int get advanceAmount; int get financedAmount; String get soldBy; String? get remarks; String? get creditChargeType; double get creditChargeValue; int get creditChargeAmount;
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -29,16 +29,16 @@ $SaleCopyWith<Sale> get copyWith => _$SaleCopyWithImpl<Sale>(this as Sale, _$ide
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.saleDatetime, saleDatetime) || other.saleDatetime == saleDatetime)&&(identical(other.saleType, saleType) || other.saleType == saleType)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.advanceAmount, advanceAmount) || other.advanceAmount == advanceAmount)&&(identical(other.financedAmount, financedAmount) || other.financedAmount == financedAmount)&&(identical(other.soldBy, soldBy) || other.soldBy == soldBy)&&(identical(other.remarks, remarks) || other.remarks == remarks));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.saleDatetime, saleDatetime) || other.saleDatetime == saleDatetime)&&(identical(other.saleType, saleType) || other.saleType == saleType)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.advanceAmount, advanceAmount) || other.advanceAmount == advanceAmount)&&(identical(other.financedAmount, financedAmount) || other.financedAmount == financedAmount)&&(identical(other.soldBy, soldBy) || other.soldBy == soldBy)&&(identical(other.remarks, remarks) || other.remarks == remarks)&&(identical(other.creditChargeType, creditChargeType) || other.creditChargeType == creditChargeType)&&(identical(other.creditChargeValue, creditChargeValue) || other.creditChargeValue == creditChargeValue)&&(identical(other.creditChargeAmount, creditChargeAmount) || other.creditChargeAmount == creditChargeAmount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,customerId,saleDatetime,saleType,totalAmount,advanceAmount,financedAmount,soldBy,remarks);
+int get hashCode => Object.hash(runtimeType,id,customerId,saleDatetime,saleType,totalAmount,advanceAmount,financedAmount,soldBy,remarks,creditChargeType,creditChargeValue,creditChargeAmount);
 
 @override
 String toString() {
-  return 'Sale(id: $id, customerId: $customerId, saleDatetime: $saleDatetime, saleType: $saleType, totalAmount: $totalAmount, advanceAmount: $advanceAmount, financedAmount: $financedAmount, soldBy: $soldBy, remarks: $remarks)';
+  return 'Sale(id: $id, customerId: $customerId, saleDatetime: $saleDatetime, saleType: $saleType, totalAmount: $totalAmount, advanceAmount: $advanceAmount, financedAmount: $financedAmount, soldBy: $soldBy, remarks: $remarks, creditChargeType: $creditChargeType, creditChargeValue: $creditChargeValue, creditChargeAmount: $creditChargeAmount)';
 }
 
 
@@ -49,7 +49,7 @@ abstract mixin class $SaleCopyWith<$Res>  {
   factory $SaleCopyWith(Sale value, $Res Function(Sale) _then) = _$SaleCopyWithImpl;
 @useResult
 $Res call({
- String id, String customerId, DateTime saleDatetime, String saleType, int totalAmount, int advanceAmount, int financedAmount, String soldBy, String? remarks
+ String id, String customerId, DateTime saleDatetime, String saleType, int totalAmount, int advanceAmount, int financedAmount, String soldBy, String? remarks, String? creditChargeType, double creditChargeValue, int creditChargeAmount
 });
 
 
@@ -66,7 +66,7 @@ class _$SaleCopyWithImpl<$Res>
 
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? customerId = null,Object? saleDatetime = null,Object? saleType = null,Object? totalAmount = null,Object? advanceAmount = null,Object? financedAmount = null,Object? soldBy = null,Object? remarks = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? customerId = null,Object? saleDatetime = null,Object? saleType = null,Object? totalAmount = null,Object? advanceAmount = null,Object? financedAmount = null,Object? soldBy = null,Object? remarks = freezed,Object? creditChargeType = freezed,Object? creditChargeValue = null,Object? creditChargeAmount = null,}) {
   return _then(Sale(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,customerId: null == customerId ? _self.customerId : customerId // ignore: cast_nullable_to_non_nullable
@@ -77,7 +77,10 @@ as int,advanceAmount: null == advanceAmount ? _self.advanceAmount : advanceAmoun
 as int,financedAmount: null == financedAmount ? _self.financedAmount : financedAmount // ignore: cast_nullable_to_non_nullable
 as int,soldBy: null == soldBy ? _self.soldBy : soldBy // ignore: cast_nullable_to_non_nullable
 as String,remarks: freezed == remarks ? _self.remarks : remarks // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,creditChargeType: freezed == creditChargeType ? _self.creditChargeType : creditChargeType // ignore: cast_nullable_to_non_nullable
+as String?,creditChargeValue: null == creditChargeValue ? _self.creditChargeValue : creditChargeValue // ignore: cast_nullable_to_non_nullable
+as double,creditChargeAmount: null == creditChargeAmount ? _self.creditChargeAmount : creditChargeAmount // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -162,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String customerId,  DateTime saleDatetime,  String saleType,  int totalAmount,  int advanceAmount,  int financedAmount,  String soldBy,  String? remarks)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String customerId,  DateTime saleDatetime,  String saleType,  int totalAmount,  int advanceAmount,  int financedAmount,  String soldBy,  String? remarks,  String? creditChargeType,  double creditChargeValue,  int creditChargeAmount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Sale() when $default != null:
-return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_that.totalAmount,_that.advanceAmount,_that.financedAmount,_that.soldBy,_that.remarks);case _:
+return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_that.totalAmount,_that.advanceAmount,_that.financedAmount,_that.soldBy,_that.remarks,_that.creditChargeType,_that.creditChargeValue,_that.creditChargeAmount);case _:
   return orElse();
 
 }
@@ -183,10 +186,10 @@ return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String customerId,  DateTime saleDatetime,  String saleType,  int totalAmount,  int advanceAmount,  int financedAmount,  String soldBy,  String? remarks)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String customerId,  DateTime saleDatetime,  String saleType,  int totalAmount,  int advanceAmount,  int financedAmount,  String soldBy,  String? remarks,  String? creditChargeType,  double creditChargeValue,  int creditChargeAmount)  $default,) {final _that = this;
 switch (_that) {
 case _Sale():
-return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_that.totalAmount,_that.advanceAmount,_that.financedAmount,_that.soldBy,_that.remarks);case _:
+return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_that.totalAmount,_that.advanceAmount,_that.financedAmount,_that.soldBy,_that.remarks,_that.creditChargeType,_that.creditChargeValue,_that.creditChargeAmount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +206,10 @@ return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String customerId,  DateTime saleDatetime,  String saleType,  int totalAmount,  int advanceAmount,  int financedAmount,  String soldBy,  String? remarks)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String customerId,  DateTime saleDatetime,  String saleType,  int totalAmount,  int advanceAmount,  int financedAmount,  String soldBy,  String? remarks,  String? creditChargeType,  double creditChargeValue,  int creditChargeAmount)?  $default,) {final _that = this;
 switch (_that) {
 case _Sale() when $default != null:
-return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_that.totalAmount,_that.advanceAmount,_that.financedAmount,_that.soldBy,_that.remarks);case _:
+return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_that.totalAmount,_that.advanceAmount,_that.financedAmount,_that.soldBy,_that.remarks,_that.creditChargeType,_that.creditChargeValue,_that.creditChargeAmount);case _:
   return null;
 
 }
@@ -218,7 +221,7 @@ return $default(_that.id,_that.customerId,_that.saleDatetime,_that.saleType,_tha
 @JsonSerializable()
 
 class _Sale implements Sale {
-  const _Sale({required this.id, required this.customerId, required this.saleDatetime, required this.saleType, required this.totalAmount, required this.advanceAmount, required this.financedAmount, required this.soldBy, this.remarks});
+  const _Sale({required this.id, required this.customerId, required this.saleDatetime, required this.saleType, required this.totalAmount, required this.advanceAmount, required this.financedAmount, required this.soldBy, this.remarks, this.creditChargeType, this.creditChargeValue = 0.0, this.creditChargeAmount = 0});
   factory _Sale.fromJson(Map<String, dynamic> json) => _$SaleFromJson(json);
 
 @override final  String id;
@@ -230,6 +233,9 @@ class _Sale implements Sale {
 @override final  int financedAmount;
 @override final  String soldBy;
 @override final  String? remarks;
+@override final  String? creditChargeType;
+@override@JsonKey() final  double creditChargeValue;
+@override@JsonKey() final  int creditChargeAmount;
 
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
@@ -244,16 +250,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.saleDatetime, saleDatetime) || other.saleDatetime == saleDatetime)&&(identical(other.saleType, saleType) || other.saleType == saleType)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.advanceAmount, advanceAmount) || other.advanceAmount == advanceAmount)&&(identical(other.financedAmount, financedAmount) || other.financedAmount == financedAmount)&&(identical(other.soldBy, soldBy) || other.soldBy == soldBy)&&(identical(other.remarks, remarks) || other.remarks == remarks));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Sale&&(identical(other.id, id) || other.id == id)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.saleDatetime, saleDatetime) || other.saleDatetime == saleDatetime)&&(identical(other.saleType, saleType) || other.saleType == saleType)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.advanceAmount, advanceAmount) || other.advanceAmount == advanceAmount)&&(identical(other.financedAmount, financedAmount) || other.financedAmount == financedAmount)&&(identical(other.soldBy, soldBy) || other.soldBy == soldBy)&&(identical(other.remarks, remarks) || other.remarks == remarks)&&(identical(other.creditChargeType, creditChargeType) || other.creditChargeType == creditChargeType)&&(identical(other.creditChargeValue, creditChargeValue) || other.creditChargeValue == creditChargeValue)&&(identical(other.creditChargeAmount, creditChargeAmount) || other.creditChargeAmount == creditChargeAmount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,customerId,saleDatetime,saleType,totalAmount,advanceAmount,financedAmount,soldBy,remarks);
+int get hashCode => Object.hash(runtimeType,id,customerId,saleDatetime,saleType,totalAmount,advanceAmount,financedAmount,soldBy,remarks,creditChargeType,creditChargeValue,creditChargeAmount);
 
 @override
 String toString() {
-  return 'Sale(id: $id, customerId: $customerId, saleDatetime: $saleDatetime, saleType: $saleType, totalAmount: $totalAmount, advanceAmount: $advanceAmount, financedAmount: $financedAmount, soldBy: $soldBy, remarks: $remarks)';
+  return 'Sale(id: $id, customerId: $customerId, saleDatetime: $saleDatetime, saleType: $saleType, totalAmount: $totalAmount, advanceAmount: $advanceAmount, financedAmount: $financedAmount, soldBy: $soldBy, remarks: $remarks, creditChargeType: $creditChargeType, creditChargeValue: $creditChargeValue, creditChargeAmount: $creditChargeAmount)';
 }
 
 
@@ -264,7 +270,7 @@ abstract mixin class _$SaleCopyWith<$Res> implements $SaleCopyWith<$Res> {
   factory _$SaleCopyWith(_Sale value, $Res Function(_Sale) _then) = __$SaleCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String customerId, DateTime saleDatetime, String saleType, int totalAmount, int advanceAmount, int financedAmount, String soldBy, String? remarks
+ String id, String customerId, DateTime saleDatetime, String saleType, int totalAmount, int advanceAmount, int financedAmount, String soldBy, String? remarks, String? creditChargeType, double creditChargeValue, int creditChargeAmount
 });
 
 
@@ -281,7 +287,7 @@ class __$SaleCopyWithImpl<$Res>
 
 /// Create a copy of Sale
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? customerId = null,Object? saleDatetime = null,Object? saleType = null,Object? totalAmount = null,Object? advanceAmount = null,Object? financedAmount = null,Object? soldBy = null,Object? remarks = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? customerId = null,Object? saleDatetime = null,Object? saleType = null,Object? totalAmount = null,Object? advanceAmount = null,Object? financedAmount = null,Object? soldBy = null,Object? remarks = freezed,Object? creditChargeType = freezed,Object? creditChargeValue = null,Object? creditChargeAmount = null,}) {
   return _then(_Sale(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,customerId: null == customerId ? _self.customerId : customerId // ignore: cast_nullable_to_non_nullable
@@ -292,7 +298,10 @@ as int,advanceAmount: null == advanceAmount ? _self.advanceAmount : advanceAmoun
 as int,financedAmount: null == financedAmount ? _self.financedAmount : financedAmount // ignore: cast_nullable_to_non_nullable
 as int,soldBy: null == soldBy ? _self.soldBy : soldBy // ignore: cast_nullable_to_non_nullable
 as String,remarks: freezed == remarks ? _self.remarks : remarks // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,creditChargeType: freezed == creditChargeType ? _self.creditChargeType : creditChargeType // ignore: cast_nullable_to_non_nullable
+as String?,creditChargeValue: null == creditChargeValue ? _self.creditChargeValue : creditChargeValue // ignore: cast_nullable_to_non_nullable
+as double,creditChargeAmount: null == creditChargeAmount ? _self.creditChargeAmount : creditChargeAmount // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

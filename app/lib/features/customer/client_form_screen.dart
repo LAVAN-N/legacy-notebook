@@ -8,6 +8,7 @@ import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/confirm_snackbar.dart';
 import '../../core/widgets/custom_visual_loader.dart';
 import '../../core/widgets/directional_slide_switcher.dart';
 import '../../core/router/routes.dart';
@@ -104,33 +105,30 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     final router = GoRouter.of(context);
     final container = ProviderScope.containerOf(context, listen: false);
     final messenger = ScaffoldMessenger.of(context);
+    final colors = context.colors;
 
-    messenger.showSnackBar(
-      SnackBar(
-        content: const Text('Customer added'),
-        action: SnackBarAction(
-          label: 'UNDO',
-          onPressed: () async {
-            await repository.undoCustomer(customer.id);
-            notifier.resetForm();
-            container.invalidate(dashboardControllerProvider);
-            container.invalidate(areaCustomersProvider(customer.areaId));
-            container.invalidate(placeAreasProvider(customer.placeId));
-            container.invalidate(weekdayPlacesProvider(customer.weekdayId));
-            if (router.canPop()) {
-              router.pop();
-            } else {
-              router.go(Routes.area(
-                customer.weekdayId,
-                customer.placeId,
-                customer.areaId,
-              ));
-            }
-          },
-        ),
-        duration: const Duration(seconds: 3),
-        behavior: SnackBarBehavior.floating,
-      ),
+    ConfirmSnackbar.showWithMessenger(
+      messenger,
+      colors,
+      message: 'Customer added',
+      duration: const Duration(seconds: 5),
+      onUndo: () async {
+        await repository.undoCustomer(customer.id);
+        notifier.resetForm();
+        container.invalidate(dashboardControllerProvider);
+        container.invalidate(areaCustomersProvider(customer.areaId));
+        container.invalidate(placeAreasProvider(customer.placeId));
+        container.invalidate(weekdayPlacesProvider(customer.weekdayId));
+        if (router.canPop()) {
+          router.pop();
+        } else {
+          router.go(Routes.area(
+            customer.weekdayId,
+            customer.placeId,
+            customer.areaId,
+          ));
+        }
+      },
     );
   }
 

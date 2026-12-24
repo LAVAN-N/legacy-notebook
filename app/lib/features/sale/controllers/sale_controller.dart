@@ -499,7 +499,7 @@ class SaleController extends StateNotifier<SaleScreenState> {
             }).toList();
 
       final finalRemarks = state.isLend
-          ? 'LEND_DETAILS:principal=${state.lendAmount}&charge=${state.creditChargeAmount}&note=${state.remarks}'
+          ? 'LEND_DETAILS:principal=${state.lendAmount}&charge=${state.creditChargeAmount}&chargeType=${state.creditChargeType}&chargeVal=${state.creditChargeValue}&note=${Uri.encodeComponent(state.remarks)}'
           : (state.remarks.isNotEmpty ? state.remarks : null);
 
       await saleRepo.saveSale(
@@ -508,6 +508,8 @@ class SaleController extends StateNotifier<SaleScreenState> {
         advanceAmount: state.advanceAmount,
         discount: state.discountAmount,
         creditCharge: state.creditChargeAmount,
+        creditChargeType: state.creditChargeAmount > 0 ? state.creditChargeType : null,
+        creditChargeValue: state.creditChargeAmount > 0 ? state.creditChargeValue : 0.0,
         soldBy: 'Owner',
         remarks: finalRemarks,
         customDate: state.selectedDate,

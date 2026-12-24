@@ -110,8 +110,9 @@ class TimelineEntryTile extends StatelessWidget {
           final itemNames = items.map((i) => '${i.productName} (x${i.quantity})').join(', ');
           subtitle += '\n$itemNames';
 
-          if (note != null && note.isNotEmpty) {
-            subtitle += '\n"$note"';
+          final cleanNote = CreditChargeDetails.parse(note).cleanNote;
+          if (cleanNote.isNotEmpty) {
+            subtitle += '\n"$cleanNote"';
           }
 
           trailing = Column(

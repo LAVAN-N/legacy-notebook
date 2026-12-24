@@ -28,7 +28,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 19,
+      version: 20,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
       onConfigure: _onConfigure,
@@ -137,6 +137,9 @@ class DatabaseHelper {
         financed_amount INTEGER NOT NULL DEFAULT 0,
         sold_by TEXT NOT NULL,
         remarks TEXT,
+        credit_charge_type TEXT,
+        credit_charge_value REAL NOT NULL DEFAULT 0,
+        credit_charge_amount INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE CASCADE
       )
     ''');
@@ -613,6 +616,11 @@ class DatabaseHelper {
       ''');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_sync_queue_status_created ON sync_queue(status, created_at ASC)');
       await db.execute('CREATE INDEX IF NOT EXISTS idx_crash_logs_sync_status ON crash_logs(sync_status, occurred_at ASC)');
+    }
+    if (oldVersion < 20) {
+      await db.execute('ALTER TABLE sales ADD COLUMN credit_charge_type TEXT');
+      await db.execute('ALTER TABLE sales ADD COLUMN credit_charge_value REAL NOT NULL DEFAULT 0');
+      await db.execute('ALTER TABLE sales ADD COLUMN credit_charge_amount INTEGER NOT NULL DEFAULT 0');
     }
   }
 

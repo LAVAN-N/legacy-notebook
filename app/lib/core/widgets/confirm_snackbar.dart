@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_radius.dart';
 import '../theme/app_typography.dart';
 
 class ConfirmSnackbar {
@@ -12,22 +13,96 @@ class ConfirmSnackbar {
     String undoLabel = 'UNDO',
     Duration duration = const Duration(seconds: 5),
   }) {
-    final colors = context.colors;
+    showWithMessenger(
+      ScaffoldMessenger.of(context),
+      context.colors,
+      message: message,
+      onUndo: onUndo,
+      undoLabel: undoLabel,
+      duration: duration,
+    );
+  }
 
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
+  static void info(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    showWithMessenger(
+      ScaffoldMessenger.of(context),
+      context.colors,
+      message: message,
+      duration: duration,
+    );
+  }
+
+  static void success(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    showWithMessenger(
+      ScaffoldMessenger.of(context),
+      context.colors,
+      message: message,
+      isSuccess: true,
+      duration: duration,
+    );
+  }
+
+  static void error(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    showWithMessenger(
+      ScaffoldMessenger.of(context),
+      context.colors,
+      message: message,
+      isError: true,
+      duration: duration,
+    );
+  }
+
+  static void showWithMessenger(
+    ScaffoldMessengerState messenger,
+    AppColors colors, {
+    required String message,
+    VoidCallback? onUndo,
+    String undoLabel = 'UNDO',
+    Duration duration = const Duration(seconds: 3),
+    bool isError = false,
+    bool isSuccess = false,
+  }) {
+    final bgColor = isError
+        ? colors.danger
+        : (isSuccess ? colors.success : colors.primary);
+    final fgColor = colors.primaryFg;
+
+    messenger.clearSnackBars();
+    messenger.showSnackBar(
       SnackBar(
         content: Text(
           message,
-          style: AppTypography.bodyMedium.copyWith(color: colors.primaryFg),
+          style: AppTypography.bodyMedium.copyWith(
+            color: fgColor,
+            fontWeight: FontWeight.w500,
+          ),
         ),
-        backgroundColor: colors.primary,
+        backgroundColor: bgColor,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
         duration: duration,
-        action: SnackBarAction(
-          label: undoLabel,
-          textColor: colors.accent,
-          onPressed: onUndo,
-        ),
+        action: onUndo == null
+            ? null
+            : SnackBarAction(
+                label: undoLabel,
+                textColor: colors.accent,
+                onPressed: onUndo,
+              ),
       ),
     );
   }

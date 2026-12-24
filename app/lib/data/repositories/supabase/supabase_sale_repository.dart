@@ -17,6 +17,9 @@ class SupabaseSaleRepository implements SaleRepository {
       'financedAmount': s['financed_amount'],
       'soldBy': s['sold_by'],
       'remarks': remarks,
+      'creditChargeType': s['credit_charge_type'],
+      'creditChargeValue': (s['credit_charge_value'] as num?)?.toDouble() ?? 0.0,
+      'creditChargeAmount': (s['credit_charge_amount'] as num?)?.toInt() ?? 0,
     });
   }
 
@@ -69,6 +72,8 @@ class SupabaseSaleRepository implements SaleRepository {
     required String soldBy,
     int discount = 0,
     int creditCharge = 0,
+    String? creditChargeType,
+    double creditChargeValue = 0,
     String? remarks,
     DateTime? customDate,
     int? lendAmount,
@@ -153,6 +158,9 @@ class SupabaseSaleRepository implements SaleRepository {
             : remarks,
         'p_items': rpcItems,
         'p_sale_datetime': date.toUtc().toIso8601String(),
+        'p_credit_charge_type': creditCharge > 0 ? creditChargeType : null,
+        'p_credit_charge_value': creditCharge > 0 ? creditChargeValue : 0.0,
+        'p_credit_charge_amount': creditCharge,
       });
       });
     });
