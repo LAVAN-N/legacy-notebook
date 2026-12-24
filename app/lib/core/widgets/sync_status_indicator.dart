@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../data/providers.dart';
 import '../services/crash_logger.dart';
 import '../services/sync_outbox.dart';
+import '../services/sync_pull_service.dart';
 import '../services/sync_worker.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_typography.dart';
@@ -58,10 +59,7 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
           steps: [
             SyncStep(label: 'Outbox queue', status: SyncStepStatus.pending),
             SyncStep(label: 'Crash logs', status: SyncStepStatus.pending),
-            SyncStep(label: 'Customers', status: SyncStepStatus.pending),
-            SyncStep(label: 'Sales', status: SyncStepStatus.pending),
-            SyncStep(label: 'Collections', status: SyncStepStatus.pending),
-            SyncStep(label: 'Products', status: SyncStepStatus.pending),
+            SyncStep(label: 'Cloud data', status: SyncStepStatus.pending),
           ],
         )) {
     SyncErrorReporter.onWriteError = reportWriteError;
@@ -103,37 +101,34 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
         }
       ),
       (
-        'Customers',
+        'Cloud data',
         () async {
-          final rows =
+          if (!useSupabaseBackend) {
+            final res = await SyncPullService.instance.pullAll();
+            _ref.invalidate(customersStreamProvider);
+            _ref.invalidate(salesStreamProvider);
+            _ref.invalidate(collectionsStreamProvider);
+            _ref.invalidate(productsStreamProvider);
+            _ref.invalidate(placesStreamProvider);
+            _ref.invalidate(areasStreamProvider);
+            _ref.invalidate(categoriesStreamProvider);
+            _ref.invalidate(brandsStreamProvider);
+            _ref.invalidate(weekdaysStreamProvider);
+            return '${res.customers} clients · ${res.products} products';
+          }
+          final customers =
               await _ref.read(customerRepositoryProvider).getAllCustomers();
-          _ref.invalidate(customersStreamProvider);
-          return '${rows.length}';
-        }
-      ),
-      (
-        'Sales',
-        () async {
-          final rows = await _ref.read(saleRepositoryProvider).getAllSales();
-          _ref.invalidate(salesStreamProvider);
-          return '${rows.length}';
-        }
-      ),
-      (
-        'Collections',
-        () async {
-          final rows =
+          final sales =
+              await _ref.read(saleRepositoryProvider).getAllSales();
+          final collections =
               await _ref.read(collectionRepositoryProvider).getAllCollections();
+          final products =
+              await _ref.read(productRepositoryProvider).getProducts();
+          _ref.invalidate(customersStreamProvider);
+          _ref.invalidate(salesStreamProvider);
           _ref.invalidate(collectionsStreamProvider);
-          return '${rows.length}';
-        }
-      ),
-      (
-        'Products',
-        () async {
-          final rows = await _ref.read(productRepositoryProvider).getProducts();
           _ref.invalidate(productsStreamProvider);
-          return '${rows.length}';
+          return '${customers.length + sales.length + collections.length + products.length}';
         }
       ),
     ];
@@ -448,6 +443,8 @@ class _SyncStatusIndicatorState extends ConsumerState<SyncStatusIndicator> {
                             ),
                             Text(
                               subtitle,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                               style: AppTypography.labelSmall.copyWith(
                                 color: liveColors.mutedFg,
                               ),

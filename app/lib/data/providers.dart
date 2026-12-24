@@ -43,9 +43,9 @@ final localSqliteConfigRepositoryProvider = Provider<ConfigRepository>((ref) {
   return LocalSqliteConfigRepository();
 });
 
-/// Set to true to read/write to your live Supabase DB,
-/// or false to use local SQLite.
-const bool useSupabaseBackend = true;
+/// Set to false for offline-first local SQLite + SyncOutboxService,
+/// or true to read/write directly to live Supabase DB.
+const bool useSupabaseBackend = false;
 
 /// Customer Repository Provider
 final customerRepositoryProvider = Provider<CustomerRepository>((ref) {

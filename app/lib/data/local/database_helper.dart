@@ -323,10 +323,37 @@ class DatabaseHelper {
       LEFT JOIN customer_outstanding_view v ON v.customer_id = c.id;
     ''');
 
-    // 14. Seed Initial Data from Mock Data
-    await _seedInitialData(db);
+    // 14. Seed only static weekdays and empty config keys (never seed mock business data)
+    await _seedStaticDefaults(db);
   }
 
+  Future<void> _seedStaticDefaults(Database db) async {
+    for (var w in mockWeekdaysList) {
+      await db.insert(
+        'weekdays',
+        {
+          'id': w.id,
+          'name': w.name,
+          'sort_order': w.sortOrder,
+        },
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    for (final key in const ['places', 'areas', 'categories', 'brands']) {
+      await db.insert(
+        'config',
+        {'id': key, 'data': '[]'},
+        conflictAlgorithm: ConflictAlgorithm.ignore,
+      );
+    }
+    await db.insert(
+      'config',
+      {'id': 'proof_types', 'data': jsonEncode(['Aadhaar', 'Voter', 'DL', 'PAN', 'Other'])},
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
+  // ignore: unused_element
   Future<void> _seedInitialData(Database db) async {
     // Seed Weekdays
     for (var w in mockWeekdaysList) {

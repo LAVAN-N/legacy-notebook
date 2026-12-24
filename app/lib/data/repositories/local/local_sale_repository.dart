@@ -99,12 +99,18 @@ class LocalSqliteSaleRepository implements SaleRepository {
         throw ArgumentError('Advance amount (₹${advanceAmount / 100}) cannot exceed sale total (₹${totalAmount / 100})');
       }
 
+      late String saleDate;
+      late int creditUsed;
+      late int finalAdvanceAmount;
+      late String finalRemarks;
+      final List<Map<String, dynamic>> rpcItems = [];
+
       await db.transaction((txn) async {
         final customerMaps = await txn.query('customers', where: 'id = ?', whereArgs: [customerId]);
         if (customerMaps.isEmpty) throw Exception('Customer not found');
         final int currentCredit = customerMaps.first['credit'] as int? ?? 0;
 
-        final int creditUsed = appliedCredit.clamp(0, currentCredit < totalAmount ? currentCredit : totalAmount);
+        creditUsed = appliedCredit.clamp(0, currentCredit < totalAmount ? currentCredit : totalAmount);
 
         if (creditUsed > 0) {
           await txn.update('customers', {
@@ -112,11 +118,14 @@ class LocalSqliteSaleRepository implements SaleRepository {
           }, where: 'id = ?', whereArgs: [customerId]);
         }
 
-        final finalAdvanceAmount = advanceAmount + creditUsed;
+        finalAdvanceAmount = advanceAmount + creditUsed;
         final finalFinancedAmount = totalAmount - finalAdvanceAmount < 0 ? 0 : totalAmount - finalAdvanceAmount;
         final finalSaleType = lendAmount != null ? 'LEND' : ((finalFinancedAmount == 0) ? 'READY' : 'CREDIT');
 
-        final saleDate = (customDate ?? DateTime.now()).toIso8601String();
+        saleDate = (customDate ?? DateTime.now()).toIso8601String();
+        finalRemarks = creditUsed > 0
+            ? '${remarks ?? ""}\n(Credit used: ₹$creditUsed)'.trim()
+            : (remarks ?? '');
 
         // Save sale
         await txn.insert('sales', {
@@ -128,9 +137,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
           'advance_amount': finalAdvanceAmount,
           'financed_amount': finalFinancedAmount,
           'sold_by': soldBy,
-          'remarks': creditUsed > 0 
-              ? '${remarks ?? ""}\n(Credit used: ₹$creditUsed)'.trim() 
-              : remarks,
+          'remarks': finalRemarks.isEmpty ? null : finalRemarks,
         });
 
         // Save sale items and log inventory transactions
@@ -174,6 +181,15 @@ class LocalSqliteSaleRepository implements SaleRepository {
             'created_at': saleDate,
           });
 
+          rpcItems.add({
+            'product_id': productId,
+            'quantity': qty,
+            'unit_price': unitPrice,
+            'total_price': itemTotal,
+            'status': item['status'] as String? ?? 'purchased',
+            'collected_amount': itemCollected,
+          });
+
           // Rule 11: Transaction-driven inventory deduct
           await txn.insert('inventory_transactions', {
             'id': UuidUtils.generate(),
@@ -188,6 +204,23 @@ class LocalSqliteSaleRepository implements SaleRepository {
         }
       });
 
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'sale',
+        entityId: saleId,
+        operation: 'rpc_record_sale',
+        payload: {
+          'p_customer_id': customerId,
+          'p_total_amount': totalAmount,
+          'p_advance_amount': finalAdvanceAmount,
+          'p_credit_used': creditUsed,
+          'p_sold_by': soldBy,
+          'p_remarks': finalRemarks.isEmpty ? null : finalRemarks,
+          'p_items': rpcItems,
+          'p_sale_datetime': saleDate,
+        },
+        idempotencyKey: 'record_sale_$saleId',
+      );
+
       TableBroadcaster.instance.notify('sales');
       TableBroadcaster.instance.notify('inventory_transactions');
     });
@@ -196,6 +229,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
   @override
   Future<void> undoSale(String saleId) async {
     final db = await DatabaseHelper.instance.database;
+    int creditUsed = 0;
     await db.transaction((txn) async {
       final saleRows = await txn.query('sales', columns: ['customer_id', 'remarks'], where: 'id = ?', whereArgs: [saleId]);
       if (saleRows.isNotEmpty) {
@@ -203,7 +237,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
         final remarks = saleRows.first['remarks'] as String?;
         if (customerId != null && remarks != null) {
           final match = RegExp(r'\(Credit used: ₹(\d+)\)').firstMatch(remarks);
-          final creditUsed = int.tryParse(match?.group(1) ?? '0') ?? 0;
+          creditUsed = int.tryParse(match?.group(1) ?? '0') ?? 0;
           if (creditUsed > 0) {
             await txn.rawUpdate(
               'UPDATE customers SET credit = credit + ? WHERE id = ?',
@@ -215,6 +249,16 @@ class LocalSqliteSaleRepository implements SaleRepository {
       await txn.delete('sales', where: 'id = ?', whereArgs: [saleId]);
       await txn.delete('inventory_transactions', where: 'reference_id = ?', whereArgs: [saleId]);
     });
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'sale',
+      entityId: saleId,
+      operation: 'rpc_undo_sale',
+      payload: {
+        'p_sale_id': saleId,
+        'p_credit_used': creditUsed,
+      },
+      idempotencyKey: 'undo_sale_$saleId',
+    );
     TableBroadcaster.instance.notify('customers');
     TableBroadcaster.instance.notify('sales');
     TableBroadcaster.instance.notify('inventory_transactions');

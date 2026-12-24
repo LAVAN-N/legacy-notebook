@@ -17,6 +17,7 @@ import '../models/product.dart';
 import '../models/category.dart';
 import '../local/database_helper.dart';
 
+import '../../core/services/sync_outbox.dart';
 import '../../core/utils/uuid.dart';
 import '../../core/utils/idempotency.dart';
 import 'customer_repository.dart';

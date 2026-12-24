@@ -80,11 +80,12 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
         finalReason += '&allocations=${jsonEncode(allocations)}';
       }
 
+      final visitDate = (customDate ?? DateTime.now()).toIso8601String();
       await db.transaction((txn) async {
         await txn.insert('collections', {
           'id': collectionId,
           'customer_id': customerId,
-          'visit_datetime': (customDate ?? DateTime.now()).toIso8601String(),
+          'visit_datetime': visitDate,
           'status': status,
           'amount': adjustedAmount,
           'reason': finalReason,
@@ -101,6 +102,27 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
         }
       });
 
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'collection',
+        entityId: collectionId,
+        operation: 'rpc_record_collection',
+        payload: {
+          'p_customer_id': customerId,
+          'p_status': status,
+          'p_amount': adjustedAmount.round(),
+          'p_reason': finalReason,
+          'p_collected_by': collectedBy,
+          'p_payment_method': 'CASH',
+          'p_payment_reference': null,
+          'p_allocations': (allocations ?? const <String, int>{})
+              .entries
+              .map((e) => {'sale_item_id': e.key, 'amount': e.value})
+              .toList(),
+          'p_visit_datetime': visitDate,
+        },
+        idempotencyKey: 'record_collection_$collectionId',
+      );
+
       TableBroadcaster.instance.notify('collections');
       TableBroadcaster.instance.notify('sale_items');
     });
@@ -110,6 +132,7 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
   Future<void> undoCollection(String collectionId) async {
     final db = await DatabaseHelper.instance.database;
     
+    final List<Map<String, dynamic>> allocList = [];
     await db.transaction((txn) async {
       final maps = await txn.query('collections', where: 'id = ?', whereArgs: [collectionId]);
       if (maps.isNotEmpty) {
@@ -122,6 +145,7 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
               final allocations = Map<String, dynamic>.from(jsonDecode(jsonStr));
               for (var entry in allocations.entries) {
                 final amount = (entry.value as num).toInt();
+                allocList.add({'sale_item_id': entry.key, 'amount': amount});
                 await txn.rawUpdate(
                   'UPDATE sale_items SET collected_amount = MAX(0, collected_amount - ?) WHERE id = ?',
                   [amount, entry.key],
@@ -135,6 +159,17 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
       }
       await txn.delete('collections', where: 'id = ?', whereArgs: [collectionId]);
     });
+
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'collection',
+      entityId: collectionId,
+      operation: 'rpc_undo_collection',
+      payload: {
+        'p_collection_id': collectionId,
+        'p_allocations': allocList,
+      },
+      idempotencyKey: 'undo_collection_$collectionId',
+    );
 
     TableBroadcaster.instance.notify('collections');
     TableBroadcaster.instance.notify('sale_items');

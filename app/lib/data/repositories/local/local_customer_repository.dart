@@ -477,6 +477,56 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
         }
       });
 
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'customer',
+        entityId: customerId,
+        operation: 'upsert',
+        payload: {
+          'id': customerId,
+          'customer_code': customerCode,
+          'name': name,
+          'phone': phone,
+          'alternate_phone': alternatePhone,
+          'address': address,
+          'landmark': landmark,
+          'profile_url': profileUrl,
+          'location_url': location != null ? 'https://maps.google.com/?q=${location.lat},${location.lng}' : null,
+          'latitude': location?.lat,
+          'longitude': location?.lng,
+          'weekday_id': weekdayId,
+          'place_id': placeId,
+          'area_id': areaId,
+          'status': 'ACTIVE',
+          'residence_type': residenceType,
+          'years_at_address': yearsAtAddress,
+          'place_photos': placePhotos ?? const [],
+          'notes': notes,
+          'created_by': 'collector_local',
+        },
+        idempotencyKey: 'upsert_customer_$customerId',
+      );
+
+      if (openingBalance > 0) {
+        final saleId = 'sale_ob_$customerId';
+        await SyncOutboxService.instance.enqueue(
+          entityType: 'sale',
+          entityId: saleId,
+          operation: 'upsert',
+          payload: {
+            'id': saleId,
+            'customer_id': customerId,
+            'sale_datetime': DateTime.now().toIso8601String(),
+            'sale_type': 'CREDIT',
+            'total_amount': openingBalance,
+            'advance_amount': 0,
+            'financed_amount': openingBalance,
+            'sold_by': 'system',
+            'remarks': 'Opening balance',
+          },
+          idempotencyKey: 'upsert_sale_ob_$customerId',
+        );
+      }
+
       TableBroadcaster.instance.notify('customers');
       TableBroadcaster.instance.notify('sales');
 
@@ -515,6 +565,35 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
       'nominees': jsonEncode(customer.nominees.map((n) => n.toJson()).toList()),
       'id_proofs': jsonEncode(customer.idProofs.map((p) => p.toJson()).toList()),
     }, where: 'id = ?', whereArgs: [customer.id]);
+
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'customer',
+      entityId: customer.id,
+      operation: 'upsert',
+      payload: {
+        'id': customer.id,
+        'customer_code': customer.customerCode,
+        'name': customer.name,
+        'phone': customer.phone,
+        'alternate_phone': customer.alternatePhone,
+        'address': customer.address,
+        'landmark': customer.landmark,
+        'profile_url': customer.profileUrl,
+        'location_url': customer.locationUrl ?? (customer.location != null ? 'https://maps.google.com/?q=${customer.location!.lat},${customer.location!.lng}' : null),
+        'latitude': customer.location?.lat,
+        'longitude': customer.location?.lng,
+        'weekday_id': customer.weekdayId,
+        'place_id': customer.placeId,
+        'area_id': customer.areaId,
+        'status': customer.status,
+        'residence_type': customer.residenceType,
+        'years_at_address': customer.yearsAtAddress,
+        'place_photos': customer.placePhotos,
+        'notes': customer.notes,
+        'credit': customer.credit,
+      },
+      idempotencyKey: 'upsert_customer_${customer.id}_${DateTime.now().millisecondsSinceEpoch}',
+    );
 
     TableBroadcaster.instance.notify('customers');
   }
