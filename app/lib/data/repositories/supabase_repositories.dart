@@ -23,6 +23,7 @@ import 'product_repository.dart';
 import 'config_repository.dart';
 import 'local_sqlite_repositories.dart';
 import '../models/category.dart';
+import '../../core/services/sync_worker.dart';
 import '../../core/utils/uuid.dart';
 import '../../core/utils/idempotency.dart';
 
@@ -64,6 +65,17 @@ Future<String> _uploadFile(String bucket, String localPath, String remotePath) a
     // ignore: avoid_print
     print(stackTrace);
     return localPath;
+  }
+}
+
+/// Wraps a live Supabase write so failures immediately update the cloud sync
+/// indicator and persist to local SQLite `crash_logs` before rethrowing.
+Future<T> _trackWrite<T>(String source, Future<T> Function() action) async {
+  try {
+    return await action();
+  } catch (e, stack) {
+    SyncErrorReporter.reportWriteError(source, e, stack);
+    rethrow;
   }
 }
 

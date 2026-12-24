@@ -173,7 +173,8 @@ class SupabaseProductRepository implements ProductRepository {
     double warranty = 0.0,
     String? updatedAt,
   }) async {
-    final result = await IdempotencyLock.instance.run('add_product_${sku}_$name', () async {
+    final result = await _trackWrite('product_add', () async {
+      return IdempotencyLock.instance.run('add_product_${sku}_$name', () async {
       final productId = UuidUtils.generate();
 
       String? remoteUrl = imageUrl;
@@ -223,6 +224,7 @@ class SupabaseProductRepository implements ProductRepository {
 
       final prod = await getProductById(productId);
       return prod!;
+      });
     });
     if (result != null) return result;
     throw StateError('Duplicate addProduct request in flight');
@@ -230,7 +232,8 @@ class SupabaseProductRepository implements ProductRepository {
 
   @override
   Future<void> updateProduct(Product product) async {
-    await IdempotencyLock.instance.run('update_product_${product.id}', () async {
+    await _trackWrite('product_update', () async {
+      await IdempotencyLock.instance.run('update_product_${product.id}', () async {
       final existing = await getProductById(product.id);
       if (existing != null) {
         final oldImageUrl = existing.imageUrl;
@@ -310,12 +313,15 @@ class SupabaseProductRepository implements ProductRepository {
           'created_by': 'collector_local',
         });
       }
+      });
     });
   }
 
   @override
   Future<void> renameBrand(String oldBrand, String newBrand) async {
-    await _client.from('products').update({'brand': newBrand}).eq('brand', oldBrand);
+    await _trackWrite('product_rename_brand', () async {
+      await _client.from('products').update({'brand': newBrand}).eq('brand', oldBrand);
+    });
   }
 }
 

@@ -487,7 +487,8 @@ class SupabaseCustomerRepository implements CustomerRepository {
     Location? location,
     String? profileUrl,
   }) async {
-    final result = await IdempotencyLock.instance.run('add_customer_${phone}_$name', () async {
+    final result = await _trackWrite('customer_add', () async {
+      return IdempotencyLock.instance.run('add_customer_${phone}_$name', () async {
       final allRes = await _client.from('customers').select('id');
       int maxId = 0;
       for (final row in allRes) {
@@ -593,6 +594,7 @@ class SupabaseCustomerRepository implements CustomerRepository {
 
       final created = await getCustomerById(customerId);
       return created!;
+      });
     });
     if (result != null) return result;
     throw StateError('Duplicate addCustomer request in flight for $phone');
@@ -600,7 +602,8 @@ class SupabaseCustomerRepository implements CustomerRepository {
 
   @override
   Future<void> updateCustomer(Customer customer) async {
-    final existing = await getCustomerById(customer.id);
+    await _trackWrite('customer_update', () async {
+      final existing = await getCustomerById(customer.id);
     if (existing != null) {
       // 1. Delete removed ID proofs from S3
       final existingProofUrls = existing.idProofs
@@ -687,11 +690,14 @@ class SupabaseCustomerRepository implements CustomerRepository {
       'id_proofs': uploadedProofs.map((p) => p.toJson()).toList(),
       'credit': customer.credit,
     }).eq('id', customer.id);
+    });
   }
 
   @override
   Future<void> undoCustomer(String customerId) async {
-    await _client.from('customers').delete().eq('id', customerId);
+    await _trackWrite('customer_undo', () async {
+      await _client.from('customers').delete().eq('id', customerId);
+    });
   }
 }
 

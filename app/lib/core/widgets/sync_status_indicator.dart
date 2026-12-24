@@ -64,7 +64,16 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
             SyncStep(label: 'Products', status: SyncStepStatus.pending),
           ],
         )) {
+    SyncErrorReporter.onWriteError = reportWriteError;
     Future.microtask(syncAll);
+  }
+
+  @override
+  void dispose() {
+    if (SyncErrorReporter.onWriteError == reportWriteError) {
+      SyncErrorReporter.onWriteError = null;
+    }
+    super.dispose();
   }
 
   final Ref _ref;

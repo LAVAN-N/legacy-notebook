@@ -2,6 +2,31 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'crash_logger.dart';
 import 'sync_outbox.dart';
 
+typedef SyncWriteErrorCallback = void Function(
+  String source,
+  Object error,
+  StackTrace stackTrace,
+);
+
+/// Decoupled hook registered by `SyncStateNotifier` so repositories can report
+/// live write failures without importing UI/Riverpod widgets.
+class SyncErrorReporter {
+  SyncErrorReporter._();
+
+  static SyncWriteErrorCallback? onWriteError;
+
+  static void reportWriteError(
+    String source,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    final handler = onWriteError;
+    if (handler != null) {
+      handler(source, error, stackTrace);
+    }
+  }
+}
+
 /// Executes queued outbox mutations against Supabase using idempotent RPCs
 /// and upserts. Extend switch cases as repositories move to local-first writes.
 class SyncWorker {

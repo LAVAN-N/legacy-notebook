@@ -82,7 +82,8 @@ class SupabaseSaleRepository implements SaleRepository {
     int? lendAmount,
     int appliedCredit = 0,
   }) async {
-    await IdempotencyLock.instance.run('save_sale_$customerId', () async {
+    await _trackWrite('sale_save', () async {
+      await IdempotencyLock.instance.run('save_sale_$customerId', () async {
       final date = customDate ?? DateTime.now();
 
       int totalAmount = 0;
@@ -161,23 +162,26 @@ class SupabaseSaleRepository implements SaleRepository {
         'p_items': rpcItems,
         'p_sale_datetime': date.toIso8601String(),
       });
+      });
     });
   }
 
   @override
   Future<void> undoSale(String saleId) async {
-    int creditUsed = 0;
-    final saleRow = await _client.from('sales').select('remarks').eq('id', saleId).maybeSingle();
-    final remarks = saleRow?['remarks'] as String?;
-    if (remarks != null) {
-      final match = RegExp(r'\(Credit used: ₹(\d+)\)').firstMatch(remarks);
-      if (match != null) {
-        creditUsed = int.tryParse(match.group(1) ?? '0') ?? 0;
+    await _trackWrite('sale_undo', () async {
+      int creditUsed = 0;
+      final saleRow = await _client.from('sales').select('remarks').eq('id', saleId).maybeSingle();
+      final remarks = saleRow?['remarks'] as String?;
+      if (remarks != null) {
+        final match = RegExp(r'\(Credit used: ₹(\d+)\)').firstMatch(remarks);
+        if (match != null) {
+          creditUsed = int.tryParse(match.group(1) ?? '0') ?? 0;
+        }
       }
-    }
-    await _client.rpc('undo_sale', params: {
-      'p_sale_id': saleId,
-      'p_credit_used': creditUsed,
+      await _client.rpc('undo_sale', params: {
+        'p_sale_id': saleId,
+        'p_credit_used': creditUsed,
+      });
     });
   }
 
@@ -219,23 +223,27 @@ class SupabaseSaleRepository implements SaleRepository {
     String? tallyProductName,
     int? tallyAmount,
   }) async {
-    await IdempotencyLock.instance.run('return_product_$saleItemId', () async {
-      await _client.rpc('return_product', params: {
-        'p_sale_item_id': saleItemId,
-        'p_collected_amount': collectedAmount,
-        'p_processed_by': processedBy,
-        'p_tally_out': tallyOut,
-        'p_tally_sale_item_id': tallySaleItemId,
-        'p_tally_product_name': tallyProductName,
-        'p_tally_amount': tallyAmount,
+    await _trackWrite('sale_return_product', () async {
+      await IdempotencyLock.instance.run('return_product_$saleItemId', () async {
+        await _client.rpc('return_product', params: {
+          'p_sale_item_id': saleItemId,
+          'p_collected_amount': collectedAmount,
+          'p_processed_by': processedBy,
+          'p_tally_out': tallyOut,
+          'p_tally_sale_item_id': tallySaleItemId,
+          'p_tally_product_name': tallyProductName,
+          'p_tally_amount': tallyAmount,
+        });
       });
     });
   }
 
   @override
   Future<void> settleProduct(String saleItemId) async {
-    await IdempotencyLock.instance.run('settle_product_$saleItemId', () async {
-      await _client.from('sale_items').update({'status': 'settled'}).eq('id', saleItemId);
+    await _trackWrite('sale_settle_product', () async {
+      await IdempotencyLock.instance.run('settle_product_$saleItemId', () async {
+        await _client.from('sale_items').update({'status': 'settled'}).eq('id', saleItemId);
+      });
     });
   }
 }
