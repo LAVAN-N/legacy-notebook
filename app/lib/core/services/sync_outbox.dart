@@ -128,6 +128,24 @@ class SyncOutboxService {
     return id;
   }
 
+  /// Removes a still-pending outbox item (e.g., when an offline-created sale
+  /// or collection is undone locally before ever syncing to Supabase).
+  /// Returns `true` if a pending item was cancelled.
+  Future<bool> cancelPendingByEntity({
+    required String entityType,
+    required String entityId,
+    required String operation,
+  }) async {
+    if (kIsWeb) return false;
+    final db = await _databaseProvider();
+    final deleted = await db.delete(
+      'sync_queue',
+      where: "entity_type = ? AND entity_id = ? AND operation = ? AND status = 'PENDING'",
+      whereArgs: [entityType, entityId, operation],
+    );
+    return deleted > 0;
+  }
+
   Future<int> getPendingCount() async {
     if (kIsWeb) return 0;
     try {

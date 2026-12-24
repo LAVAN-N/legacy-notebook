@@ -13,6 +13,8 @@ import '../../core/widgets/directional_slide_switcher.dart';
 import '../../core/router/routes.dart';
 import '../../data/providers.dart';
 import '../../data/models/customer.dart';
+import '../dashboard/controllers/dashboard_controller.dart';
+import '../route/controllers/route_controller.dart';
 import 'widgets/client_id_proofs_section.dart';
 import 'widgets/client_location_section.dart';
 import 'widgets/client_nominees_section.dart';
@@ -94,6 +96,42 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     _areaNameController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _showCustomerAddedUndoSnackbar(BuildContext context, Customer customer) {
+    final repository = ref.read(customerRepositoryProvider);
+    final notifier = ref.read(newClientControllerProvider.notifier);
+    final router = GoRouter.of(context);
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('Customer added'),
+        action: SnackBarAction(
+          label: 'UNDO',
+          onPressed: () async {
+            await repository.undoCustomer(customer.id);
+            notifier.resetForm();
+            container.invalidate(dashboardControllerProvider);
+            container.invalidate(areaCustomersProvider(customer.areaId));
+            container.invalidate(placeAreasProvider(customer.placeId));
+            container.invalidate(weekdayPlacesProvider(customer.weekdayId));
+            if (router.canPop()) {
+              router.pop();
+            } else {
+              router.go(Routes.area(
+                customer.weekdayId,
+                customer.placeId,
+                customer.areaId,
+              ));
+            }
+          },
+        ),
+        duration: const Duration(seconds: 3),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   void _showAddPlaceSheet() async {
@@ -605,26 +643,8 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                       }
                       if (!context.mounted) return;
 
-                      // Capture ref dependencies before showing snackbar
-                      final repository = ref.read(customerRepositoryProvider);
-                      final notifier =
-                          ref.read(newClientControllerProvider.notifier);
-
-                      // Show snackbar
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Customer added · UNDO'),
-                          action: SnackBarAction(
-                            label: 'UNDO',
-                            onPressed: () async {
-                              await repository.undoCustomer(customer.id);
-                              notifier.resetForm();
-                            },
-                          ),
-                          duration: const Duration(seconds: 3),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      // Show undo snackbar and navigate out if undone
+                      _showCustomerAddedUndoSnackbar(context, customer);
                       // Navigate to sale screen
                       context.go('${Routes.sale(
                         formState.selectedWeekday,
@@ -678,26 +698,8 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                         return;
                       }
 
-                      // Capture ref dependencies before showing snackbar
-                      final repository = ref.read(customerRepositoryProvider);
-                      final notifier =
-                          ref.read(newClientControllerProvider.notifier);
-
-                      // Show snackbar
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: const Text('Customer added · UNDO'),
-                          action: SnackBarAction(
-                            label: 'UNDO',
-                            onPressed: () async {
-                              await repository.undoCustomer(customer.id);
-                              notifier.resetForm();
-                            },
-                          ),
-                          duration: const Duration(seconds: 3),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
+                      // Show undo snackbar and navigate out if undone
+                      _showCustomerAddedUndoSnackbar(context, customer);
                       // Navigate to customer detail
                       context.go(Routes.customer(
                         formState.selectedWeekday,

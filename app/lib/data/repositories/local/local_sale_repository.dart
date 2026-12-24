@@ -249,16 +249,23 @@ class LocalSqliteSaleRepository implements SaleRepository {
       await txn.delete('sales', where: 'id = ?', whereArgs: [saleId]);
       await txn.delete('inventory_transactions', where: 'reference_id = ?', whereArgs: [saleId]);
     });
-    await SyncOutboxService.instance.enqueue(
+    final cancelledPending = await SyncOutboxService.instance.cancelPendingByEntity(
       entityType: 'sale',
       entityId: saleId,
-      operation: 'rpc_undo_sale',
-      payload: {
-        'p_sale_id': saleId,
-        'p_credit_used': creditUsed,
-      },
-      idempotencyKey: 'undo_sale_$saleId',
+      operation: 'rpc_record_sale',
     );
+    if (!cancelledPending) {
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'sale',
+        entityId: saleId,
+        operation: 'rpc_undo_sale',
+        payload: {
+          'p_sale_id': saleId,
+          'p_credit_used': creditUsed,
+        },
+        idempotencyKey: 'undo_sale_$saleId',
+      );
+    }
     TableBroadcaster.instance.notify('customers');
     TableBroadcaster.instance.notify('sales');
     TableBroadcaster.instance.notify('inventory_transactions');
@@ -346,8 +353,8 @@ class LocalSqliteSaleRepository implements SaleRepository {
               'SELECT SUM(amount) AS total FROM collections WHERE customer_id = ? AND status IN (\'PAYMENT\', \'PARTIAL_PAYMENT\')',
               [customerId],
             );
-            final totalFinanced = Sqflite.firstIntValue(financedResult) ?? 0;
-            final totalCollected = Sqflite.firstIntValue(collectionResult) ?? 0;
+            final totalFinanced = (financedResult.first['total'] as num?)?.toInt() ?? 0;
+            final totalCollected = (collectionResult.first['total'] as num?)?.toInt() ?? 0;
             final outstanding = totalFinanced - totalCollected;
 
             final unpaidPortion = item.totalPrice - collectedAmount;
@@ -376,7 +383,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
           await txn.insert('collections', {
             'id': UuidUtils.generate(),
             'customer_id': customerId,
-            'visit_datetime': DateTime.now().toIso8601String(),
+            'visit_datetime': DateTime.now().toUtc().toIso8601String(),
             'status': 'PAYMENT',
             'amount': actualTallyAmount.toDouble(),
             'reason': finalReason,
@@ -408,7 +415,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
           'reference_id': saleItemId,
           'remarks': 'Customer product return',
           'created_by': processedBy,
-          'created_at': DateTime.now().toIso8601String(),
+          'created_at': DateTime.now().toUtc().toIso8601String(),
         });
 
         final unpaidPortion = (item.totalPrice - collectedAmount).clamp(0, item.totalPrice);
@@ -422,6 +429,22 @@ class LocalSqliteSaleRepository implements SaleRepository {
           'financed_amount': newFinancedAmount,
         }, where: 'id = ?', whereArgs: [item.saleId]);
       });
+
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'sale',
+        entityId: saleItemId,
+        operation: 'rpc_return_product',
+        payload: {
+          'p_sale_item_id': saleItemId,
+          'p_collected_amount': collectedAmount,
+          'p_processed_by': processedBy,
+          'p_tally_out': tallyOut,
+          'p_tally_sale_item_id': tallySaleItemId,
+          'p_tally_product_name': tallyProductName,
+          'p_tally_amount': tallyAmount,
+        },
+        idempotencyKey: 'return_product_$saleItemId',
+      );
 
       TableBroadcaster.instance.notify('sales');
       TableBroadcaster.instance.notify('sale_items');

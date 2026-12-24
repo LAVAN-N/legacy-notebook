@@ -160,16 +160,23 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
       await txn.delete('collections', where: 'id = ?', whereArgs: [collectionId]);
     });
 
-    await SyncOutboxService.instance.enqueue(
+    final cancelledPending = await SyncOutboxService.instance.cancelPendingByEntity(
       entityType: 'collection',
       entityId: collectionId,
-      operation: 'rpc_undo_collection',
-      payload: {
-        'p_collection_id': collectionId,
-        'p_allocations': allocList,
-      },
-      idempotencyKey: 'undo_collection_$collectionId',
+      operation: 'rpc_record_collection',
     );
+    if (!cancelledPending) {
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'collection',
+        entityId: collectionId,
+        operation: 'rpc_undo_collection',
+        payload: {
+          'p_collection_id': collectionId,
+          'p_allocations': allocList,
+        },
+        idempotencyKey: 'undo_collection_$collectionId',
+      );
+    }
 
     TableBroadcaster.instance.notify('collections');
     TableBroadcaster.instance.notify('sale_items');

@@ -610,6 +610,27 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
       await txn.delete('customers', where: 'id = ?', whereArgs: [customerId]);
       await txn.delete('sales', where: 'customer_id = ? AND remarks = ?', whereArgs: [customerId, 'Opening balance']);
     });
+
+    final cancelledPending = await SyncOutboxService.instance.cancelPendingByEntity(
+      entityType: 'customer',
+      entityId: customerId,
+      operation: 'upsert',
+    );
+    await SyncOutboxService.instance.cancelPendingByEntity(
+      entityType: 'sale',
+      entityId: 'sale_ob_$customerId',
+      operation: 'upsert',
+    );
+    if (!cancelledPending) {
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'customer',
+        entityId: customerId,
+        operation: 'delete',
+        payload: {'id': customerId},
+        idempotencyKey: 'delete_customer_$customerId',
+      );
+    }
+
     TableBroadcaster.instance.notify('customers');
     TableBroadcaster.instance.notify('sales');
   }
