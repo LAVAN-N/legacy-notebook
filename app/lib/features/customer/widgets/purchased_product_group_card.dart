@@ -275,7 +275,7 @@ class _PurchasedProductGroupCardState extends ConsumerState<PurchasedProductGrou
                             children: [
                               Row(
                                 children: [
-                                  Icon(Icons.calendar_today_outlined, size: 12, color: colors.mutedFg),
+                                  Icon(Icons.calendar_today, size: 12, color: colors.mutedFg),
                                   const SizedBox(width: 4),
                                   Text(
                                     DateFormat('dd MMM yyyy').format(item.purchaseDate),

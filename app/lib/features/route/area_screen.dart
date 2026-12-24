@@ -204,11 +204,11 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                               children: [
                                 Icon(
                                   _selectedStatus == 'Lend'
-                                      ? Icons.handshake_outlined
+                                      ? Icons.handshake
                                       : (_selectedStatus == 'Outstanding'
-                                          ? Icons.shopping_bag_outlined
+                                          ? Icons.shopping_bag
                                           : (_selectedStatus == 'Settled'
-                                              ? Icons.check_circle_outline
+                                              ? Icons.check_circle
                                               : Icons.error_outline_rounded)),
                                   color: _selectedStatus == 'Lend'
                                       ? colors.warning

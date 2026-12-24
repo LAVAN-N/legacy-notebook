@@ -173,7 +173,7 @@ class NewClientResidenceSection extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.home_work_outlined, size: 18, color: colors.primary),
+                Icon(Icons.home_work, size: 18, color: colors.primary),
                 const SizedBox(width: 8),
                 Text(
                   'Place Photos ($photoCount/5)',
@@ -257,7 +257,7 @@ class NewClientResidenceSection extends StatelessWidget {
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(44),
             ),
-            icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+            icon: const Icon(Icons.add_a_photo, size: 18),
             label: Text(
               photoCount == 0
                   ? 'Capture Place Photos (up to 5)'

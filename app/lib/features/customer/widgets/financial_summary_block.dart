@@ -199,7 +199,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                             radius: 16,
                             backgroundColor:
                                 colors.primary.withValues(alpha: 0.1),
-                            child: Icon(Icons.shopping_bag_outlined,
+                            child: Icon(Icons.shopping_bag,
                                 size: 16, color: colors.primary),
                           ),
                           title: Text(
@@ -579,7 +579,7 @@ class _CreditCouponBadge extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Icon(
-              Icons.confirmation_number_outlined,
+              Icons.confirmation_number,
               size: 13,
               color: foregroundColor,
             ),

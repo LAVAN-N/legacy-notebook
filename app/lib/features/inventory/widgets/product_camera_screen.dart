@@ -342,7 +342,7 @@ class _ProductCameraScreenState extends State<ProductCameraScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.error_outline,
+                      const Icon(Icons.error,
                           color: Colors.white70, size: 48),
                       const SizedBox(height: 12),
                       Text(

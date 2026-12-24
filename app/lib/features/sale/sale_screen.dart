@@ -336,7 +336,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                             ),
                             const SizedBox(width: AppSpacing.sm),
                             IconButton(
-                              icon: Icon(Icons.remove_circle_outline, color: colors.danger, size: 18),
+                              icon: Icon(Icons.remove_circle, color: colors.danger, size: 18),
                               onPressed: () {
                                 ref
                                     .read(saleControllerProvider(widget.customerId).notifier)
@@ -344,7 +344,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                               },
                             ),
                             IconButton(
-                              icon: Icon(Icons.add_circle_outline, color: colors.primary, size: 18),
+                              icon: Icon(Icons.add_circle, color: colors.primary, size: 18),
                               onPressed: () {
                                 ref
                                     .read(saleControllerProvider(widget.customerId).notifier)
@@ -845,7 +845,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.confirmation_number_outlined,
+                Icons.confirmation_number,
                 color: isApplied ? colors.success : colors.primary,
                 size: 18,
               ),
@@ -988,7 +988,7 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
                 ],
               ),
             ),
-            Icon(Icons.edit_calendar_outlined, color: colors.primary, size: 18),
+            Icon(Icons.edit_calendar, color: colors.primary, size: 18),
           ],
         ),
       ),

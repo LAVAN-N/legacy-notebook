@@ -370,7 +370,7 @@ class _TransactionSummarySheet extends ConsumerWidget {
                           style: ElevatedButton.styleFrom(
                             minimumSize: const Size.fromHeight(44),
                           ),
-                          icon: const Icon(Icons.person_outline, size: 18),
+                          icon: const Icon(Icons.person, size: 18),
                           label: const Text('View Client'),
                         ),
                       ),

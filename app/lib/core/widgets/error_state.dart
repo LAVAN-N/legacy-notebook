@@ -33,7 +33,7 @@ class ErrorState extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.error_outline,
+                  Icons.error,
                   size: 64,
                   color: colors.danger,
                 ),

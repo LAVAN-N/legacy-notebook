@@ -139,7 +139,7 @@ class CompactDropdownFormField extends StatelessWidget {
                   children: [
                     if (item.isAction) ...[
                       Icon(
-                        Icons.add_circle_outline,
+                        Icons.add_circle,
                         size: 16,
                         color: colors.primary,
                       ),

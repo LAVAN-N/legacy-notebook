@@ -427,7 +427,7 @@ class ClientIdProofsSectionState extends ConsumerState<ClientIdProofsSection> {
           children: [
             Expanded(
               child: CompactDropdownFormField(
-                prefixIcon: Icons.badge_outlined,
+                prefixIcon: Icons.badge,
                 hintText: 'Select proof type',
                 filled: true,
                 fillColor: colors.surface,

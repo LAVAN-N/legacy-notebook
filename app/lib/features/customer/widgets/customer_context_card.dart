@@ -71,7 +71,7 @@ class CustomerContextCard extends ConsumerWidget {
     final accentColor = isWhatsApp ? colors.success : colors.primary;
     final iconWidget = isWhatsApp
         ? WhatsAppIcon(size: 20, color: accentColor)
-        : Icon(Icons.call_outlined, size: 20, color: accentColor);
+        : Icon(Icons.call, size: 20, color: accentColor);
 
     if (alternate.isEmpty || alternate == primary) {
       return IconButton(
@@ -89,7 +89,7 @@ class CustomerContextCard extends ConsumerWidget {
           children: [
             isWhatsApp
                 ? WhatsAppIcon(size: 16, color: accentColor)
-                : Icon(Icons.call_outlined, size: 16, color: accentColor),
+                : Icon(Icons.call, size: 16, color: accentColor),
             const SizedBox(width: 10),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,7 +264,7 @@ class CustomerContextCard extends ConsumerWidget {
                     _buildPhoneActionButton(colors, isWhatsApp: true),
                     IconButton(
                       tooltip: 'Edit customer',
-                      icon: Icon(Icons.edit_outlined,
+                      icon: Icon(Icons.edit,
                           size: 20, color: colors.primary),
                       onPressed: () async {
                         await context.push(
@@ -292,7 +292,7 @@ class CustomerContextCard extends ConsumerWidget {
                   width: double.infinity,
                   child: _CategorizedInfoCell(
                     category: 'ROUTE',
-                    icon: Icons.route_outlined,
+                    icon: Icons.route,
                     value: routeLabel,
                     colors: colors,
                     maxLines: 2,
@@ -309,7 +309,7 @@ class CustomerContextCard extends ConsumerWidget {
                         Expanded(
                           child: _CategorizedInfoCell(
                             category: 'RESIDENCE',
-                            icon: Icons.home_outlined,
+                            icon: Icons.home,
                             value: [
                               if (customer.residenceType != null)
                                 customer.residenceType == 'OWN'
@@ -331,7 +331,7 @@ class CustomerContextCard extends ConsumerWidget {
                             message: _formatFullDate(createdDate!),
                             child: _CategorizedInfoCell(
                               category: 'MEMBER',
-                              icon: Icons.event_available_outlined,
+                              icon: Icons.event_available,
                               value: _formatSinceDuration(createdDate!),
                               colors: colors,
                             ),
@@ -352,7 +352,7 @@ class CustomerContextCard extends ConsumerWidget {
                 // 3. Contact Section
                 const IconSectionHeader(
                   title: 'Contact',
-                  icon: Icons.contact_phone_outlined,
+                  icon: Icons.contact_phone,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Row(
@@ -387,7 +387,7 @@ class CustomerContextCard extends ConsumerWidget {
                 // 4. Location, Map & Place Photos
                 const IconSectionHeader(
                   title: 'Location & Place',
-                  icon: Icons.location_on_outlined,
+                  icon: Icons.location_on,
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
@@ -464,7 +464,7 @@ class CustomerContextCard extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   const IconSectionHeader(
                     title: 'Notes',
-                    icon: Icons.notes_outlined,
+                    icon: Icons.notes,
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Container(
@@ -508,7 +508,7 @@ class CustomerContextCard extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.location_off_outlined, size: 16, color: colors.mutedFg),
+            Icon(Icons.location_off, size: 16, color: colors.mutedFg),
             const SizedBox(width: 8),
             Text(
               'No location pinned',

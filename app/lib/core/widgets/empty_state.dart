@@ -8,7 +8,7 @@ class EmptyState extends StatelessWidget {
     super.key,
     required this.title,
     required this.message,
-    this.icon = Icons.eco_outlined, // standard clean leaf icon by default
+    this.icon = Icons.eco, // standard clean leaf icon by default
     this.action,
   });
 

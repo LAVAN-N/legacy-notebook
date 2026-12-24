@@ -26,7 +26,7 @@ class QuickActionsRow extends StatelessWidget {
       children: [
         _QuickActionItem(
           label: 'Collect Money',
-          icon: Icons.account_balance_wallet_outlined,
+          icon: Icons.account_balance_wallet,
           color: colors.primary,
           onTap: () {
             // Direct route explorer jump to weekday
@@ -35,7 +35,7 @@ class QuickActionsRow extends StatelessWidget {
         ),
         _QuickActionItem(
           label: 'New Client Sale',
-          icon: Icons.person_add_alt_1_outlined,
+          icon: Icons.person_add_alt_1,
           color: colors.success,
           onTap: () {
             // Navigate to new client form
@@ -44,7 +44,7 @@ class QuickActionsRow extends StatelessWidget {
         ),
         _QuickActionItem(
           label: 'Add Product',
-          icon: Icons.add_box_outlined,
+          icon: Icons.add_box,
           color: colors.warning,
           onTap: () {
             // Show bottom sheet to add product

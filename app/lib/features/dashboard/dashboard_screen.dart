@@ -183,7 +183,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         appBarActions: [
           const ThemeToggleButton(),
           IconButton(
-            icon: Icon(Icons.account_circle_outlined, color: colors.foreground),
+            icon: Icon(Icons.account_circle, color: colors.foreground),
             tooltip: 'Account',
             onPressed: () => _showAccountSheet(context),
           ),

@@ -529,7 +529,7 @@ class _InventoryCategoriesScreenState
                   child: product.imageUrl == null || product.imageUrl!.isEmpty
                       ? Center(
                           child: Icon(
-                            Icons.inventory_2_outlined,
+                            Icons.inventory_2,
                             color: colors.mutedFg,
                             size: 32,
                           ),

@@ -139,7 +139,7 @@ class _SegmentedSkuFieldState extends State<SegmentedSkuField> {
           fontWeight: FontWeight.w600,
           letterSpacing: 2.5,
         ),
-        prefixIcon: Icon(Icons.qr_code_outlined, color: colors.primary),
+        prefixIcon: Icon(Icons.qr_code, color: colors.primary),
         suffixIcon: Padding(
           padding: const EdgeInsets.only(right: 12),
           child: Row(

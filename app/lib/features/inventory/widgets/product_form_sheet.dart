@@ -897,7 +897,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                   Expanded(
                     child: CompactDropdownFormField(
                       labelText: 'Category *',
-                      prefixIcon: Icons.category_outlined,
+                      prefixIcon: Icons.category,
                       value: categories.any((c) => c.id == _selectedCategoryId) ? _selectedCategoryId : null,
                       items: categories
                           .map((c) => CompactDropdownItem(value: c.id, label: c.name))
@@ -943,7 +943,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: () => _showAddCategorySheet(context),
-                  icon: const Icon(Icons.add_circle_outline, size: 16),
+                  icon: const Icon(Icons.add_circle, size: 16),
                   label: const Text('Add new category'),
                 ),
               ),
@@ -982,7 +982,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 controller: _nameController,
                 decoration: InputDecoration(
                   labelText: 'Name *',
-                  prefixIcon: Icon(Icons.shopping_bag_outlined, color: colors.primary),
+                  prefixIcon: Icon(Icons.shopping_bag, color: colors.primary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 validator: (val) => (val == null || val.trim().isEmpty) ? 'Name is required' : null,
@@ -995,7 +995,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                     child: CompactDropdownFormField(
                       key: ValueKey('brand_${_selectedCategoryId ?? ''}_${_selectedBrand ?? ''}'),
                       labelText: 'Brand *',
-                      prefixIcon: Icons.branding_watermark_outlined,
+                      prefixIcon: Icons.branding_watermark,
                       value: availableBrands.contains(_selectedBrand) ? _selectedBrand : null,
                       items: availableBrands
                           .map((b) => CompactDropdownItem(value: b, label: b))
@@ -1031,7 +1031,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 alignment: Alignment.centerLeft,
                 child: TextButton.icon(
                   onPressed: () => _showAddBrandDialog(context),
-                  icon: const Icon(Icons.add_circle_outline, size: 16),
+                  icon: const Icon(Icons.add_circle, size: 16),
                   label: const Text('Add new brand'),
                 ),
               ),
@@ -1049,7 +1049,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 controller: _mrpController,
                 decoration: InputDecoration(
                   labelText: 'MRP (₹) *',
-                  prefixIcon: Icon(Icons.currency_rupee_outlined, color: colors.primary),
+                  prefixIcon: Icon(Icons.currency_rupee, color: colors.primary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1075,7 +1075,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 controller: _costPriceController,
                 decoration: InputDecoration(
                   labelText: 'Cost Price (₹) *',
-                  prefixIcon: Icon(Icons.currency_rupee_outlined, color: colors.primary),
+                  prefixIcon: Icon(Icons.currency_rupee, color: colors.primary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1176,7 +1176,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 controller: _sellingPriceController,
                 decoration: InputDecoration(
                   labelText: 'Selling Price (₹) *',
-                  prefixIcon: Icon(Icons.currency_rupee_outlined, color: colors.primary),
+                  prefixIcon: Icon(Icons.currency_rupee, color: colors.primary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1209,7 +1209,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                       controller: _stockController,
                       decoration: InputDecoration(
                         labelText: 'Stock *',
-                        prefixIcon: Icon(Icons.inventory_outlined, color: colors.primary),
+                        prefixIcon: Icon(Icons.inventory, color: colors.primary),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       keyboardType: TextInputType.number,
@@ -1282,7 +1282,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                       controller: _minStockController,
                       decoration: InputDecoration(
                         labelText: 'Min stock *',
-                        prefixIcon: Icon(Icons.warning_amber_outlined, color: colors.primary),
+                        prefixIcon: Icon(Icons.warning_amber, color: colors.primary),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       keyboardType: TextInputType.number,
@@ -1357,7 +1357,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                       decoration: InputDecoration(
                         labelText: 'Warranty (Years) *',
                         hintText: '0',
-                        prefixIcon: Icon(Icons.verified_outlined, color: colors.primary),
+                        prefixIcon: Icon(Icons.verified, color: colors.primary),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -1421,7 +1421,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 decoration: InputDecoration(
                   labelText: 'Mfg Date *',
                   hintText: 'JAN 2026',
-                  prefixIcon: Icon(Icons.calendar_month_outlined, color: colors.primary),
+                  prefixIcon: Icon(Icons.calendar_month, color: colors.primary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 validator: (val) => (val == null || val.trim().isEmpty) ? 'Mfg date is required' : null,
@@ -1433,7 +1433,7 @@ class _ProductFormSheetState extends ConsumerState<ProductFormSheet> {
                 maxLines: 3,
                 decoration: InputDecoration(
                   labelText: 'Description (optional)',
-                  prefixIcon: Icon(Icons.description_outlined, color: colors.primary),
+                  prefixIcon: Icon(Icons.description, color: colors.primary),
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -1793,7 +1793,7 @@ Widget _buildImageSlot({
               ? Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add_a_photo_outlined, size: 28, color: colors.primary),
+                    Icon(Icons.add_a_photo, size: 28, color: colors.primary),
                     const SizedBox(height: 6),
                     Text(
                       label,
@@ -1841,7 +1841,7 @@ Widget _buildImageSlot({
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.delete_outline, size: 13, color: colors.danger),
+                  Icon(Icons.delete, size: 13, color: colors.danger),
                   const SizedBox(width: 2),
                   Text(
                     'Remove',

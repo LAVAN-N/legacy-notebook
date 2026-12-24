@@ -247,7 +247,7 @@ class _PlacePhotoCaptureScreenState extends State<PlacePhotoCaptureScreen>
                 children: [
                   IconButton(
                     onPressed: canCaptureMore ? _pickFromGallery : null,
-                    icon: const Icon(Icons.photo_library_outlined,
+                    icon: const Icon(Icons.photo_library,
                         color: Colors.white, size: 28),
                     tooltip: 'Pick from gallery',
                   ),

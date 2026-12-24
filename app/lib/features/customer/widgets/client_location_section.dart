@@ -268,7 +268,7 @@ class ClientLocationSectionState extends State<ClientLocationSection> {
           children: [
             Row(
               children: [
-                Icon(Icons.map_outlined, size: 20, color: colors.primary),
+                Icon(Icons.map, size: 20, color: colors.primary),
                 const SizedBox(width: AppSpacing.sm),
                 Text('LOCATION',
                     style: AppTypography.labelLarge
@@ -414,8 +414,8 @@ class ClientLocationSectionState extends State<ClientLocationSection> {
                           children: [
                             Icon(
                               _mapType == MapType.normal
-                                  ? Icons.satellite_outlined
-                                  : Icons.map_outlined,
+                                  ? Icons.satellite
+                                  : Icons.map,
                               color: Colors.white,
                               size: 14,
                             ),
@@ -484,7 +484,7 @@ class ClientLocationSectionState extends State<ClientLocationSection> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.lock_outline,
+                              const Icon(Icons.lock,
                                   color: Colors.white, size: 14),
                               const SizedBox(width: 4),
                               Text(
@@ -821,7 +821,7 @@ class ClientLocationSectionState extends State<ClientLocationSection> {
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.info_outline, color: colors.mutedFg, size: 20),
+                      Icon(Icons.info, color: colors.mutedFg, size: 20),
                       const SizedBox(width: AppSpacing.sm),
                       Expanded(
                         child: Text(

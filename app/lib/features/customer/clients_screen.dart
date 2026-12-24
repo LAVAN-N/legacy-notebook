@@ -306,7 +306,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                           children: [
                             Icon(
                               _selectedStatus == 'Settled'
-                                  ? Icons.check_circle_outline
+                                  ? Icons.check_circle
                                   : Icons.error_outline_rounded,
                               color: _selectedStatus == 'Settled'
                                   ? colors.success

@@ -54,7 +54,7 @@ class WeekdayScreen extends ConsumerWidget {
                   child: EmptyState(
                     title: 'Rest Day',
                     message: 'No collections scheduled for $dayName.',
-                    icon: Icons.weekend_outlined,
+                    icon: Icons.weekend,
                     action: OutlinedButton(
                       onPressed: () {
                         final target = context.getBackTarget() ?? Routes.dashboard;

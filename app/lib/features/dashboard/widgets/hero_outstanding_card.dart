@@ -215,7 +215,7 @@ class HeroOutstandingCard extends StatelessWidget {
           SizedBox(height: hasClients ? AppSpacing.lg : AppSpacing.md),
           ElevatedButton.icon(
             onPressed: onTapStart,
-            icon: const Icon(Icons.route_outlined, color: Colors.white),
+            icon: const Icon(Icons.route, color: Colors.white),
             label: Text(
               !hasClients
                   ? 'VIEW ROUTE'

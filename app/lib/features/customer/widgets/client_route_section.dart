@@ -136,7 +136,7 @@ class ClientRouteSectionState extends State<ClientRouteSection> {
               children: [
                 Expanded(
                   child: CompactDropdownFormField(
-                    prefixIcon: Icons.place_outlined,
+                    prefixIcon: Icons.place,
                     hintText: 'Select a place',
                     errorText: widget.state.errors['place'],
                     filled: true,
@@ -206,7 +206,7 @@ class ClientRouteSectionState extends State<ClientRouteSection> {
                       absorbing: widget.state.placeId.isEmpty,
                       child: CompactDropdownFormField(
                         enabled: widget.state.placeId.isNotEmpty,
-                        prefixIcon: Icons.explore_outlined,
+                        prefixIcon: Icons.explore,
                         hintText: 'Select an area',
                         errorText: widget.state.errors['area'],
                         filled: true,

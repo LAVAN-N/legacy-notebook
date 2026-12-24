@@ -42,11 +42,11 @@ class _TransactionCardState extends State<TransactionCard> {
     if (isLendRepayment) {
       statusBg = colors.success.withValues(alpha: 0.08);
       statusFg = colors.success;
-      icon = Icons.check_circle_outline;
+      icon = Icons.check_circle;
     } else if (isLendSale) {
       statusBg = colors.warning.withValues(alpha: 0.08);
       statusFg = colors.warning;
-      icon = Icons.handshake_outlined;
+      icon = Icons.handshake;
     } else if (isSale) {
       statusBg = colors.primary.withValues(alpha: 0.08);
       statusFg = colors.primary;

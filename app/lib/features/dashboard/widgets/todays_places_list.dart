@@ -29,7 +29,7 @@ class TodaysPlacesList extends StatelessWidget {
         alignment: Alignment.center,
         child: Column(
           children: [
-            Icon(Icons.home_work_outlined, size: 48, color: colors.mutedFg.withValues(alpha: 0.5)),
+            Icon(Icons.home_work, size: 48, color: colors.mutedFg.withValues(alpha: 0.5)),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'No Places Today',
@@ -69,7 +69,7 @@ class TodaysPlacesList extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(Icons.pin_drop_outlined, color: colors.primary, size: 20),
+                    child: Icon(Icons.pin_drop, color: colors.primary, size: 20),
                   ),
                   const SizedBox(width: AppSpacing.lg),
                   Expanded(

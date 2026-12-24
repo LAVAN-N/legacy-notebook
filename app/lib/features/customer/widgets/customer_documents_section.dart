@@ -204,7 +204,7 @@ class CustomerDocumentsSection extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           const Divider(),
           const SizedBox(height: AppSpacing.md),
-          const IconSectionHeader(title: 'Nominees', icon: Icons.people_outline),
+          const IconSectionHeader(title: 'Nominees', icon: Icons.people),
           const SizedBox(height: AppSpacing.sm),
           ...customer.nominees.map((n) {
             final linked = findLinkedCustomerByPhone(
@@ -244,7 +244,7 @@ class CustomerDocumentsSection extends ConsumerWidget {
                   backgroundColor: colors.primary.withValues(alpha: 0.1),
                   radius: 16,
                   child: Icon(
-                    linked != null ? Icons.verified_user_outlined : Icons.person,
+                    linked != null ? Icons.verified_user : Icons.person,
                     size: 16,
                     color: colors.primary,
                   ),
@@ -301,7 +301,7 @@ class CustomerDocumentsSection extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           const Divider(),
           const SizedBox(height: AppSpacing.md),
-          const IconSectionHeader(title: 'ID Proofs', icon: Icons.badge_outlined),
+          const IconSectionHeader(title: 'ID Proofs', icon: Icons.badge),
           const SizedBox(height: AppSpacing.sm),
           ...customer.idProofs.map((p) {
             final hasDoc = p.document != null;

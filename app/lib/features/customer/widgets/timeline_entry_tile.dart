@@ -30,7 +30,7 @@ class TimelineEntryTile extends StatelessWidget {
     activity.when(
       payment: (id, at, amount, note, collectorName) {
         final col = CollectionDetails.parse(note);
-        icon = Icons.check_circle_outline;
+        icon = Icons.check_circle;
         iconColor = colors.success;
         iconBg = colors.success.withValues(alpha: 0.1);
         title = customTitle ?? (col.target == 'LEND' ? 'Loan Repayment' : 'Full Payment');
@@ -45,7 +45,7 @@ class TimelineEntryTile extends StatelessWidget {
       },
       partialPayment: (id, at, amount, note, collectorName) {
         final col = CollectionDetails.parse(note);
-        icon = Icons.pie_chart_outline;
+        icon = Icons.pie_chart;
         iconColor = col.target == 'LEND' ? colors.success : colors.primary;
         iconBg = iconColor.withValues(alpha: 0.1);
         title = customTitle ?? (col.target == 'LEND' ? 'Loan Partial Repayment' : 'Partial Payment');
@@ -76,7 +76,7 @@ class TimelineEntryTile extends StatelessWidget {
       sale: (id, at, items, total, advance, creditAdded, saleType, collectorName, note) {
         if (saleType.toUpperCase() == 'LEND') {
           final lend = LendDetails.parse(note ?? '');
-          icon = Icons.handshake_outlined;
+          icon = Icons.handshake;
           iconColor = Colors.orange;
           iconBg = Colors.orange.withValues(alpha: 0.1);
           title = customTitle ?? 'Cash Loan / Lend';
@@ -99,7 +99,7 @@ class TimelineEntryTile extends StatelessWidget {
             ],
           );
         } else {
-          icon = Icons.shopping_bag_outlined;
+          icon = Icons.shopping_bag;
           iconColor = colors.primary;
           iconBg = colors.primary.withValues(alpha: 0.1);
           title = customTitle ?? '${saleType == 'CREDIT' ? 'Credit' : 'Ready'} Sale';

@@ -429,7 +429,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                                     weekdayPlacesProvider(customer.weekdayId));
                               }
                             },
-                            icon: const Icon(Icons.shopping_bag_outlined,
+                            icon: const Icon(Icons.shopping_bag,
                                 size: 18),
                             label: const Text('New Sale'),
                             style: OutlinedButton.styleFrom(
@@ -479,7 +479,7 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                                     }
                                   },
                             icon:
-                                const Icon(Icons.payments_outlined, size: 18),
+                                const Icon(Icons.payments, size: 18),
                             label: const Text('Collect'),
                             style: FilledButton.styleFrom(
                               backgroundColor: colors.primary,

@@ -44,19 +44,19 @@ class TagChip extends StatelessWidget {
         bg = colors.warning.withValues(alpha: 0.12);
         fg = colors.warning;
         label = 'In Progress';
-        typeIcon = Icon(Icons.play_circle_outline, size: 14, color: fg);
+        typeIcon = Icon(Icons.play_circle, size: 14, color: fg);
         break;
       case TagType.done:
         bg = colors.success.withValues(alpha: 0.12);
         fg = colors.success;
         label = 'Collected';
-        typeIcon = Icon(Icons.check_circle_outline, size: 14, color: fg);
+        typeIcon = Icon(Icons.check_circle, size: 14, color: fg);
         break;
       case TagType.partial:
         bg = colors.primary.withValues(alpha: 0.12);
         fg = colors.primary;
         label = 'Partial';
-        typeIcon = Icon(Icons.pie_chart_outline, size: 14, color: fg);
+        typeIcon = Icon(Icons.pie_chart, size: 14, color: fg);
         break;
       case TagType.carryForward:
         bg = colors.background;

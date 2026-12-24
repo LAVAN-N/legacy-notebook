@@ -178,7 +178,7 @@ class _PlacePhotoPreviewScreenState extends State<PlacePhotoPreviewScreen> {
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: FilledButton.icon(
             onPressed: _confirm,
-            icon: const Icon(Icons.check_circle_outline),
+            icon: const Icon(Icons.check_circle),
             label: Text('Use $_includedCount Photo${_includedCount == 1 ? '' : 's'}'),
           ),
         ),

@@ -229,7 +229,7 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
                   options: const [
                     SlidingSegmentOption(
                       label: 'New',
-                      icon: Icons.person_add_outlined,
+                      icon: Icons.person_add,
                     ),
                     SlidingSegmentOption(
                       label: 'Existing',
@@ -357,7 +357,7 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
                         .copyWith(color: colors.mutedFg)),
                 const SizedBox(height: AppSpacing.xs),
                 CompactDropdownFormField(
-                  prefixIcon: Icons.people_outline,
+                  prefixIcon: Icons.people,
                   filled: true,
                   fillColor: colors.surface,
                   contentPadding:
@@ -571,7 +571,7 @@ class _LinkedCustomerCard extends StatelessWidget {
           CircleAvatar(
             radius: 18,
             backgroundColor: colors.primary.withValues(alpha: 0.15),
-            child: Icon(Icons.verified_user_outlined,
+            child: Icon(Icons.verified_user,
                 size: 18, color: colors.primary),
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -667,7 +667,7 @@ class _PhoneMatchBanner extends StatelessWidget {
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
-              icon: const Icon(Icons.person_add_alt_1_outlined, size: 16),
+              icon: const Icon(Icons.person_add_alt_1, size: 16),
               label: const Text(
                 'Use this customer as nominee',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),

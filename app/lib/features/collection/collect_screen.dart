@@ -620,7 +620,7 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
                 ],
               ),
             ),
-            Icon(Icons.edit_calendar_outlined, color: colors.primary, size: 18),
+            Icon(Icons.edit_calendar, color: colors.primary, size: 18),
           ],
         ),
       ),

@@ -253,7 +253,7 @@ class _ProductDetailsSheet extends ConsumerWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Icon(Icons.calendar_month_outlined, size: 13, color: colors.primary),
+                                    Icon(Icons.calendar_month, size: 13, color: colors.primary),
                                     const SizedBox(width: 4),
                                     Text(
                                       'Mfg Date',
@@ -284,7 +284,7 @@ class _ProductDetailsSheet extends ConsumerWidget {
                                 children: [
                                   Row(
                                     children: [
-                                      Icon(Icons.verified_outlined, size: 13, color: colors.primary),
+                                      Icon(Icons.verified, size: 13, color: colors.primary),
                                       const SizedBox(width: 4),
                                       Text(
                                         'Warranty',
@@ -385,7 +385,7 @@ class _ProductDetailsSheet extends ConsumerWidget {
                             Row(
                               children: [
                                 Icon(
-                                  Icons.description_outlined,
+                                  Icons.description,
                                   size: 15,
                                   color: colors.primary,
                                 ),
@@ -561,7 +561,7 @@ class _ProductDetailsSheet extends ConsumerWidget {
                   Navigator.of(context).pop();
                   showEditProductSheet(context, product);
                 },
-                icon: const Icon(Icons.edit_outlined, size: 20),
+                icon: const Icon(Icons.edit, size: 20),
                 label: const Text(
                   'Edit Product',
                   style: TextStyle(
@@ -719,7 +719,7 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
       color: widget.colors.muted.withValues(alpha: 0.2),
       child: Center(
         child: Icon(
-          Icons.broken_image_outlined,
+          Icons.broken_image,
           color: widget.colors.mutedFg,
           size: 32,
         ),
@@ -746,7 +746,7 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(
-                  Icons.inventory_2_outlined,
+                  Icons.inventory_2,
                   color: widget.colors.mutedFg,
                   size: 48,
                 ),

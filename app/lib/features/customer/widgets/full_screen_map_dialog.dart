@@ -388,8 +388,8 @@ class FullScreenMapDialogState extends State<FullScreenMapDialog> {
                   foregroundColor: colors.primary,
                   child: Icon(
                     _mapType == MapType.normal
-                        ? Icons.satellite_outlined
-                        : Icons.map_outlined,
+                        ? Icons.satellite
+                        : Icons.map,
                   ),
                 ),
                 const SizedBox(height: 12),

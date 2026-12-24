@@ -248,7 +248,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     decoration: InputDecoration(
                                       hintText: 'agent@legacynotebook.in',
                                       prefixIcon: Icon(
-                                        Icons.email_outlined,
+                                        Icons.email,
                                         color: colors.primary,
                                       ),
                                       filled: true,
@@ -305,8 +305,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         },
                                         icon: Icon(
                                           _obscurePassword
-                                              ? Icons.visibility_outlined
-                                              : Icons.visibility_off_outlined,
+                                              ? Icons.visibility
+                                              : Icons.visibility_off,
                                           color: colors.mutedFg,
                                         ),
                                       ),
