@@ -91,7 +91,11 @@ class SupabaseCustomerRepository implements CustomerRepository {
 
   @override
   Future<List<Customer>> getAllCustomers() async {
-    final maps = await _client.from('customers').select().order('id');
+    final maps = await _client
+        .from('customers')
+        .select()
+        .order('id')
+        .limit(1000);
     return maps.map((map) => _mapToCustomer(map)).toList();
   }
 
@@ -102,8 +106,13 @@ class SupabaseCustomerRepository implements CustomerRepository {
 
   @override
   Future<List<Customer>> getCustomersByArea(String areaId) async {
-    final all = await getAllCustomers();
-    return all.where((c) => c.areaId == areaId).toList();
+    final maps = await _client
+        .from('customers')
+        .select()
+        .eq('area_id', areaId)
+        .order('sequence_number')
+        .limit(500);
+    return maps.map((map) => _mapToCustomer(map)).toList();
   }
 
   @override
@@ -489,9 +498,13 @@ class SupabaseCustomerRepository implements CustomerRepository {
   }) async {
     final result = await _trackWrite('customer_add', () async {
       return IdempotencyLock.instance.run('add_customer_${phone}_$name', () async {
-      final allRes = await _client.from('customers').select('id');
+      final latestRes = await _client
+          .from('customers')
+          .select('id')
+          .order('id', ascending: false)
+          .limit(1);
       int maxId = 0;
-      for (final row in allRes) {
+      for (final row in latestRes) {
         final rawId = row['id']?.toString() ?? '';
         final numPart = rawId.replaceAll('CU-', '');
         final parsed = int.tryParse(numPart);

@@ -20,7 +20,11 @@ class SupabaseCollectionRepository implements CollectionRepository {
 
   @override
   Future<List<Collection>> getAllCollections() async {
-    final maps = await _client.from('collections').select().order('visit_datetime');
+    final maps = await _client
+        .from('collections')
+        .select()
+        .order('visit_datetime', ascending: false)
+        .limit(500);
     return maps.map((c) => Collection.fromJson({
       'id': c['id'],
       'customerId': c['customer_id'],
@@ -43,9 +47,18 @@ class SupabaseCollectionRepository implements CollectionRepository {
 
   @override
   Future<List<Collection>> getCollectionsForCustomerToday(String customerId) async {
-    final todayStr = DateTime.now().toIso8601String().substring(0, 10);
-    final maps = await _client.from('collections').select().eq('customer_id', customerId);
-    final collections = maps.map((c) => Collection.fromJson({
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final maps = await _client
+        .from('collections')
+        .select()
+        .eq('customer_id', customerId)
+        .gte('visit_datetime', startOfDay.toIso8601String())
+        .lt('visit_datetime', endOfDay.toIso8601String())
+        .order('visit_datetime', ascending: false)
+        .limit(50);
+    return maps.map((c) => Collection.fromJson({
       'id': c['id'],
       'customerId': c['customer_id'],
       'visitDatetime': c['visit_datetime'],
@@ -54,10 +67,6 @@ class SupabaseCollectionRepository implements CollectionRepository {
       'reason': c['reason'],
       'collectedBy': c['collected_by'],
     })).toList();
-    return collections.where((c) {
-      final dateStr = c.visitDatetime.toIso8601String().substring(0, 10);
-      return dateStr == todayStr;
-    }).toList();
   }
 
   @override

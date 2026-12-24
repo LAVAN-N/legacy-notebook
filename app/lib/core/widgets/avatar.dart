@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../theme/app_typography.dart';
 
@@ -47,7 +48,11 @@ class Avatar extends StatelessWidget {
     if (hasPhoto) {
       final url = profileUrl!;
       if (url.startsWith('http://') || url.startsWith('https://')) {
-        imageProvider = NetworkImage(url);
+        imageProvider = ResizeImage.resizeIfNeeded(
+          (size * 2).round(),
+          null,
+          CachedNetworkImageProvider(url),
+        );
       } else {
         imageProvider = FileImage(File(url));
       }

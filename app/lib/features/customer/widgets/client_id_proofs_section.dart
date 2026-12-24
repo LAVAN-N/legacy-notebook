@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -348,10 +349,12 @@ class ClientIdProofsSectionState extends ConsumerState<ClientIdProofsSection> {
                     borderRadius: BorderRadius.circular(8),
                     child: InteractiveViewer(
                       child: uriString.startsWith('http')
-                          ? Image.network(
-                              uriString,
+                          ? CachedNetworkImage(
+                              imageUrl: uriString,
                               fit: BoxFit.contain,
-                              errorBuilder: (context, error, stackTrace) =>
+                              memCacheWidth: 1200,
+                              maxWidthDiskCache: 1200,
+                              errorWidget: (context, url, error) =>
                                   Center(child: Text('Could not load image: $error')),
                             )
                           : (File(filePath).existsSync()

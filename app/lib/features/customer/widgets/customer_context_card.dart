@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -434,8 +435,12 @@ class CustomerContextCard extends ConsumerWidget {
                             context: context,
                             builder: (_) => Dialog(
                               child: path.startsWith('http')
-                                  ? Image.network(path,
-                                      fit: BoxFit.contain, cacheWidth: 1200)
+                                  ? CachedNetworkImage(
+                                      imageUrl: path,
+                                      fit: BoxFit.contain,
+                                      memCacheWidth: 1200,
+                                      maxWidthDiskCache: 1200,
+                                    )
                                   : Image.file(File(path),
                                       fit: BoxFit.contain, cacheWidth: 1200),
                             ),
@@ -443,11 +448,14 @@ class CustomerContextCard extends ConsumerWidget {
                           child: ClipRRect(
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                             child: path.startsWith('http')
-                                ? Image.network(path,
+                                ? CachedNetworkImage(
+                                    imageUrl: path,
                                     width: 84,
                                     height: 84,
                                     fit: BoxFit.cover,
-                                    cacheWidth: 250)
+                                    memCacheWidth: 250,
+                                    maxWidthDiskCache: 400,
+                                  )
                                 : Image.file(File(path),
                                     width: 84,
                                     height: 84,

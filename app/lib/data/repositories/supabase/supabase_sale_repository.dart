@@ -27,7 +27,11 @@ class SupabaseSaleRepository implements SaleRepository {
 
   @override
   Future<List<Sale>> getAllSales() async {
-    final maps = await _client.from('sales').select().order('sale_datetime');
+    final maps = await _client
+        .from('sales')
+        .select()
+        .order('sale_datetime', ascending: false)
+        .limit(500);
     return maps.map((s) {
       final remarks = s['remarks'] as String?;
       final isLend = remarks != null && remarks.startsWith('LEND_DETAILS:');
@@ -49,7 +53,12 @@ class SupabaseSaleRepository implements SaleRepository {
 
   @override
   Future<List<Sale>> getSalesByCustomer(String customerId) async {
-    final maps = await _client.from('sales').select().eq('customer_id', customerId).order('sale_datetime');
+    final maps = await _client
+        .from('sales')
+        .select()
+        .eq('customer_id', customerId)
+        .order('sale_datetime', ascending: false)
+        .limit(200);
     return maps.map((s) {
       final remarks = s['remarks'] as String?;
       final isLend = remarks != null && remarks.startsWith('LEND_DETAILS:');

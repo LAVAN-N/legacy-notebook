@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
@@ -97,10 +98,11 @@ class _PlacePhotoPreviewScreenState extends State<PlacePhotoPreviewScreen> {
                               child: Opacity(
                                 opacity: isIncluded ? 1.0 : 0.35,
                                 child: path.startsWith('http')
-                                    ? Image.network(
-                                        path,
+                                    ? CachedNetworkImage(
+                                        imageUrl: path,
                                         fit: BoxFit.cover,
-                                        cacheWidth: 500,
+                                        memCacheWidth: 500,
+                                        maxWidthDiskCache: 800,
                                       )
                                     : Image.file(
                                         File(path),

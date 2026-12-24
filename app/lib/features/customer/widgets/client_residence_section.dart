@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -216,11 +217,14 @@ class NewClientResidenceSection extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: p.startsWith('http')
-                          ? Image.network(p,
+                          ? CachedNetworkImage(
+                              imageUrl: p,
                               width: 72,
                               height: 72,
                               fit: BoxFit.cover,
-                              cacheWidth: 200)
+                              memCacheWidth: 200,
+                              maxWidthDiskCache: 400,
+                            )
                           : Image.file(File(p),
                               width: 72,
                               height: 72,

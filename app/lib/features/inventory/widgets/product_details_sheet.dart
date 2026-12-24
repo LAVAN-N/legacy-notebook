@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -696,12 +697,14 @@ class _ProductImageCarouselState extends State<_ProductImageCarousel> {
         height: double.infinity,
       );
     } else if (path.startsWith('http')) {
-      return Image.network(
-        path,
+      return CachedNetworkImage(
+        imageUrl: path,
         fit: fit,
         width: double.infinity,
         height: double.infinity,
-        errorBuilder: (_, __, ___) => _buildPlaceholder(),
+        memCacheWidth: 800,
+        maxWidthDiskCache: 1200,
+        errorWidget: (_, __, ___) => _buildPlaceholder(),
       );
     } else {
       return Image.file(

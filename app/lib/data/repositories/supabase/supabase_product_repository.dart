@@ -5,7 +5,11 @@ class SupabaseProductRepository implements ProductRepository {
 
   @override
   Future<List<Product>> getProducts() async {
-    final maps = await _client.from('product_stock_view').select();
+    final maps = await _client
+        .from('product_stock_view')
+        .select()
+        .order('name')
+        .limit(500);
     return maps.map((m) => Product.fromJson({
       'id': m['product_id'] ?? m['id'],
       'sku': m['sku'],

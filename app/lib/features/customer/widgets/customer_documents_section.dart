@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -359,11 +360,12 @@ class CustomerDocumentsSection extends ConsumerWidget {
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
                                   child: docUri.startsWith('http')
-                                      ? Image.network(
-                                          docUri,
+                                      ? CachedNetworkImage(
+                                          imageUrl: docUri,
                                           fit: BoxFit.cover,
-                                          cacheWidth: 600,
-                                          errorBuilder: (_, __, ___) =>
+                                          memCacheWidth: 600,
+                                          maxWidthDiskCache: 1000,
+                                          errorWidget: (_, __, ___) =>
                                               _buildFilePlaceholder(colors, p.type),
                                         )
                                       : (filePath.isNotEmpty && File(filePath).existsSync()

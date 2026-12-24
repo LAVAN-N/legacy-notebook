@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -231,7 +232,14 @@ class _PlacePhotoCaptureScreenState extends State<PlacePhotoCaptureScreen>
                   return ClipRRect(
                     borderRadius: BorderRadius.circular(6),
                     child: p.startsWith('http')
-                        ? Image.network(p, width: 52, height: 52, fit: BoxFit.cover, cacheWidth: 150)
+                        ? CachedNetworkImage(
+                            imageUrl: p,
+                            width: 52,
+                            height: 52,
+                            fit: BoxFit.cover,
+                            memCacheWidth: 150,
+                            maxWidthDiskCache: 300,
+                          )
                         : Image.file(File(p), width: 52, height: 52, fit: BoxFit.cover, cacheWidth: 150),
                   );
                 },

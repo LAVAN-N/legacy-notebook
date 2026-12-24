@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 /// Resolves a product image path/URL into a memory-bounded [ImageProvider].
@@ -13,7 +14,7 @@ ImageProvider? resolveProductImageProvider(
   if (imageUrl.startsWith('assets/')) {
     base = AssetImage(imageUrl);
   } else if (imageUrl.startsWith('http')) {
-    base = NetworkImage(imageUrl);
+    base = CachedNetworkImageProvider(imageUrl);
   } else {
     final file = File(imageUrl);
     if (!file.existsSync()) return null;
