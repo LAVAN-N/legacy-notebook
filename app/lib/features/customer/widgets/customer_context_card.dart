@@ -434,8 +434,10 @@ class CustomerContextCard extends ConsumerWidget {
                             context: context,
                             builder: (_) => Dialog(
                               child: path.startsWith('http')
-                                  ? Image.network(path, fit: BoxFit.contain)
-                                  : Image.file(File(path), fit: BoxFit.contain),
+                                  ? Image.network(path,
+                                      fit: BoxFit.contain, cacheWidth: 1200)
+                                  : Image.file(File(path),
+                                      fit: BoxFit.contain, cacheWidth: 1200),
                             ),
                           ),
                           child: ClipRRect(

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart' hide Category;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/customer.dart';
 import '../models/outstanding.dart';
@@ -23,6 +24,7 @@ import 'product_repository.dart';
 import 'config_repository.dart';
 import 'local_sqlite_repositories.dart';
 import '../models/category.dart';
+import '../../core/services/crash_logger.dart';
 import '../../core/services/sync_worker.dart';
 import '../../core/utils/uuid.dart';
 import '../../core/utils/idempotency.dart';
@@ -46,8 +48,9 @@ Future<String> _uploadFile(String bucket, String localPath, String remotePath) a
     }
     final file = File(cleanPath);
     if (!await file.exists()) {
-      // ignore: avoid_print
-      print('Warning: local file does not exist at path: $cleanPath');
+      if (kDebugMode) {
+        debugPrint('Warning: local file does not exist at path: $cleanPath');
+      }
       return localPath;
     }
     await client.storage.from(bucket).upload(
@@ -56,14 +59,20 @@ Future<String> _uploadFile(String bucket, String localPath, String remotePath) a
       fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
     );
     final publicUrl = client.storage.from(bucket).getPublicUrl(remotePath);
-    // ignore: avoid_print
-    print('Successfully uploaded file to Supabase storage. Public URL: $publicUrl');
     return publicUrl;
   } catch (e, stackTrace) {
-    // ignore: avoid_print
-    print('Error uploading file to Supabase storage: $e');
-    // ignore: avoid_print
-    print(stackTrace);
+    if (kDebugMode) {
+      debugPrint('Error uploading file to Supabase storage: $e');
+    }
+    unawaited(
+      CrashLogger.instance.recordError(
+        e,
+        stackTrace,
+        source: 'storage.upload',
+        severity: 'ERROR',
+        context: {'bucket': bucket},
+      ),
+    );
     return localPath;
   }
 }
@@ -89,12 +98,20 @@ Future<void> _deleteFile(String bucket, String publicUrl) async {
     if (bucketIdx != -1 && bucketIdx + 1 < pathSegments.length) {
       final relativePath = pathSegments.sublist(bucketIdx + 1).join('/');
       await client.storage.from(bucket).remove([relativePath]);
-      // ignore: avoid_print
-      print('Successfully deleted file from Supabase storage: $relativePath');
     }
-  } catch (e) {
-    // ignore: avoid_print
-    print('Error deleting file from Supabase storage: $e');
+  } catch (e, stackTrace) {
+    if (kDebugMode) {
+      debugPrint('Error deleting file from Supabase storage: $e');
+    }
+    unawaited(
+      CrashLogger.instance.recordError(
+        e,
+        stackTrace,
+        source: 'storage.delete',
+        severity: 'WARN',
+        context: {'bucket': bucket},
+      ),
+    );
   }
 }
 
