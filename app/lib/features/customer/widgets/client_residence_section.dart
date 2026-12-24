@@ -7,7 +7,7 @@ import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/sliding_segmented_control.dart';
-import '../new_client_controller.dart';
+import '../controllers/client_form_controller.dart';
 import 'place_photo_capture_screen.dart';
 import 'place_photo_preview_screen.dart';
 

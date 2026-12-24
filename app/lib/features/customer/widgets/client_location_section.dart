@@ -11,7 +11,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/custom_visual_loader.dart';
 import '../../../data/models/location.dart';
-import '../new_client_controller.dart';
+import '../controllers/client_form_controller.dart';
 import 'full_screen_map_dialog.dart';
 
 class ClientLocationSection extends StatefulWidget {

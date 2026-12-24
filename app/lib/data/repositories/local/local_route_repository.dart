@@ -1,0 +1,191 @@
+part of '../local_sqlite_repositories.dart';
+
+class LocalSqliteRouteRepository implements RouteRepository {
+  @override
+  Future<List<Weekday>> getWeekdays() async {
+    final db = await DatabaseHelper.instance.database;
+    final maps = await db.query('weekdays', orderBy: 'sort_order ASC');
+    return maps.map((m) => Weekday(
+      id: m['id'] as String,
+      name: m['name'] as String,
+      sortOrder: m['sort_order'] as int,
+    )).toList();
+  }
+
+  @override
+  Stream<List<Weekday>> watchWeekdays() {
+    return watchQuery(tables: ['weekdays'], query: getWeekdays);
+  }
+
+  @override
+  Future<List<Place>> getPlacesByWeekday(String weekdayId) async {
+    final places = await LocalSqliteConfigRepository().getPlaces();
+    return places.where((p) => p.weekdayId == weekdayId).toList();
+  }
+
+  @override
+  Stream<List<Place>> watchPlacesByWeekday(String weekdayId) {
+    return watchQuery(tables: ['config'], query: () => getPlacesByWeekday(weekdayId));
+  }
+
+  @override
+  Future<List<Area>> getAreasByPlace(String placeId) async {
+    final areas = await LocalSqliteConfigRepository().getAreas();
+    return areas.where((a) => a.placeId == placeId).toList();
+  }
+
+  @override
+  Stream<List<Area>> watchAreasByPlace(String placeId) {
+    return watchQuery(tables: ['config'], query: () => getAreasByPlace(placeId));
+  }
+
+  @override
+  Future<int> getCustomerCountForWeekday(String weekdayId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('SELECT COUNT(*) FROM customers WHERE weekday_id = ?', [weekdayId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getCustomerCountForPlace(String placeId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('SELECT COUNT(*) FROM customers WHERE place_id = ?', [placeId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getCustomerCountForArea(String areaId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('SELECT COUNT(*) FROM customers WHERE area_id = ?', [areaId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getExpectedCollectionForWeekday(String weekdayId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('''
+      SELECT SUM(v.outstanding) AS total 
+      FROM customer_outstanding_view v
+      JOIN customers c ON c.id = v.customer_id
+      WHERE c.weekday_id = ?
+    ''', [weekdayId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getExpectedCollectionForPlace(String placeId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('''
+      SELECT SUM(v.outstanding) AS total 
+      FROM customer_outstanding_view v
+      JOIN customers c ON c.id = v.customer_id
+      WHERE c.place_id = ?
+    ''', [placeId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getExpectedCollectionForArea(String areaId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('''
+      SELECT SUM(v.outstanding) AS total 
+      FROM customer_outstanding_view v
+      JOIN customers c ON c.id = v.customer_id
+      WHERE c.area_id = ?
+    ''', [areaId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getActualCollectionForWeekday(String weekdayId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('''
+      SELECT SUM(col.amount) AS total 
+      FROM collections col
+      JOIN customers c ON c.id = col.customer_id
+      WHERE c.weekday_id = ? AND col.status IN ('PAYMENT', 'PARTIAL_PAYMENT')
+    ''', [weekdayId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getActualCollectionForPlace(String placeId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('''
+      SELECT SUM(col.amount) AS total 
+      FROM collections col
+      JOIN customers c ON c.id = col.customer_id
+      WHERE c.place_id = ? AND col.status IN ('PAYMENT', 'PARTIAL_PAYMENT')
+    ''', [placeId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<int> getActualCollectionForArea(String areaId) async {
+    final db = await DatabaseHelper.instance.database;
+    final res = await db.rawQuery('''
+      SELECT SUM(col.amount) AS total 
+      FROM collections col
+      JOIN customers c ON c.id = col.customer_id
+      WHERE c.area_id = ? AND col.status IN ('PAYMENT', 'PARTIAL_PAYMENT')
+    ''', [areaId]);
+    return Sqflite.firstIntValue(res) ?? 0;
+  }
+
+  @override
+  Future<Place> addPlace({
+    required String weekdayId,
+    required String name,
+  }) async {
+    final configRepo = LocalSqliteConfigRepository();
+    final places = await configRepo.getPlaces();
+    
+    final idPattern = RegExp(r'^p-(\d+)$');
+    int maxId = 0;
+    for (final p in places) {
+      final match = idPattern.firstMatch(p.id);
+      if (match != null) {
+        final val = int.tryParse(match.group(1) ?? '0') ?? 0;
+        if (val > maxId) {
+          maxId = val;
+        }
+      }
+    }
+    final placeId = 'p-${maxId + 1}';
+    
+    final place = Place(id: placeId, weekdayId: weekdayId, name: name);
+    places.add(place);
+    await configRepo.savePlaces(places);
+    return place;
+  }
+
+  @override
+  Future<Area> addArea({
+    required String placeId,
+    required String name,
+  }) async {
+    final configRepo = LocalSqliteConfigRepository();
+    final areas = await configRepo.getAreas();
+    
+    final idPattern = RegExp(r'^a-(\d+)$');
+    int maxId = 0;
+    for (final a in areas) {
+      final match = idPattern.firstMatch(a.id);
+      if (match != null) {
+        final val = int.tryParse(match.group(1) ?? '0') ?? 0;
+        if (val > maxId) {
+          maxId = val;
+        }
+      }
+    }
+    final areaId = 'a-${maxId + 1}';
+    
+    final area = Area(id: areaId, placeId: placeId, name: name);
+    areas.add(area);
+    await configRepo.saveAreas(areas);
+    return area;
+  }
+}
+
+// ─── CollectionRepository ────────────────────────────────────
+

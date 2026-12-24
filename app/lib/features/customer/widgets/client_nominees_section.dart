@@ -8,7 +8,7 @@ import '../../../core/widgets/status_badge.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/nominee.dart';
 import '../../../data/providers.dart';
-import '../new_client_controller.dart';
+import '../controllers/client_form_controller.dart';
 import 'nominee_bottom_sheet.dart';
 
 class ClientNomineesSection extends ConsumerStatefulWidget {

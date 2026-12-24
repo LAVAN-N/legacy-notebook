@@ -1,14 +1,15 @@
 import 'package:intl/intl.dart';
 
+final NumberFormat _rupeeFormatter = NumberFormat.currency(
+  locale: 'en_IN',
+  symbol: '₹',
+  decimalDigits: 0,
+);
+
 /// Format an integer rupee amount with ₹ prefix and en_IN grouping.
 /// Example: rupees(1200000) → "₹12,00,000"
 String rupees(int amount) {
-  final formatter = NumberFormat.currency(
-    locale: 'en_IN',
-    symbol: '₹',
-    decimalDigits: 0,
-  );
-  return formatter.format(amount);
+  return _rupeeFormatter.format(amount);
 }
 
 /// Format DateTime as short date.

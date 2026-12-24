@@ -3,7 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/compact_dropdown_form_field.dart';
-import '../new_client_controller.dart';
+import '../controllers/client_form_controller.dart';
 
 class ClientRouteSection extends StatefulWidget {
   const ClientRouteSection({

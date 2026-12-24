@@ -12,7 +12,7 @@ import '../../features/route/place_screen.dart';
 import '../../features/route/area_screen.dart';
 import '../../features/customer/customer_detail_screen.dart';
 import '../../features/customer/clients_screen.dart';
-import '../../features/customer/new_client_screen.dart';
+import '../../features/customer/client_form_screen.dart';
 import '../../features/collection/collect_screen.dart';
 import '../../features/sale/sale_screen.dart';
 import '../../features/splash/splash_screen.dart';

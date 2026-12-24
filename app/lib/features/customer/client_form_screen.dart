@@ -16,8 +16,8 @@ import 'widgets/client_location_section.dart';
 import 'widgets/client_nominees_section.dart';
 import 'widgets/client_route_section.dart';
 import 'widgets/route_name_sheet.dart';
-import 'new_client_controller.dart';
-import 'widgets/new_client_residence_section.dart';
+import 'controllers/client_form_controller.dart';
+import 'widgets/client_residence_section.dart';
 
 class NewClientScreen extends ConsumerStatefulWidget {
   const NewClientScreen({super.key, this.customer});

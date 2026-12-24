@@ -1,17 +1,17 @@
 import 'dart:developer' as developer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
-import '../../data/models/customer.dart';
-import '../../data/models/place.dart';
-import '../../data/models/area.dart';
-import '../../data/repositories/customer_repository.dart';
-import '../../data/repositories/route_repository.dart';
-import '../../data/providers.dart';
-import '../dashboard/controllers/dashboard_controller.dart';
-import '../../data/models/nominee.dart';
-import '../../data/models/id_proof.dart';
-import '../../data/models/location.dart';
-import 'controllers/customer_controller.dart';
+import '../../../data/models/customer.dart';
+import '../../../data/models/place.dart';
+import '../../../data/models/area.dart';
+import '../../../data/repositories/customer_repository.dart';
+import '../../../data/repositories/route_repository.dart';
+import '../../../data/providers.dart';
+import '../../dashboard/controllers/dashboard_controller.dart';
+import '../../../data/models/nominee.dart';
+import '../../../data/models/id_proof.dart';
+import '../../../data/models/location.dart';
+import 'customer_controller.dart';
 
 class NewClientFormState {
   NewClientFormState({

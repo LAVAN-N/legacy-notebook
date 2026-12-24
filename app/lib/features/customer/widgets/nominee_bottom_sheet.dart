@@ -10,7 +10,7 @@ import '../../../core/widgets/sliding_segmented_control.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/nominee.dart';
 import '../../../data/providers.dart';
-import '../new_client_controller.dart';
+import '../controllers/client_form_controller.dart';
 
 /// Opens the Add / Edit Nominee bottom sheet with a New vs Existing Customer
 /// toggle, live customer search, and automatic phone duplicate detection.

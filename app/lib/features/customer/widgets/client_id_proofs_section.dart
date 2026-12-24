@@ -11,7 +11,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/widgets/compact_dropdown_form_field.dart';
 import '../../../data/models/id_proof.dart';
 import '../../../data/providers.dart';
-import '../new_client_controller.dart';
+import '../controllers/client_form_controller.dart';
 
 class ClientIdProofsSection extends ConsumerStatefulWidget {
   const ClientIdProofsSection({
