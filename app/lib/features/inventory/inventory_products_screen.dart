@@ -490,16 +490,18 @@ class _InventoryProductsScreenState
                     Positioned.fill(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.1),
+                          color: colors.background,
                           borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                              color: colors.border.withValues(alpha: 0.35)),
                           image: resolveProductDecorationImage(product.imageUrl),
                         ),
                         child: product.imageUrl == null || product.imageUrl!.isEmpty
                             ? Center(
                                 child: Icon(
-                                  Icons.inventory_2,
-                                  color: colors.primary,
-                                  size: 40,
+                                  Icons.inventory_2_outlined,
+                                  color: colors.mutedFg,
+                                  size: 32,
                                 ),
                               )
                             : null,

@@ -468,18 +468,10 @@ class _InventoryCategoriesScreenState
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(
-                  _getIconForCategory(category.icon),
-                  color: colors.primary,
-                  size: 28,
-                ),
+              Icon(
+                _getIconForCategory(category.icon),
+                color: colors.primary,
+                size: 32,
               ),
               const SizedBox(height: 12),
               Text(
@@ -528,16 +520,18 @@ class _InventoryCategoriesScreenState
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.1),
+                    color: colors.background,
                     borderRadius: BorderRadius.circular(8),
+                    border:
+                        Border.all(color: colors.border.withValues(alpha: 0.35)),
                     image: resolveProductDecorationImage(product.imageUrl),
                   ),
                   child: product.imageUrl == null || product.imageUrl!.isEmpty
                       ? Center(
                           child: Icon(
-                            Icons.inventory_2,
-                            color: colors.primary,
-                            size: 40,
+                            Icons.inventory_2_outlined,
+                            color: colors.mutedFg,
+                            size: 32,
                           ),
                         )
                       : null,
