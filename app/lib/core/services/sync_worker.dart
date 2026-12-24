@@ -108,10 +108,24 @@ class SyncWorker {
             .upsert(payload, onConflict: 'id');
         break;
       case 'delete':
-        await client
-            .from(_tableForEntity(item.entityType))
-            .delete()
-            .eq('id', item.entityId);
+        try {
+          await client
+              .from(_tableForEntity(item.entityType))
+              .delete()
+              .eq('id', item.entityId);
+        } on PostgrestException catch (e, st) {
+          if (e.code == '23503' &&
+              (item.entityType == 'place' || item.entityType == 'area')) {
+            await _crashLogger.recordError(
+              e,
+              st,
+              source: 'sync_worker_delete_${item.entityType}',
+              severity: 'WARNING',
+            );
+            break;
+          }
+          rethrow;
+        }
         break;
       case 'rpc_record_sale':
         await client.rpc('record_sale', params: item.payload);
@@ -143,6 +157,12 @@ class SyncWorker {
         return 'collections';
       case 'product':
         return 'products';
+      case 'inventory_transaction':
+        return 'inventory_transactions';
+      case 'place':
+        return 'places';
+      case 'area':
+        return 'areas';
       case 'config':
         return 'config';
       default:
@@ -150,7 +170,8 @@ class SyncWorker {
     }
   }
 
-  Future<({int synced, int failed, int remaining})> flushOutbox() async {
+  Future<({int synced, int failed, int remaining, String? firstError})>
+      flushOutbox() async {
     // Re-enable any customer upserts that previously failed due to missing created_by.
     try {
       final db = await DatabaseHelper.instance.database;
@@ -161,7 +182,7 @@ class SyncWorker {
 
     final pending = await _outbox.getPendingCount();
     if (pending == 0) {
-      return (synced: 0, failed: 0, remaining: 0);
+      return (synced: 0, failed: 0, remaining: 0, firstError: null);
     }
     final client = Supabase.instance.client;
     return _outbox.processQueue((item) => _executeQueueItem(item, client));

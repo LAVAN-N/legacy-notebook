@@ -189,15 +189,19 @@ class SyncOutboxService {
 
   /// Processes queued items in strict FIFO order. Stops at the first failure
   /// when [stopOnNetworkError] is true and [isNetworkError] matches.
-  Future<({int synced, int failed, int remaining})> processQueue(
+  Future<({int synced, int failed, int remaining, String? firstError})>
+      processQueue(
     Future<void> Function(SyncQueueItem item) executor, {
     bool stopOnNetworkError = true,
   }) async {
-    if (kIsWeb) return (synced: 0, failed: 0, remaining: 0);
+    if (kIsWeb) {
+      return (synced: 0, failed: 0, remaining: 0, firstError: null);
+    }
     final db = await _databaseProvider();
     final items = await getPendingItems();
     int synced = 0;
     int failed = 0;
+    String? firstError;
 
     for (final item in items) {
       await db.update(
@@ -224,6 +228,8 @@ class SyncOutboxService {
         );
         synced++;
       } catch (e) {
+        firstError ??=
+            '${item.entityType}:${item.operation} -> ${e.toString()}';
         final nextRetry = item.retryCount + 1;
         final isDeadLetter = nextRetry >= maxRetries;
         await db.update(
@@ -247,7 +253,12 @@ class SyncOutboxService {
     }
 
     final remaining = await getPendingCount();
-    return (synced: synced, failed: failed, remaining: remaining);
+    return (
+      synced: synced,
+      failed: failed,
+      remaining: remaining,
+      firstError: firstError,
+    );
   }
 
   Future<int> purgeSyncedOlderThan({int keepDays = 7}) async {

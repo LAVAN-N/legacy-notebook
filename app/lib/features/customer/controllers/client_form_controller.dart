@@ -11,6 +11,8 @@ import '../../dashboard/controllers/dashboard_controller.dart';
 import '../../../data/models/nominee.dart';
 import '../../../data/models/id_proof.dart';
 import '../../../data/models/location.dart';
+import '../../../core/services/sync_outbox.dart';
+import '../../../core/utils/uuid.dart';
 import 'customer_controller.dart';
 
 class NewClientFormState {
@@ -344,13 +346,34 @@ class NewClientController extends StateNotifier<NewClientFormState> {
     try {
       final configRepo = ref.read(configRepositoryProvider);
       final places = await configRepo.getPlaces();
-      final updatedPlaces = places.map((p) {
-        if (p.id == placeId) {
-          return p.copyWith(name: newName);
-        }
-        return p;
-      }).toList();
+      Place? editedPlace;
+      int sortOrder = 0;
+      final updatedPlaces = [
+        for (var i = 0; i < places.length; i++)
+          if (places[i].id == placeId)
+            (() {
+              editedPlace = places[i].copyWith(name: newName);
+              sortOrder = i;
+              return editedPlace!;
+            })()
+          else
+            places[i],
+      ];
       await configRepo.savePlaces(updatedPlaces);
+      if (editedPlace != null) {
+        await SyncOutboxService.instance.enqueue(
+          entityType: 'place',
+          entityId: editedPlace!.id,
+          operation: 'upsert',
+          payload: {
+            'id': editedPlace!.id,
+            'weekday_id': editedPlace!.weekdayId,
+            'name': editedPlace!.name,
+            'sort_order': sortOrder,
+          },
+          idempotencyKey: 'place_${editedPlace!.id}_upsert_${UuidUtils.generate()}',
+        );
+      }
       // Reload places for the current weekday
       final updatedPlacesForWeekday = await routeRepo.getPlacesByWeekday(state.weekdayId);
       state = state.copyWith(places: updatedPlacesForWeekday);
@@ -359,8 +382,14 @@ class NewClientController extends StateNotifier<NewClientFormState> {
     }
   }
 
-  Future<void> deletePlace(String placeId) async {
+  Future<String?> deletePlace(String placeId) async {
     try {
+      final customers = await customerRepo.getAllCustomers();
+      final assignedCount = customers.where((c) => c.placeId == placeId).length;
+      if (assignedCount > 0) {
+        return 'Cannot delete: $assignedCount client(s) assigned to this place. Reassign them first.';
+      }
+
       final configRepo = ref.read(configRepositoryProvider);
       final places = await configRepo.getPlaces();
       final updatedPlaces = places.where((p) => p.id != placeId).toList();
@@ -368,8 +397,26 @@ class NewClientController extends StateNotifier<NewClientFormState> {
       
       // Also delete areas associated with this place
       final areas = await configRepo.getAreas();
+      final deletedAreas = areas.where((a) => a.placeId == placeId).toList();
       final updatedAreas = areas.where((a) => a.placeId != placeId).toList();
       await configRepo.saveAreas(updatedAreas);
+
+      for (final a in deletedAreas) {
+        await SyncOutboxService.instance.enqueue(
+          entityType: 'area',
+          entityId: a.id,
+          operation: 'delete',
+          payload: {'id': a.id},
+          idempotencyKey: 'area_${a.id}_delete_${UuidUtils.generate()}',
+        );
+      }
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'place',
+        entityId: placeId,
+        operation: 'delete',
+        payload: {'id': placeId},
+        idempotencyKey: 'place_${placeId}_delete_${UuidUtils.generate()}',
+      );
       
       // Clear selected place if deleted
       final newPlaceId = state.placeId == placeId ? '' : state.placeId;
@@ -379,8 +426,10 @@ class NewClientController extends StateNotifier<NewClientFormState> {
       final updatedPlacesForWeekday = await routeRepo.getPlacesByWeekday(state.weekdayId);
       final updatedAreasForPlace = newPlaceId.isEmpty ? <Area>[] : await routeRepo.getAreasByPlace(newPlaceId);
       state = state.copyWith(places: updatedPlacesForWeekday, areas: updatedAreasForPlace);
+      return null;
     } catch (e, stack) {
       developer.log('ERROR deleting place', error: e, stackTrace: stack);
+      return 'Failed to delete place';
     }
   }
 
@@ -388,13 +437,34 @@ class NewClientController extends StateNotifier<NewClientFormState> {
     try {
       final configRepo = ref.read(configRepositoryProvider);
       final areas = await configRepo.getAreas();
-      final updatedAreas = areas.map((a) {
-        if (a.id == areaId) {
-          return a.copyWith(name: newName);
-        }
-        return a;
-      }).toList();
+      Area? editedArea;
+      int sortOrder = 0;
+      final updatedAreas = [
+        for (var i = 0; i < areas.length; i++)
+          if (areas[i].id == areaId)
+            (() {
+              editedArea = areas[i].copyWith(name: newName);
+              sortOrder = i;
+              return editedArea!;
+            })()
+          else
+            areas[i],
+      ];
       await configRepo.saveAreas(updatedAreas);
+      if (editedArea != null) {
+        await SyncOutboxService.instance.enqueue(
+          entityType: 'area',
+          entityId: editedArea!.id,
+          operation: 'upsert',
+          payload: {
+            'id': editedArea!.id,
+            'place_id': editedArea!.placeId,
+            'name': editedArea!.name,
+            'sort_order': sortOrder,
+          },
+          idempotencyKey: 'area_${editedArea!.id}_upsert_${UuidUtils.generate()}',
+        );
+      }
       // Reload areas for the current place
       final updatedAreasForPlace = await routeRepo.getAreasByPlace(state.placeId);
       state = state.copyWith(areas: updatedAreasForPlace);
@@ -403,12 +473,25 @@ class NewClientController extends StateNotifier<NewClientFormState> {
     }
   }
 
-  Future<void> deleteArea(String areaId) async {
+  Future<String?> deleteArea(String areaId) async {
     try {
+      final customers = await customerRepo.getAllCustomers();
+      final assignedCount = customers.where((c) => c.areaId == areaId).length;
+      if (assignedCount > 0) {
+        return 'Cannot delete: $assignedCount client(s) assigned to this area. Reassign them first.';
+      }
+
       final configRepo = ref.read(configRepositoryProvider);
       final areas = await configRepo.getAreas();
       final updatedAreas = areas.where((a) => a.id != areaId).toList();
       await configRepo.saveAreas(updatedAreas);
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'area',
+        entityId: areaId,
+        operation: 'delete',
+        payload: {'id': areaId},
+        idempotencyKey: 'area_${areaId}_delete_${UuidUtils.generate()}',
+      );
       
       // Clear selected area if deleted
       final newAreaId = state.areaId == areaId ? '' : state.areaId;
@@ -417,8 +500,10 @@ class NewClientController extends StateNotifier<NewClientFormState> {
       // Reload areas
       final updatedAreasForPlace = await routeRepo.getAreasByPlace(state.placeId);
       state = state.copyWith(areas: updatedAreasForPlace);
+      return null;
     } catch (e, stack) {
       developer.log('ERROR deleting area', error: e, stackTrace: stack);
+      return 'Failed to delete area';
     }
   }
 

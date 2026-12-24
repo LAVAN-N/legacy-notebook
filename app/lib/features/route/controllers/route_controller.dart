@@ -76,9 +76,10 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
       areasByPlace.putIfAbsent(a.placeId, () => []).add(a);
     }
 
-    // Map customers by place
+    // Map customers by place (scoped to this weekday)
     final Map<String, List<Customer>> customersByPlace = {};
     for (final c in allCustomers) {
+      if (c.weekdayId != weekday) continue;
       customersByPlace.putIfAbsent(c.placeId, () => []).add(c);
     }
 

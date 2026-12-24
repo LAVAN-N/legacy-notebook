@@ -9,8 +9,6 @@ import '../../data/models/customer.dart';
 // Import Screens
 import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/route/weekday_screen.dart';
-import '../../features/route/place_screen.dart';
-import '../../features/route/area_screen.dart';
 import '../../features/customer/customer_detail_screen.dart';
 import '../../features/customer/clients_screen.dart';
 import '../../features/customer/client_form_screen.dart';
@@ -200,26 +198,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: Routes.placePattern,
-            pageBuilder: (context, state) {
-              final day = state.pathParameters['day'] ?? 'Monday';
-              final placeId = state.pathParameters['placeId'] ?? '';
-              return AppPageTransitions.drillDown(
-                state: state,
-                child: PlaceScreen(placeId: placeId, weekday: day),
-              );
-            },
+            redirect: (context, state) =>
+                Routes.weekday(state.pathParameters['day'] ?? 'Monday'),
           ),
           GoRoute(
             path: Routes.areaPattern,
-            pageBuilder: (context, state) {
-              final day = state.pathParameters['day'] ?? 'Monday';
-              final placeId = state.pathParameters['placeId'] ?? '';
-              final areaId = state.pathParameters['areaId'] ?? '';
-              return AppPageTransitions.drillDown(
-                state: state,
-                child: AreaScreen(areaId: areaId, placeId: placeId, weekday: day),
-              );
-            },
+            redirect: (context, state) =>
+                Routes.weekday(state.pathParameters['day'] ?? 'Monday'),
           ),
           GoRoute(
             path: Routes.customerPattern,

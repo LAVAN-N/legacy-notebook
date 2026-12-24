@@ -283,7 +283,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       TodaysPlacesList(
                         places: data.todayPlaces,
                         onTapPlace: (place) {
-                          context.go(Routes.place(data.weekdayName, place.id));
+                          context.go(Routes.weekday(data.weekdayName));
                         },
                       ),
                       const SizedBox(height: AppSpacing.lg),

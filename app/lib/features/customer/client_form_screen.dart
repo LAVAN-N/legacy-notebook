@@ -99,7 +99,11 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     super.dispose();
   }
 
-  void _showCustomerAddedUndoSnackbar(BuildContext context, Customer customer) {
+  void _showCustomerAddedUndoSnackbar(
+    BuildContext context,
+    Customer customer,
+    String weekdayName,
+  ) {
     final repository = ref.read(customerRepositoryProvider);
     final notifier = ref.read(newClientControllerProvider.notifier);
     final router = GoRouter.of(context);
@@ -118,15 +122,11 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
         container.invalidate(dashboardControllerProvider);
         container.invalidate(areaCustomersProvider(customer.areaId));
         container.invalidate(placeAreasProvider(customer.placeId));
-        container.invalidate(weekdayPlacesProvider(customer.weekdayId));
+        container.invalidate(weekdayPlacesProvider(weekdayName));
         if (router.canPop()) {
           router.pop();
         } else {
-          router.go(Routes.area(
-            customer.weekdayId,
-            customer.placeId,
-            customer.areaId,
-          ));
+          router.go(Routes.weekday(weekdayName));
         }
       },
     );
@@ -244,10 +244,15 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     );
     
     if (confirm == true && mounted) {
-      await ref.read(newClientControllerProvider.notifier).deletePlace(placeId);
+      final err = await ref
+          .read(newClientControllerProvider.notifier)
+          .deletePlace(placeId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Place deleted successfully'), behavior: SnackBarBehavior.floating),
+        SnackBar(
+          content: Text(err ?? 'Place deleted successfully'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -319,10 +324,15 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
     );
     
     if (confirm == true && mounted) {
-      await ref.read(newClientControllerProvider.notifier).deleteArea(areaId);
+      final err = await ref
+          .read(newClientControllerProvider.notifier)
+          .deleteArea(areaId);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Area deleted successfully'), behavior: SnackBarBehavior.floating),
+        SnackBar(
+          content: Text(err ?? 'Area deleted successfully'),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
     }
   }
@@ -642,7 +652,11 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                       if (!context.mounted) return;
 
                       // Show undo snackbar and navigate out if undone
-                      _showCustomerAddedUndoSnackbar(context, customer);
+                      _showCustomerAddedUndoSnackbar(
+                        context,
+                        customer,
+                        formState.selectedWeekday,
+                      );
                       // Navigate to sale screen
                       context.go('${Routes.sale(
                         formState.selectedWeekday,
@@ -697,7 +711,11 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                       }
 
                       // Show undo snackbar and navigate out if undone
-                      _showCustomerAddedUndoSnackbar(context, customer);
+                      _showCustomerAddedUndoSnackbar(
+                        context,
+                        customer,
+                        formState.selectedWeekday,
+                      );
                       // Navigate to customer detail
                       context.go(Routes.customer(
                         formState.selectedWeekday,

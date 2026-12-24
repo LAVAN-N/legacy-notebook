@@ -101,30 +101,33 @@ class LocalSqliteProductRepository implements ProductRepository {
       final productId = UuidUtils.generate();
       final now = DateTime.now().toIso8601String();
 
+      final productRow = {
+        'id': productId,
+        'sku': sku,
+        'name': name,
+        'brand': brand,
+        'category_id': categoryId,
+        'cost_price': costPrice,
+        'selling_price': sellingPrice,
+        'mrp': mrp,
+        'minimum_stock': minimumStock,
+        'stock': stock,
+        'image_url': imageUrl,
+        'image_url2': imageUrl2,
+        'description': description,
+        'mfg_date': mfgDate,
+        'warranty': warranty,
+        'updated_at': updatedAt ?? now,
+      };
+      Map<String, dynamic>? invTxRow;
+
       await db.transaction((txn) async {
         // 1. Insert product
-        await txn.insert('products', {
-          'id': productId,
-          'sku': sku,
-          'name': name,
-          'brand': brand,
-          'category_id': categoryId,
-          'cost_price': costPrice,
-          'selling_price': sellingPrice,
-          'mrp': mrp,
-          'minimum_stock': minimumStock,
-          'stock': stock,
-          'image_url': imageUrl,
-          'image_url2': imageUrl2,
-          'description': description,
-          'mfg_date': mfgDate,
-          'warranty': warranty,
-          'updated_at': updatedAt ?? now,
-        });
+        await txn.insert('products', productRow);
 
         // 2. Insert inventory purchase transaction for opening stock
         if (stock > 0) {
-          await txn.insert('inventory_transactions', {
+          invTxRow = {
             'id': UuidUtils.generate(),
             'product_id': productId,
             'transaction_type': 'PURCHASE',
@@ -133,9 +136,25 @@ class LocalSqliteProductRepository implements ProductRepository {
             'remarks': 'Initial product add stock',
             'created_by': 'collector_local',
             'created_at': DateTime.now().toIso8601String(),
-          });
+          };
+          await txn.insert('inventory_transactions', invTxRow!);
         }
       });
+
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'product',
+        entityId: productId,
+        operation: 'upsert',
+        payload: productRow,
+      );
+      if (invTxRow != null) {
+        await SyncOutboxService.instance.enqueue(
+          entityType: 'inventory_transaction',
+          entityId: invTxRow!['id'].toString(),
+          operation: 'upsert',
+          payload: invTxRow!,
+        );
+      }
 
       TableBroadcaster.instance.notify('products');
       TableBroadcaster.instance.notify('inventory_transactions');
@@ -151,24 +170,29 @@ class LocalSqliteProductRepository implements ProductRepository {
   Future<void> updateProduct(Product product) async {
     await IdempotencyLock.instance.run('update_product_${product.id}', () async {
       final db = await DatabaseHelper.instance.database;
+      final updatedRow = {
+        'id': product.id,
+        'sku': product.sku,
+        'name': product.name,
+        'brand': product.brand,
+        'category_id': product.categoryId,
+        'cost_price': product.costPrice,
+        'selling_price': product.sellingPrice,
+        'mrp': product.mrp,
+        'minimum_stock': product.minimumStock,
+        'stock': product.stock,
+        'image_url': product.imageUrl,
+        'image_url2': product.imageUrl2,
+        'description': product.description,
+        'mfg_date': product.mfgDate,
+        'warranty': product.warranty,
+        'updated_at': DateTime.now().toIso8601String(),
+      };
+      Map<String, dynamic>? adjustmentRow;
+
       await db.transaction((txn) async {
-        await txn.update('products', {
-          'sku': product.sku,
-          'name': product.name,
-          'brand': product.brand,
-          'category_id': product.categoryId,
-          'cost_price': product.costPrice,
-          'selling_price': product.sellingPrice,
-          'mrp': product.mrp,
-          'minimum_stock': product.minimumStock,
-          'stock': product.stock,
-          'image_url': product.imageUrl,
-          'image_url2': product.imageUrl2,
-          'description': product.description,
-          'mfg_date': product.mfgDate,
-          'warranty': product.warranty,
-          'updated_at': DateTime.now().toIso8601String(),
-        }, where: 'id = ?', whereArgs: [product.id]);
+        await txn.update('products', updatedRow,
+            where: 'id = ?', whereArgs: [product.id]);
 
         // Calculate current stock from inventory transactions
         final stockRes = await txn.rawQuery('''
@@ -188,7 +212,7 @@ class LocalSqliteProductRepository implements ProductRepository {
         final delta = product.stock - currentStock;
 
         if (delta != 0) {
-          await txn.insert('inventory_transactions', {
+          adjustmentRow = {
             'id': UuidUtils.generate(),
             'product_id': product.id,
             'transaction_type': 'ADJUSTMENT',
@@ -197,9 +221,26 @@ class LocalSqliteProductRepository implements ProductRepository {
             'remarks': 'Stock adjusted via edit product',
             'created_by': 'collector_local',
             'created_at': DateTime.now().toIso8601String(),
-          });
+          };
+          await txn.insert('inventory_transactions', adjustmentRow!);
         }
       });
+
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'product',
+        entityId: product.id,
+        operation: 'upsert',
+        payload: updatedRow,
+        idempotencyKey: 'product_${product.id}_upsert_${UuidUtils.generate()}',
+      );
+      if (adjustmentRow != null) {
+        await SyncOutboxService.instance.enqueue(
+          entityType: 'inventory_transaction',
+          entityId: adjustmentRow!['id'].toString(),
+          operation: 'upsert',
+          payload: adjustmentRow!,
+        );
+      }
 
       TableBroadcaster.instance.notify('products');
       TableBroadcaster.instance.notify('inventory_transactions');
@@ -209,7 +250,30 @@ class LocalSqliteProductRepository implements ProductRepository {
   @override
   Future<void> renameBrand(String oldBrand, String newBrand) async {
     final db = await DatabaseHelper.instance.database;
-    await db.update('products', {'brand': newBrand}, where: 'brand = ?', whereArgs: [oldBrand]);
+    final affected = await db.query(
+      'products',
+      where: 'brand = ?',
+      whereArgs: [oldBrand],
+    );
+    final now = DateTime.now().toIso8601String();
+    await db.update(
+      'products',
+      {'brand': newBrand, 'updated_at': now},
+      where: 'brand = ?',
+      whereArgs: [oldBrand],
+    );
+    for (final row in affected) {
+      final updated = Map<String, dynamic>.from(row)
+        ..['brand'] = newBrand
+        ..['updated_at'] = now;
+      await SyncOutboxService.instance.enqueue(
+        entityType: 'product',
+        entityId: row['id'].toString(),
+        operation: 'upsert',
+        payload: updated,
+        idempotencyKey: 'product_${row['id']}_upsert_${UuidUtils.generate()}',
+      );
+    }
     TableBroadcaster.instance.notify('products');
   }
 }

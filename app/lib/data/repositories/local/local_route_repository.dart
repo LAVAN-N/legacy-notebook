@@ -144,23 +144,58 @@ class LocalSqliteRouteRepository implements RouteRepository {
   }) async {
     final configRepo = LocalSqliteConfigRepository();
     final places = await configRepo.getPlaces();
-    
+    final db = await DatabaseHelper.instance.database;
+    final customerPlaceRows =
+        await db.rawQuery('SELECT DISTINCT place_id FROM customers');
+
     final idPattern = RegExp(r'^p-(\d+)$');
     int maxId = 0;
-    for (final p in places) {
-      final match = idPattern.firstMatch(p.id);
+    void checkId(String id) {
+      final match = idPattern.firstMatch(id);
       if (match != null) {
         final val = int.tryParse(match.group(1) ?? '0') ?? 0;
-        if (val > maxId) {
-          maxId = val;
-        }
+        if (val > maxId) maxId = val;
       }
+    }
+
+    for (final p in places) {
+      checkId(p.id);
+    }
+    for (final row in customerPlaceRows) {
+      checkId(row['place_id']?.toString() ?? '');
     }
     final placeId = 'p-${maxId + 1}';
     
+    int maxSortOrder = places.length - 1;
+    try {
+      final raw = await configRepo.readData('places');
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        for (final item in decoded) {
+          if (item is Map && item['sort_order'] is num) {
+            final so = (item['sort_order'] as num).toInt();
+            if (so > maxSortOrder) maxSortOrder = so;
+          }
+        }
+      }
+    } catch (_) {}
+    final nextSortOrder = maxSortOrder + 1;
+
     final place = Place(id: placeId, weekdayId: weekdayId, name: name);
     places.add(place);
     await configRepo.savePlaces(places);
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'place',
+      entityId: place.id,
+      operation: 'upsert',
+      payload: {
+        'id': place.id,
+        'weekday_id': place.weekdayId,
+        'name': place.name,
+        'sort_order': nextSortOrder,
+      },
+      idempotencyKey: 'place_${place.id}_upsert_${UuidUtils.generate()}',
+    );
     return place;
   }
 
@@ -171,23 +206,58 @@ class LocalSqliteRouteRepository implements RouteRepository {
   }) async {
     final configRepo = LocalSqliteConfigRepository();
     final areas = await configRepo.getAreas();
-    
+    final db = await DatabaseHelper.instance.database;
+    final customerAreaRows =
+        await db.rawQuery('SELECT DISTINCT area_id FROM customers');
+
     final idPattern = RegExp(r'^a-(\d+)$');
     int maxId = 0;
-    for (final a in areas) {
-      final match = idPattern.firstMatch(a.id);
+    void checkId(String id) {
+      final match = idPattern.firstMatch(id);
       if (match != null) {
         final val = int.tryParse(match.group(1) ?? '0') ?? 0;
-        if (val > maxId) {
-          maxId = val;
-        }
+        if (val > maxId) maxId = val;
       }
+    }
+
+    for (final a in areas) {
+      checkId(a.id);
+    }
+    for (final row in customerAreaRows) {
+      checkId(row['area_id']?.toString() ?? '');
     }
     final areaId = 'a-${maxId + 1}';
     
+    int maxSortOrder = areas.length - 1;
+    try {
+      final raw = await configRepo.readData('areas');
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        for (final item in decoded) {
+          if (item is Map && item['sort_order'] is num) {
+            final so = (item['sort_order'] as num).toInt();
+            if (so > maxSortOrder) maxSortOrder = so;
+          }
+        }
+      }
+    } catch (_) {}
+    final nextSortOrder = maxSortOrder + 1;
+
     final area = Area(id: areaId, placeId: placeId, name: name);
     areas.add(area);
     await configRepo.saveAreas(areas);
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'area',
+      entityId: area.id,
+      operation: 'upsert',
+      payload: {
+        'id': area.id,
+        'place_id': area.placeId,
+        'name': area.name,
+        'sort_order': nextSortOrder,
+      },
+      idempotencyKey: 'area_${area.id}_upsert_${UuidUtils.generate()}',
+    );
     return area;
   }
 }

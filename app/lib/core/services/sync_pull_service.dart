@@ -53,12 +53,17 @@ class SyncPullService {
     // Protect rows with pending local mutations in sync_queue.
     final pendingRows = await db.query(
       'sync_queue',
-      columns: ['entity_type', 'entity_id'],
+      columns: ['entity_type', 'entity_id', 'operation'],
       where: "status IN ('PENDING', 'IN_PROGRESS')",
     );
     final pendingIds = <String>{
       for (final row in pendingRows)
         '${row['entity_type']}:${row['entity_id']}',
+    };
+    final pendingDeletedIds = <String>{
+      for (final row in pendingRows)
+        if (row['operation']?.toString() == 'delete')
+          '${row['entity_type']}:${row['entity_id']}',
     };
 
     final remoteWeekdayIds = <String>{
@@ -137,22 +142,42 @@ class SyncPullService {
         );
       }
 
+      final mergedPlaces = await _mergePendingConfigList(
+        txn: txn,
+        configId: 'places',
+        entityType: 'place',
+        remoteItems: places,
+        pendingIds: pendingIds,
+        pendingDeletedIds: pendingDeletedIds,
+      );
+      final mergedAreas = await _mergePendingConfigList(
+        txn: txn,
+        configId: 'areas',
+        entityType: 'area',
+        remoteItems: areas,
+        pendingIds: pendingIds,
+        pendingDeletedIds: pendingDeletedIds,
+      );
+
       batch.insert(
         'config',
-        {'id': 'places', 'data': jsonEncode(places)},
+        {'id': 'places', 'data': jsonEncode(mergedPlaces)},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
       batch.insert(
         'config',
-        {'id': 'areas', 'data': jsonEncode(areas)},
+        {'id': 'areas', 'data': jsonEncode(mergedAreas)},
         conflictAlgorithm: ConflictAlgorithm.replace,
       );
       for (final cfg in configs) {
+        final id = cfg['id'].toString();
+        if (id == 'places' || id == 'areas') continue;
+        if (pendingIds.contains('config:$id')) continue;
         final rawData = cfg['data'];
         batch.insert(
           'config',
           {
-            'id': cfg['id'].toString(),
+            'id': id,
             'data': rawData is String ? rawData : jsonEncode(rawData),
           },
           conflictAlgorithm: ConflictAlgorithm.replace,
@@ -330,5 +355,61 @@ class SyncPullService {
       collections: collections.length,
       products: products.length,
     );
+  }
+
+  Future<List<Map<String, dynamic>>> _mergePendingConfigList({
+    required Transaction txn,
+    required String configId,
+    required String entityType,
+    required List<Map<String, dynamic>> remoteItems,
+    required Set<String> pendingIds,
+    required Set<String> pendingDeletedIds,
+  }) async {
+    final hasPending = pendingIds.any((k) => k.startsWith('$entityType:'));
+    if (!hasPending) return remoteItems;
+
+    final localRows = await txn.query(
+      'config',
+      columns: ['data'],
+      where: 'id = ?',
+      whereArgs: [configId],
+    );
+    final localById = <String, Map<String, dynamic>>{};
+    if (localRows.isNotEmpty && localRows.first['data'] != null) {
+      final decoded = jsonDecode(localRows.first['data'].toString());
+      if (decoded is List) {
+        for (final item in decoded) {
+          if (item is Map) {
+            final map = Map<String, dynamic>.from(item);
+            final id = map['id']?.toString() ?? '';
+            if (id.isNotEmpty) localById[id] = map;
+          }
+        }
+      }
+    }
+
+    final merged = <Map<String, dynamic>>[];
+    final seenIds = <String>{};
+    for (final remote in remoteItems) {
+      final id = remote['id']?.toString() ?? '';
+      if (id.isEmpty) continue;
+      if (pendingDeletedIds.contains('$entityType:$id')) continue;
+      seenIds.add(id);
+      if (pendingIds.contains('$entityType:$id') &&
+          localById.containsKey(id)) {
+        merged.add(localById[id]!);
+      } else {
+        merged.add(remote);
+      }
+    }
+
+    for (final entry in localById.entries) {
+      if (!seenIds.contains(entry.key) &&
+          pendingIds.contains('$entityType:${entry.key}') &&
+          !pendingDeletedIds.contains('$entityType:${entry.key}')) {
+        merged.add(entry.value);
+      }
+    }
+    return merged;
   }
 }

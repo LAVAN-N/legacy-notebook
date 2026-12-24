@@ -41,14 +41,51 @@ class LocalSqliteConfigRepository implements ConfigRepository {
     );
   }
 
+  Future<List<Map<String, dynamic>>> _preserveSortOrders(
+    String configKey,
+    List<Map<String, dynamic>> items,
+  ) async {
+    final existingSortOrders = <String, int>{};
+    int maxSortOrder = items.length - 1;
+    try {
+      final existingRaw = await readData(configKey);
+      final decoded = jsonDecode(existingRaw);
+      if (decoded is List) {
+        for (final entry in decoded) {
+          if (entry is Map && entry['id'] != null && entry['sort_order'] is num) {
+            final so = (entry['sort_order'] as num).toInt();
+            existingSortOrders[entry['id'].toString()] = so;
+            if (so > maxSortOrder) maxSortOrder = so;
+          }
+        }
+      }
+    } catch (_) {}
+
+    return [
+      for (final map in items)
+        () {
+          final id = map['id']?.toString() ?? '';
+          final existing = existingSortOrders[id];
+          if (existing != null) {
+            map['sort_order'] = existing;
+          } else {
+            maxSortOrder += 1;
+            map['sort_order'] = maxSortOrder;
+          }
+          return map;
+        }(),
+    ];
+  }
+
   @override
   Future<void> savePlaces(List<Place> places) async {
-    final raw = jsonEncode(places.map((p) {
+    final rawItems = places.map((p) {
       final map = p.toJson();
       map['weekday_id'] = p.weekdayId;
       return map;
-    }).toList());
-    await writeData('places', raw);
+    }).toList();
+    final withSort = await _preserveSortOrders('places', rawItems);
+    await writeData('places', jsonEncode(withSort));
   }
 
   @override
@@ -74,12 +111,13 @@ class LocalSqliteConfigRepository implements ConfigRepository {
 
   @override
   Future<void> saveAreas(List<Area> areas) async {
-    final raw = jsonEncode(areas.map((a) {
+    final rawItems = areas.map((a) {
       final map = a.toJson();
       map['place_id'] = a.placeId;
       return map;
-    }).toList());
-    await writeData('areas', raw);
+    }).toList();
+    final withSort = await _preserveSortOrders('areas', rawItems);
+    await writeData('areas', jsonEncode(withSort));
   }
 
   @override
@@ -99,8 +137,16 @@ class LocalSqliteConfigRepository implements ConfigRepository {
 
   @override
   Future<void> saveCategories(List<Category> categories) async {
-    final raw = jsonEncode(categories.map((c) => c.toJson()).toList());
+    final encodedList = categories.map((c) => c.toJson()).toList();
+    final raw = jsonEncode(encodedList);
     await writeData('categories', raw);
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'config',
+      entityId: 'categories',
+      operation: 'upsert',
+      payload: {'id': 'categories', 'data': encodedList},
+      idempotencyKey: 'config_categories_upsert_${UuidUtils.generate()}',
+    );
   }
 
   @override
@@ -122,6 +168,13 @@ class LocalSqliteConfigRepository implements ConfigRepository {
   Future<void> saveBrands(List<String> brands) async {
     final raw = jsonEncode(brands);
     await writeData('brands', raw);
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'config',
+      entityId: 'brands',
+      operation: 'upsert',
+      payload: {'id': 'brands', 'data': brands},
+      idempotencyKey: 'config_brands_upsert_${UuidUtils.generate()}',
+    );
   }
 
   @override
@@ -143,6 +196,13 @@ class LocalSqliteConfigRepository implements ConfigRepository {
   Future<void> saveProofTypes(List<String> proofTypes) async {
     final raw = jsonEncode(proofTypes);
     await writeData('proof_types', raw);
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'config',
+      entityId: 'proof_types',
+      operation: 'upsert',
+      payload: {'id': 'proof_types', 'data': proofTypes},
+      idempotencyKey: 'config_proof_types_upsert_${UuidUtils.generate()}',
+    );
   }
 
   @override
@@ -166,7 +226,15 @@ class LocalSqliteConfigRepository implements ConfigRepository {
 
   @override
   Future<void> saveProductOrder(String categoryId, List<String> productIds) async {
+    final key = 'product_order_$categoryId';
     final raw = jsonEncode(productIds);
-    await writeData('product_order_$categoryId', raw);
+    await writeData(key, raw);
+    await SyncOutboxService.instance.enqueue(
+      entityType: 'config',
+      entityId: key,
+      operation: 'upsert',
+      payload: {'id': key, 'data': productIds},
+      idempotencyKey: 'config_${key}_upsert_${UuidUtils.generate()}',
+    );
   }
 }

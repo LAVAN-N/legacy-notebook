@@ -88,7 +88,11 @@ class SyncStateNotifier extends StateNotifier<SyncState> {
         () async {
           final res = await _worker.flushOutbox();
           if (res.failed > 0) {
-            throw StateError('${res.failed} queued write(s) failed');
+            throw StateError(
+              res.firstError != null
+                  ? '${res.failed} queued write(s) failed: ${res.firstError}'
+                  : '${res.failed} queued write(s) failed',
+            );
           }
           return res.synced > 0 ? '${res.synced} pushed' : 'Clear';
         }

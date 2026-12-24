@@ -136,16 +136,13 @@ List<BreadcrumbItem> _buildBreadcrumbs(BuildContext context, GoRouterState state
     final placeId = params['placeId'] ?? '';
     breadcrumbs.add(BreadcrumbItem(
       label: _getPlaceName(context, placeId),
-      route: path.contains('/area/') ? Routes.place(day, placeId) : null
     ));
   }
 
   if (path.contains('/area/') && !path.contains('/customer/')) {
     final areaId = params['areaId'] ?? '';
-    final placeId = params['placeId'] ?? '';
     breadcrumbs.add(BreadcrumbItem(
       label: _getAreaName(context, areaId),
-      route: path.contains('/customer/') ? Routes.area(day, placeId, areaId) : null
     ));
   }
 
@@ -213,13 +210,7 @@ String? _computeBackTarget(GoRouterState state) {
     }
     return Routes.weekday(params['day'] ?? 'Monday');
   }
-  if (path.contains('/area/')) {
-    return Routes.place(
-      params['day'] ?? 'Monday',
-      params['placeId'] ?? '',
-    );
-  }
-  if (path.contains('/place/')) {
+  if (path.contains('/area/') || path.contains('/place/')) {
     return Routes.weekday(params['day'] ?? 'Monday');
   }
   if (path.contains('/weekday/')) {
