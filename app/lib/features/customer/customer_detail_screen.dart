@@ -431,19 +431,28 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                             },
                             icon: const Icon(Icons.shopping_bag_outlined,
                                 size: 18),
-                            label: const Text('NEW SALE'),
+                            label: const Text('New Sale'),
                             style: OutlinedButton.styleFrom(
                               backgroundColor: colors.surface,
                               foregroundColor: colors.primary,
-                              side: BorderSide(color: colors.primary),
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 12),
+                              side: BorderSide(
+                                color: colors.primary.withValues(alpha: 0.45),
+                                width: 1.2,
+                              ),
+                              minimumSize: const Size.fromHeight(48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.md),
+                              ),
+                              textStyle: AppTypography.labelLarge.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
-                          child: ElevatedButton.icon(
+                          child: FilledButton.icon(
                             onPressed: outstanding.outstandingAmount <= 0
                                 ? null
                                 : () async {
@@ -470,13 +479,19 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                                     }
                                   },
                             icon:
-                                const Icon(Icons.wallet_giftcard, size: 18),
-                            label: const Text('COLLECT'),
-                            style: ElevatedButton.styleFrom(
+                                const Icon(Icons.payments_outlined, size: 18),
+                            label: const Text('Collect'),
+                            style: FilledButton.styleFrom(
                               backgroundColor: colors.primary,
                               foregroundColor: colors.primaryFg,
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 12),
+                              minimumSize: const Size.fromHeight(48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.md),
+                              ),
+                              textStyle: AppTypography.labelLarge.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ),

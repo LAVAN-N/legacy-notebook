@@ -603,12 +603,8 @@ class CustomerContextCard extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: colors.muted,
-            radius: 14,
-            child: Icon(icon, size: 14, color: colors.mutedFg),
-          ),
-          const SizedBox(width: 8),
+          Icon(icon, size: 16, color: colors.primary),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
