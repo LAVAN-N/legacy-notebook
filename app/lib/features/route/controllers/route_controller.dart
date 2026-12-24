@@ -101,6 +101,7 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
       int totalFinanced = 0;
       int totalLendFinanced = 0;
       int totalSaleFinanced = 0;
+      bool hasSaleToday = false;
       for (final s in custSales) {
         totalFinanced += s.financedAmount;
         final isLend = s.saleType.toUpperCase() == 'LEND' ||
@@ -109,6 +110,11 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
           totalLendFinanced += s.financedAmount;
         } else {
           totalSaleFinanced += s.financedAmount;
+          if (s.saleDatetime.year == today.year &&
+              s.saleDatetime.month == today.month &&
+              s.saleDatetime.day == today.day) {
+            hasSaleToday = true;
+          }
         }
       }
 
@@ -116,11 +122,17 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
       int totalLendCollected = 0;
       int totalSaleCollected = 0;
       bool visitedToday = false;
+      bool hasPaymentToday = false;
+      bool hasFullPaymentToday = false;
+      bool hasPartialToday = false;
+      bool hasCarryForwardToday = false;
       String? lastStatus;
       DateTime? latestToday;
 
       for (final col in custCollections) {
-        if (col.status == 'PAYMENT' || col.status == 'PARTIAL_PAYMENT') {
+        final isPayment =
+            col.status == 'PAYMENT' || col.status == 'PARTIAL_PAYMENT';
+        if (isPayment) {
           final amt = col.amount.round();
           totalCollected += amt;
           if (col.reason != null &&
@@ -134,6 +146,16 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
             col.visitDatetime.month == today.month &&
             col.visitDatetime.day == today.day) {
           visitedToday = true;
+          if (isPayment) {
+            hasPaymentToday = true;
+          }
+          if (col.status == 'PAYMENT') {
+            hasFullPaymentToday = true;
+          } else if (col.status == 'PARTIAL_PAYMENT') {
+            hasPartialToday = true;
+          } else if (col.status == 'CARRY_FORWARD') {
+            hasCarryForwardToday = true;
+          }
           if (latestToday == null || col.visitDatetime.isAfter(latestToday)) {
             latestToday = col.visitDatetime;
             lastStatus = col.status;
@@ -155,6 +177,11 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
         ),
         isVisitedToday: visitedToday,
         lastCollectionStatus: lastStatus,
+        hasSaleToday: hasSaleToday,
+        hasPaymentToday: hasPaymentToday,
+        hasFullPaymentToday: hasFullPaymentToday,
+        hasPartialToday: hasPartialToday,
+        hasCarryForwardToday: hasCarryForwardToday,
       );
     }
 
@@ -355,12 +382,22 @@ class CustomerProgress {
     required this.outstanding,
     required this.isVisitedToday,
     required this.lastCollectionStatus,
+    this.hasSaleToday = false,
+    this.hasPaymentToday = false,
+    this.hasFullPaymentToday = false,
+    this.hasPartialToday = false,
+    this.hasCarryForwardToday = false,
   });
 
   final Customer customer;
   final Outstanding outstanding;
   final bool isVisitedToday;
   final String? lastCollectionStatus;
+  final bool hasSaleToday;
+  final bool hasPaymentToday;
+  final bool hasFullPaymentToday;
+  final bool hasPartialToday;
+  final bool hasCarryForwardToday;
 }
 
 final areaCustomersProvider = AsyncNotifierProvider.autoDispose.family<AreaCustomersNotifier, List<CustomerProgress>, String>((arg) {
@@ -410,6 +447,7 @@ class AreaCustomersNotifier extends AsyncNotifier<List<CustomerProgress>> {
       int totalFinanced = 0;
       int totalLendFinanced = 0;
       int totalSaleFinanced = 0;
+      bool hasSaleToday = false;
 
       for (final s in custSales) {
         final amount = s.financedAmount;
@@ -419,6 +457,11 @@ class AreaCustomersNotifier extends AsyncNotifier<List<CustomerProgress>> {
           totalLendFinanced += amount;
         } else {
           totalSaleFinanced += amount;
+          if (s.saleDatetime.year == today.year &&
+              s.saleDatetime.month == today.month &&
+              s.saleDatetime.day == today.day) {
+            hasSaleToday = true;
+          }
         }
       }
 
@@ -426,6 +469,10 @@ class AreaCustomersNotifier extends AsyncNotifier<List<CustomerProgress>> {
       int totalLendCollected = 0;
       int totalSaleCollected = 0;
       bool isVisitedToday = false;
+      bool hasPaymentToday = false;
+      bool hasFullPaymentToday = false;
+      bool hasPartialToday = false;
+      bool hasCarryForwardToday = false;
       String? lastStatus;
 
       final sortedCollections = List.of(custCollections)
@@ -448,6 +495,16 @@ class AreaCustomersNotifier extends AsyncNotifier<List<CustomerProgress>> {
             col.visitDatetime.month == today.month &&
             col.visitDatetime.day == today.day) {
           isVisitedToday = true;
+          if (isPayment) {
+            hasPaymentToday = true;
+          }
+          if (col.status == 'PAYMENT') {
+            hasFullPaymentToday = true;
+          } else if (col.status == 'PARTIAL_PAYMENT') {
+            hasPartialToday = true;
+          } else if (col.status == 'CARRY_FORWARD') {
+            hasCarryForwardToday = true;
+          }
           lastStatus = col.status;
         }
       }
@@ -468,6 +525,11 @@ class AreaCustomersNotifier extends AsyncNotifier<List<CustomerProgress>> {
         outstanding: outstanding,
         isVisitedToday: isVisitedToday,
         lastCollectionStatus: lastStatus,
+        hasSaleToday: hasSaleToday,
+        hasPaymentToday: hasPaymentToday,
+        hasFullPaymentToday: hasFullPaymentToday,
+        hasPartialToday: hasPartialToday,
+        hasCarryForwardToday: hasCarryForwardToday,
       ));
     }
 

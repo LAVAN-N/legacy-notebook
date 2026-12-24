@@ -11,7 +11,6 @@ import '../../core/widgets/avatar.dart';
 import '../../core/widgets/loading_skeleton.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/empty_state.dart';
-import '../../core/widgets/stat_card.dart';
 import '../../core/widgets/tag_chip.dart';
 import '../../core/widgets/app_pull_to_refresh.dart';
 import '../../core/utils/formatters.dart';
@@ -59,6 +58,10 @@ class _WeekdayScreenState extends ConsumerState<WeekdayScreen> {
   static const _statusFilters = [
     'All',
     'Pending',
+    'Sales',
+    'Payments',
+    'Partial',
+    'Carry-forward',
     'Sale Due',
     'Lend Due',
     'Settled',
@@ -90,6 +93,14 @@ class _WeekdayScreenState extends ConsumerState<WeekdayScreen> {
     switch (_selectedStatus) {
       case 'Pending':
         return !cp.isVisitedToday && out.outstandingAmount > 0;
+      case 'Sales':
+        return cp.hasSaleToday;
+      case 'Payments':
+        return cp.hasPaymentToday;
+      case 'Partial':
+        return cp.hasPartialToday;
+      case 'Carry-forward':
+        return cp.hasCarryForwardToday;
       case 'Sale Due':
         return out.saleOutstanding > 0;
       case 'Lend Due':
@@ -101,17 +112,28 @@ class _WeekdayScreenState extends ConsumerState<WeekdayScreen> {
     }
   }
 
-  TagType _tagTypeFor(CustomerProgress item) {
-    if (item.isVisitedToday) {
-      if (item.lastCollectionStatus == 'PAYMENT') return TagType.done;
-      if (item.lastCollectionStatus == 'PARTIAL_PAYMENT') {
-        return TagType.partial;
-      }
-      return TagType.carryForward;
+  List<TagType> _tagsFor(CustomerProgress item) {
+    final tags = <TagType>[];
+    if (item.hasSaleToday) {
+      tags.add(TagType.sale);
     }
-    return item.outstanding.outstandingAmount > 0
-        ? TagType.pending
-        : TagType.noOutstanding;
+    if (item.hasFullPaymentToday) {
+      tags.add(TagType.done);
+    }
+    if (item.hasPartialToday) {
+      tags.add(TagType.partial);
+    }
+    if (item.hasCarryForwardToday) {
+      tags.add(TagType.carryForward);
+    }
+    if (tags.isEmpty) {
+      tags.add(
+        item.outstanding.outstandingAmount > 0
+            ? TagType.pending
+            : TagType.noOutstanding,
+      );
+    }
+    return tags;
   }
 
   @override
@@ -230,29 +252,14 @@ class _WeekdayScreenState extends ConsumerState<WeekdayScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. Live route summary counts
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: _RouteSummaryListCard(
-                              placesCount: visiblePlaces.length,
-                              areasCount: filteredAreaCount,
-                              clientsCount: filteredClientCount,
-                              pendingCount: filteredPendingCount,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.sm),
-                          Expanded(
-                            child: StatCard(
-                              label: 'Collected Today',
-                              value: totalCollected,
-                              subValue: 'Expected: ${rupees(totalExpected)}',
-                            ),
-                          ),
-                        ],
-                      ),
+                    // 1. Single unified route summary card
+                    _RouteSummaryListCard(
+                      placesCount: visiblePlaces.length,
+                      areasCount: filteredAreaCount,
+                      clientsCount: filteredClientCount,
+                      pendingCount: filteredPendingCount,
+                      collectedToday: totalCollected,
+                      totalDue: totalExpected,
                     ),
                     const SizedBox(height: AppSpacing.md),
 
@@ -450,9 +457,9 @@ class _WeekdayScreenState extends ConsumerState<WeekdayScreen> {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm + 2),
       decoration: BoxDecoration(
-        color: colors.background,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border.withValues(alpha: 0.5)),
+        border: Border.all(color: colors.border.withValues(alpha: 0.7)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,7 +535,9 @@ class _WeekdayScreenState extends ConsumerState<WeekdayScreen> {
                                     stopNumber: i + 1,
                                     isFirst: i == 0,
                                     isLast: i == customers.length - 1,
-                                    isCompleted: customers[i].isVisitedToday,
+                                    isCompleted: customers[i]
+                                            .lastCollectionStatus ==
+                                        'PAYMENT',
                                     isNext: i == nextCustomerIdx,
                                     child: _buildClientTile(
                                       context,
@@ -583,50 +592,75 @@ class _WeekdayScreenState extends ConsumerState<WeekdayScreen> {
             horizontal: AppSpacing.sm + 2,
             vertical: AppSpacing.sm,
           ),
-          child: Row(
-            children: [
-              Avatar(name: c.name, profileUrl: c.profileUrl, size: 38),
-              const SizedBox(width: AppSpacing.sm + 2),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      c.name,
-                      style: AppTypography.labelLarge.copyWith(
-                        color: colors.foreground,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      c.customerCode,
-                      style: AppTypography.labelSmall.copyWith(
-                        color: colors.mutedFg,
-                        fontSize: 10.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+          child: Builder(
+            builder: (context) {
+              final tags = _tagsFor(item);
+              final isCompact = tags.length > 1;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    rupees(outstanding),
-                    style: AppTypography.labelLarge.copyWith(
-                      color: outstanding > 0 ? colors.danger : colors.success,
-                      fontWeight: FontWeight.w800,
+                  Avatar(name: c.name, profileUrl: c.profileUrl, size: 38),
+                  const SizedBox(width: AppSpacing.sm + 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    c.name,
+                                    style: AppTypography.labelLarge.copyWith(
+                                      color: colors.foreground,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    c.customerCode,
+                                    style: AppTypography.labelSmall.copyWith(
+                                      color: colors.mutedFg,
+                                      fontSize: 10.5,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              rupees(outstanding),
+                              style: AppTypography.labelLarge.copyWith(
+                                color: outstanding > 0
+                                    ? colors.danger
+                                    : colors.success,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          children: [
+                            for (final tag in tags)
+                              TagChip(type: tag, compact: isCompact),
+                          ],
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 3),
-                  TagChip(type: _tagTypeFor(item)),
                 ],
-              ),
-            ],
+              );
+            },
           ),
         ),
       ),
@@ -640,12 +674,16 @@ class _RouteSummaryListCard extends StatelessWidget {
     required this.areasCount,
     required this.clientsCount,
     required this.pendingCount,
+    required this.collectedToday,
+    required this.totalDue,
   });
 
   final int placesCount;
   final int areasCount;
   final int clientsCount;
   final int pendingCount;
+  final int collectedToday;
+  final int totalDue;
 
   @override
   Widget build(BuildContext context) {
@@ -676,22 +714,82 @@ class _RouteSummaryListCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            row('Places', placesCount),
-            const SizedBox(height: 4),
-            row('Areas', areasCount),
-            const SizedBox(height: 4),
-            row('Clients', clientsCount),
-            const SizedBox(height: 4),
-            row(
-              'Pending',
-              pendingCount,
-              valueColor: pendingCount > 0 ? colors.danger : colors.success,
-            ),
-          ],
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                flex: 5,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Collected Today',
+                      style: AppTypography.labelSmall.copyWith(
+                        color: colors.mutedFg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      rupees(collectedToday),
+                      style: AppTypography.currencyMedium.copyWith(
+                        color: colors.success,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text.rich(
+                      TextSpan(
+                        text: 'Total Due: ',
+                        style: AppTypography.labelSmall.copyWith(
+                          color: colors.mutedFg,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: rupees(totalDue),
+                            style: AppTypography.labelSmall.copyWith(
+                              color: totalDue > 0
+                                  ? colors.danger
+                                  : colors.success,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              VerticalDivider(
+                width: AppSpacing.lg,
+                thickness: 1,
+                color: colors.border.withValues(alpha: 0.45),
+              ),
+              Expanded(
+                flex: 4,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    row('Places', placesCount),
+                    const SizedBox(height: 4),
+                    row('Areas', areasCount),
+                    const SizedBox(height: 4),
+                    row('Clients', clientsCount),
+                    const SizedBox(height: 4),
+                    row(
+                      'Pending',
+                      pendingCount,
+                      valueColor:
+                          pendingCount > 0 ? colors.danger : colors.success,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

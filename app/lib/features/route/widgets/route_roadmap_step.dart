@@ -209,13 +209,7 @@ class RouteStopCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        if (isNext) ...[
-                          const SizedBox(width: 8),
-                          _StopStatusPill(
-                            label: 'NEXT STOP',
-                            color: colors.primary,
-                          ),
-                        ] else if (isCompleted) ...[
+                        if (isCompleted) ...[
                           const SizedBox(width: 8),
                           _StopStatusPill(
                             label: 'DONE',
@@ -258,7 +252,7 @@ class RouteStopCard extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Collected: ${rupees(collectedAmount)} / ${rupees(expectedAmount)}',
+                    'Collected: ${rupees(collectedAmount)} · Due: ${rupees(expectedAmount)}',
                     style: AppTypography.labelSmall.copyWith(
                       color: colors.mutedFg,
                     ),

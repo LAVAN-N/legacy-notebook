@@ -10,6 +10,7 @@ enum TagType {
   partial,
   carryForward,
   noOutstanding,
+  sale,
 }
 
 class TagChip extends StatelessWidget {
@@ -18,11 +19,13 @@ class TagChip extends StatelessWidget {
     required this.type,
     this.customLabel,
     this.icon,
+    this.compact = false,
   });
 
   final TagType type;
   final String? customLabel;
   final Widget? icon;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +73,12 @@ class TagChip extends StatelessWidget {
         label = 'No Dues';
         typeIcon = Icon(Icons.done_all, size: 14, color: fg);
         break;
+      case TagType.sale:
+        bg = colors.primary.withValues(alpha: 0.12);
+        fg = colors.primary;
+        label = 'Sale';
+        typeIcon = Icon(Icons.shopping_bag_rounded, size: 14, color: fg);
+        break;
     }
 
     final finalLabel = customLabel ?? label;
@@ -85,17 +94,21 @@ class TagChip extends StatelessWidget {
               ? Border.all(color: fg)
               : null, // Let carryForward stand out via outline/borders
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 7 : 10,
+          vertical: compact ? 3 : 4,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             finalIcon,
-            const SizedBox(width: 4),
+            SizedBox(width: compact ? 3 : 4),
             Text(
               finalLabel,
               style: AppTypography.labelSmall.copyWith(
                 color: fg,
                 fontWeight: FontWeight.w600,
+                fontSize: compact ? 10.5 : null,
               ),
             ),
           ],
