@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_motion.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/custom_visual_loader.dart';
+import '../../core/widgets/directional_slide_switcher.dart';
 import '../../core/router/routes.dart';
 import '../../data/providers.dart';
 import '../../data/models/customer.dart';
@@ -478,7 +480,10 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(
                                     vertical: 4, horizontal: 2),
-                                child: Container(
+                                child: AnimatedContainer(
+                                  duration: AppMotion.resolve(
+                                      context, AppMotion.standard),
+                                  curve: AppMotion.enter,
                                   width: i == _currentStep ? 20 : 8,
                                   height: 6,
                                   decoration: BoxDecoration(
@@ -509,32 +514,42 @@ class _NewClientScreenState extends ConsumerState<NewClientScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (_currentStep == 0) ...[
-                        ClientRouteSection(
-                          state: formState,
-                          controller: controller,
-                          onAddPlace: _showAddPlaceSheet,
-                          onAddArea: _showAddAreaSheet,
-                          onEditPlace: _showEditPlaceDialog,
-                          onDeletePlace: _showDeletePlaceDialog,
-                          onEditArea: _showEditAreaDialog,
-                          onDeleteArea: _showDeleteAreaDialog,
-                          colors: colors,
+                      DirectionalSlideSwitcher(
+                        index: _currentStep,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_currentStep == 0) ...[
+                              ClientRouteSection(
+                                state: formState,
+                                controller: controller,
+                                onAddPlace: _showAddPlaceSheet,
+                                onAddArea: _showAddAreaSheet,
+                                onEditPlace: _showEditPlaceDialog,
+                                onDeletePlace: _showDeletePlaceDialog,
+                                onEditArea: _showEditAreaDialog,
+                                onDeleteArea: _showDeleteAreaDialog,
+                                colors: colors,
+                              ),
+                              const SizedBox(height: AppSpacing.lg),
+                            ],
+                            _CustomerDetailsSection(
+                              currentStep: _currentStep,
+                              state: formState,
+                              nameController: _nameController,
+                              phoneController: _phoneController,
+                              alternatePhoneController:
+                                  _alternatePhoneController,
+                              yearsAtAddressController:
+                                  _yearsAtAddressController,
+                              addressController: _addressController,
+                              landmarkController: _landmarkController,
+                              notesController: _notesController,
+                              controller: controller,
+                              colors: colors,
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: AppSpacing.lg),
-                      ],
-                      _CustomerDetailsSection(
-                        currentStep: _currentStep,
-                        state: formState,
-                        nameController: _nameController,
-                        phoneController: _phoneController,
-                        alternatePhoneController: _alternatePhoneController,
-                        yearsAtAddressController: _yearsAtAddressController,
-                        addressController: _addressController,
-                        landmarkController: _landmarkController,
-                        notesController: _notesController,
-                        controller: controller,
-                        colors: colors,
                       ),
                       const SizedBox(height: AppSpacing.xl),
                       if (_currentStep < 2)

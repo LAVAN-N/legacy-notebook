@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'app_page_transitions.dart';
 import 'routes.dart';
 import '../../data/models/customer.dart';
 
@@ -146,96 +147,132 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: Routes.dashboard,
-            builder: (context, state) => const DashboardScreen(),
+            pageBuilder: (context, state) => AppPageTransitions.tabFade(
+              state: state,
+              child: const DashboardScreen(),
+            ),
           ),
           GoRoute(
             path: Routes.inventory,
-            builder: (context, state) => const InventoryCategoriesScreen(),
+            pageBuilder: (context, state) => AppPageTransitions.tabFade(
+              state: state,
+              child: const InventoryCategoriesScreen(),
+            ),
           ),
           GoRoute(
             path: Routes.inventoryCategoryPattern,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final rawCatId = state.pathParameters['categoryId'] ?? '';
               final categoryId = Uri.decodeComponent(rawCatId);
               final productId = state.uri.queryParameters['productId'];
-              return InventoryProductsScreen(
-                categoryId: categoryId,
-                initialProductId: productId,
+              return AppPageTransitions.drillDown(
+                state: state,
+                child: InventoryProductsScreen(
+                  categoryId: categoryId,
+                  initialProductId: productId,
+                ),
               );
             },
           ),
           GoRoute(
             path: '/transactions',
-            builder: (context, state) => const TransactionsScreen(),
+            pageBuilder: (context, state) => AppPageTransitions.tabFade(
+              state: state,
+              child: const TransactionsScreen(),
+            ),
           ),
           GoRoute(
             path: '/profile',
-            builder: (context, state) => const ClientsScreen(),
+            pageBuilder: (context, state) => AppPageTransitions.tabFade(
+              state: state,
+              child: const ClientsScreen(),
+            ),
           ),
           GoRoute(
             path: Routes.weekdayPattern,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final day = state.pathParameters['day'] ?? 'Monday';
-              return WeekdayScreen(dayName: day);
+              return AppPageTransitions.drillDown(
+                state: state,
+                child: WeekdayScreen(dayName: day),
+              );
             },
           ),
           GoRoute(
             path: Routes.placePattern,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final day = state.pathParameters['day'] ?? 'Monday';
               final placeId = state.pathParameters['placeId'] ?? '';
-              return PlaceScreen(placeId: placeId, weekday: day);
+              return AppPageTransitions.drillDown(
+                state: state,
+                child: PlaceScreen(placeId: placeId, weekday: day),
+              );
             },
           ),
           GoRoute(
             path: Routes.areaPattern,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final day = state.pathParameters['day'] ?? 'Monday';
               final placeId = state.pathParameters['placeId'] ?? '';
               final areaId = state.pathParameters['areaId'] ?? '';
-              return AreaScreen(areaId: areaId, placeId: placeId, weekday: day);
+              return AppPageTransitions.drillDown(
+                state: state,
+                child: AreaScreen(areaId: areaId, placeId: placeId, weekday: day),
+              );
             },
           ),
           GoRoute(
             path: Routes.customerPattern,
-            builder: (context, state) {
+            pageBuilder: (context, state) {
               final day = state.pathParameters['day'] ?? 'Monday';
               final placeId = state.pathParameters['placeId'] ?? '';
               final areaId = state.pathParameters['areaId'] ?? '';
               final customerId = state.pathParameters['customerId'] ?? '';
-              return CustomerDetailScreen(
-                customerId: customerId,
-                weekday: day,
-                placeId: placeId,
-                areaId: areaId,
+              return AppPageTransitions.drillDown(
+                state: state,
+                child: CustomerDetailScreen(
+                  customerId: customerId,
+                  weekday: day,
+                  placeId: placeId,
+                  areaId: areaId,
+                ),
               );
             },
           ),
         ],
       ),
-      // Leaf actions pushed onto the root navigator (sliding over the bottom bar/shell)
+      // Leaf actions pushed onto the root navigator (rising over the bottom bar/shell)
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: Routes.newClient,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final customer = state.extra as Customer?;
-          return NewClientScreen(customer: customer);
+          return AppPageTransitions.modalRise(
+            state: state,
+            child: NewClientScreen(customer: customer),
+          );
         },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: Routes.collectPattern,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final customerId = state.pathParameters['customerId'] ?? '';
-          return CollectScreen(customerId: customerId);
+          return AppPageTransitions.modalRise(
+            state: state,
+            child: CollectScreen(customerId: customerId),
+          );
         },
       ),
       GoRoute(
         parentNavigatorKey: _rootNavigatorKey,
         path: Routes.salePattern,
-        builder: (context, state) {
+        pageBuilder: (context, state) {
           final customerId = state.pathParameters['customerId'] ?? '';
-          return SaleScreen(customerId: customerId);
+          return AppPageTransitions.modalRise(
+            state: state,
+            child: SaleScreen(customerId: customerId),
+          );
         },
       ),
     ],

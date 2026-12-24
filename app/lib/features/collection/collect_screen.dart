@@ -259,7 +259,6 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
                 ),
               ],
               selectedIndex: state.collectionTarget == 'LEND' ? 1 : 0,
-              onTapSelected: (_) => AppHaptics.selectionClick(),
               onChanged: (idx) => ref
                   .read(collectControllerProvider(widget.customerId).notifier)
                   .updateCollectionTarget(idx == 1 ? 'LEND' : 'SALE'),
@@ -286,7 +285,6 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
               selectedIndex: state.status == 'PARTIAL_PAYMENT'
                   ? 1
                   : (state.status == 'CARRY_FORWARD' ? 2 : 0),
-              onTapSelected: (_) => AppHaptics.selectionClick(),
               onChanged: (idx) {
                 const statuses = [
                   'PAYMENT',

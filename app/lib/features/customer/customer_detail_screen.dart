@@ -10,6 +10,7 @@ import '../../core/theme/app_typography.dart';
 import '../../core/utils/idempotency.dart';
 import '../../core/widgets/app_pull_to_refresh.dart';
 import '../../core/widgets/app_scaffold.dart';
+import '../../core/widgets/directional_slide_switcher.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/loading_skeleton.dart';
 import '../../core/widgets/section_header.dart';
@@ -249,62 +250,68 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (_isCalendarView)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: CustomCalendarView(
-                activitiesByDate: activitiesByDate,
-                onDateTapped: _showActivityDetailsPopUp,
-              ),
-            ),
-          )
-        else ...[
-          if (timeline.isEmpty)
-            Container(
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
-              padding: const EdgeInsets.all(AppSpacing.xxl),
-              alignment: Alignment.center,
-              child: Text(
-                'No activities recorded yet.',
-                style: AppTypography.bodyMedium.copyWith(color: colors.mutedFg),
-              ),
-            )
-          else
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8.0),
-                child: Column(
+        DirectionalSlideSwitcher(
+          index: _isCalendarView ? 1 : 0,
+          child: _isCalendarView
+              ? Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: CustomCalendarView(
+                      activitiesByDate: activitiesByDate,
+                      onDateTapped: _showActivityDetailsPopUp,
+                    ),
+                  ),
+                )
+              : Column(
                   children: [
-                    for (int i = 0; i < visibleTimeline.length; i++) ...[
-                      if (i > 0) const Divider(height: 1),
-                      TimelineEntryTile(activity: visibleTimeline[i]),
+                    if (timeline.isEmpty)
+                      Container(
+                        decoration: BoxDecoration(
+                          color: colors.surface,
+                          borderRadius: BorderRadius.circular(AppRadius.lg),
+                        ),
+                        padding: const EdgeInsets.all(AppSpacing.xxl),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'No activities recorded yet.',
+                          style: AppTypography.bodyMedium
+                              .copyWith(color: colors.mutedFg),
+                        ),
+                      )
+                    else
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8.0),
+                          child: Column(
+                            children: [
+                              for (int i = 0; i < visibleTimeline.length; i++) ...[
+                                if (i > 0) const Divider(height: 1),
+                                TimelineEntryTile(activity: visibleTimeline[i]),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    if (hasMore) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _activityLimit += 10;
+                            });
+                          },
+                          icon: const Icon(Icons.add),
+                          label: Text('LOAD MORE ($remainingCount left)'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.primary,
+                          ),
+                        ),
+                      ),
                     ],
                   ],
                 ),
-              ),
-            ),
-          if (hasMore) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Center(
-              child: TextButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _activityLimit += 10;
-                  });
-                },
-                icon: const Icon(Icons.add),
-                label: Text('LOAD MORE ($remainingCount left)'),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.primary,
-                ),
-              ),
-            ),
-          ],
-        ],
+        ),
       ],
     );
   }
@@ -481,15 +488,18 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                     _buildSegmentedTabs(context, data),
                     const SizedBox(height: AppSpacing.md),
 
-                    if (_selectedTab == 0)
-                      CustomerContextCard(
-                        customer: customer,
-                        createdDate: data.createdDate,
-                      )
-                    else if (_selectedTab == 1)
-                      _buildPurchasedProducts(context, data, outstanding)
-                    else
-                      _buildHistorySection(context, data),
+                    DirectionalSlideSwitcher(
+                      index: _selectedTab,
+                      child: _selectedTab == 0
+                          ? CustomerContextCard(
+                              customer: customer,
+                              createdDate: data.createdDate,
+                            )
+                          : (_selectedTab == 1
+                              ? _buildPurchasedProducts(
+                                  context, data, outstanding)
+                              : _buildHistorySection(context, data)),
+                    ),
 
                     SizedBox(height: 104 + rawSafeAreaBottom),
                   ],

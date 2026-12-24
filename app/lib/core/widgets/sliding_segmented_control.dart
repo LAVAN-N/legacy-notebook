@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_radius.dart';
 import '../theme/app_typography.dart';
+import '../utils/haptics.dart';
 
 /// Option displayed inside a [SlidingSegmentedControl].
 class SlidingSegmentOption {
@@ -36,10 +38,11 @@ class SlidingSegmentedControl extends StatelessWidget {
     this.showShadow = false,
     this.iconSize = 16,
     this.labelStyle,
-    this.duration = const Duration(milliseconds: 240),
-    this.curve = Curves.easeOutCubic,
+    this.duration = AppMotion.standard,
+    this.curve = AppMotion.enter,
     this.fixedWidth,
     this.onTapSelected,
+    this.enableHaptics = true,
   });
 
   final List<SlidingSegmentOption> options;
@@ -62,9 +65,11 @@ class SlidingSegmentedControl extends StatelessWidget {
   final Curve curve;
   final double? fixedWidth;
   final ValueChanged<int>? onTapSelected;
+  final bool enableHaptics;
 
   @override
   Widget build(BuildContext context) {
+    final effectiveDuration = AppMotion.resolve(context, duration);
     final baseStyle = labelStyle ?? AppTypography.labelMedium;
     final hasSelection = selectedIndex != null &&
         selectedIndex! >= 0 &&
@@ -90,14 +95,14 @@ class SlidingSegmentedControl extends StatelessWidget {
           return Stack(
             children: [
               AnimatedPositioned(
-                duration: duration,
+                duration: effectiveDuration,
                 curve: curve,
                 left: effectiveIndex * segmentWidth,
                 top: 0,
                 bottom: 0,
                 width: segmentWidth,
                 child: AnimatedOpacity(
-                  duration: const Duration(milliseconds: 160),
+                  duration: AppMotion.resolve(context, AppMotion.fast),
                   curve: curve,
                   opacity: hasSelection ? 1.0 : 0.0,
                   child: DecoratedBox(
@@ -128,6 +133,9 @@ class SlidingSegmentedControl extends StatelessWidget {
                         behavior: HitTestBehavior.opaque,
                         onTap: options[i].enabled
                             ? () {
+                                if (enableHaptics) {
+                                  AppHaptics.selectionClick();
+                                }
                                 onTapSelected?.call(i);
                                 onChanged(i);
                               }

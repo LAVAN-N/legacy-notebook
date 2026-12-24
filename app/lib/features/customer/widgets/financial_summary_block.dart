@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/directional_slide_switcher.dart';
 import '../../../core/widgets/sliding_segmented_control.dart';
 import '../../../data/models/activity.dart';
 import '../../../data/models/customer.dart';
@@ -503,14 +504,12 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
               ],
             ),
             const SizedBox(height: AppSpacing.md),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              child: KeyedSubtree(
-                key: ValueKey(_showPurchaseSummary),
-                child: _showPurchaseSummary
-                    ? _buildPurchaseSummaryView(colors)
-                    : _buildRunningBalanceView(colors),
-              ),
+            DirectionalSlideSwitcher(
+              index: _showPurchaseSummary ? 1 : 0,
+              backgroundColor: colors.surface,
+              child: _showPurchaseSummary
+                  ? _buildPurchaseSummaryView(colors)
+                  : _buildRunningBalanceView(colors),
             ),
           ],
         ),
