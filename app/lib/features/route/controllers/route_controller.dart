@@ -7,6 +7,17 @@ import '../../../data/models/sale.dart';
 import '../../../data/models/collection.dart';
 import '../../../data/providers.dart';
 
+/// Area with its ordered customers for unfolding route roadmap views.
+class AreaRoadmapGroup {
+  AreaRoadmapGroup({
+    required this.areaProgress,
+    required this.customers,
+  });
+
+  final AreaProgress areaProgress;
+  final List<CustomerProgress> customers;
+}
+
 // Place with computed route status
 class PlaceProgress {
   PlaceProgress({
@@ -14,12 +25,14 @@ class PlaceProgress {
     required this.customerCount,
     required this.expectedAmount,
     required this.collectedAmount,
+    this.areas = const [],
   });
 
   final Place place;
   final int customerCount;
   final int expectedAmount;
   final int collectedAmount;
+  final List<AreaRoadmapGroup> areas;
 }
 
 final weekdayPlacesProvider = AsyncNotifierProvider.autoDispose.family<WeekdayPlacesNotifier, List<PlaceProgress>, String>((arg) {
@@ -36,6 +49,7 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
     final customerRepo = ref.read(customerRepositoryProvider);
     final saleRepo = ref.read(saleRepositoryProvider);
     final collectionRepo = ref.read(collectionRepositoryProvider);
+    final configRepo = ref.read(configRepositoryProvider);
 
     final weekday = await _findWeekdayByName(arg);
     if (weekday == null) return [];
@@ -45,14 +59,22 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
       customerRepo.getAllCustomers(),
       saleRepo.getAllSales(),
       collectionRepo.getAllCollections(),
+      configRepo.getAreas(),
     ]);
 
     final places = results[0] as List<Place>;
     final allCustomers = results[1] as List<Customer>;
     final allSales = results[2] as List<Sale>;
     final allCollections = results[3] as List<Collection>;
+    final allAreas = results[4] as List<Area>;
 
     final today = DateTime.now();
+
+    // Map areas by place
+    final Map<String, List<Area>> areasByPlace = {};
+    for (final a in allAreas) {
+      areasByPlace.putIfAbsent(a.placeId, () => []).add(a);
+    }
 
     // Map customers by place
     final Map<String, List<Customer>> customersByPlace = {};
@@ -72,45 +94,135 @@ class WeekdayPlacesNotifier extends AsyncNotifier<List<PlaceProgress>> {
       collectionsByCustomer.putIfAbsent(col.customerId, () => []).add(col);
     }
 
+    CustomerProgress buildCustomerProgress(Customer c) {
+      final custSales = salesByCustomer[c.id] ?? [];
+      final custCollections = collectionsByCustomer[c.id] ?? [];
+
+      int totalFinanced = 0;
+      int totalLendFinanced = 0;
+      int totalSaleFinanced = 0;
+      for (final s in custSales) {
+        totalFinanced += s.financedAmount;
+        final isLend = s.saleType.toUpperCase() == 'LEND' ||
+            (s.remarks != null && s.remarks!.startsWith('LEND_DETAILS:'));
+        if (isLend) {
+          totalLendFinanced += s.financedAmount;
+        } else {
+          totalSaleFinanced += s.financedAmount;
+        }
+      }
+
+      int totalCollected = 0;
+      int totalLendCollected = 0;
+      int totalSaleCollected = 0;
+      bool visitedToday = false;
+      String? lastStatus;
+      DateTime? latestToday;
+
+      for (final col in custCollections) {
+        if (col.status == 'PAYMENT' || col.status == 'PARTIAL_PAYMENT') {
+          final amt = col.amount.round();
+          totalCollected += amt;
+          if (col.reason != null &&
+              col.reason!.startsWith('COLLECTION_TARGET:target=LEND')) {
+            totalLendCollected += amt;
+          } else {
+            totalSaleCollected += amt;
+          }
+        }
+        if (col.visitDatetime.year == today.year &&
+            col.visitDatetime.month == today.month &&
+            col.visitDatetime.day == today.day) {
+          visitedToday = true;
+          if (latestToday == null || col.visitDatetime.isAfter(latestToday)) {
+            latestToday = col.visitDatetime;
+            lastStatus = col.status;
+          }
+        }
+      }
+
+      return CustomerProgress(
+        customer: c,
+        outstanding: Outstanding(
+          customerId: c.id,
+          totalFinanced: totalFinanced,
+          totalCollected: totalCollected,
+          outstandingAmount: totalFinanced - totalCollected,
+          totalLendFinanced: totalLendFinanced,
+          totalLendCollected: totalLendCollected,
+          totalSaleFinanced: totalSaleFinanced,
+          totalSaleCollected: totalSaleCollected,
+        ),
+        isVisitedToday: visitedToday,
+        lastCollectionStatus: lastStatus,
+      );
+    }
+
+    int todayCollectedForCustomer(String customerId) {
+      int sum = 0;
+      for (final col in collectionsByCustomer[customerId] ?? const <Collection>[]) {
+        if (col.visitDatetime.year == today.year &&
+            col.visitDatetime.month == today.month &&
+            col.visitDatetime.day == today.day &&
+            (col.status == 'PAYMENT' || col.status == 'PARTIAL_PAYMENT')) {
+          sum += col.amount.round();
+        }
+      }
+      return sum;
+    }
+
     final List<PlaceProgress> list = [];
 
     for (final p in places) {
       final placeCusts = customersByPlace[p.id] ?? [];
-      int expected = 0;
-      int collected = 0;
+      final placeAreas = (areasByPlace[p.id] ?? []).toList()
+        ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
-      for (final c in placeCusts) {
-        final custSales = salesByCustomer[c.id] ?? [];
-        final custCollections = collectionsByCustomer[c.id] ?? [];
+      final List<AreaRoadmapGroup> areaGroups = [];
+      int placeExpected = 0;
+      int placeCollected = 0;
 
-        int financed = 0;
-        for (final s in custSales) {
-          financed += s.financedAmount;
-        }
+      for (final area in placeAreas) {
+        final areaCusts = placeCusts
+            .where((c) => c.areaId == area.id)
+            .toList()
+          ..sort((a, b) => a.customerCode.compareTo(b.customerCode));
 
-        int custTotalCollected = 0;
-        for (final col in custCollections) {
-          if (col.status == 'PAYMENT' || col.status == 'PARTIAL_PAYMENT') {
-            custTotalCollected += col.amount.round();
+        int areaExpected = 0;
+        int areaCollected = 0;
+        final List<CustomerProgress> cpList = [];
+
+        for (final c in areaCusts) {
+          final cp = buildCustomerProgress(c);
+          cpList.add(cp);
+          if (cp.outstanding.outstandingAmount > 0) {
+            areaExpected += cp.outstanding.outstandingAmount;
           }
-          if (col.visitDatetime.year == today.year &&
-              col.visitDatetime.month == today.month &&
-              col.visitDatetime.day == today.day &&
-              (col.status == 'PAYMENT' || col.status == 'PARTIAL_PAYMENT')) {
-            collected += col.amount.round();
-          }
+          areaCollected += todayCollectedForCustomer(c.id);
         }
-        final outstanding = financed - custTotalCollected;
-        if (outstanding > 0) {
-          expected += outstanding;
-        }
+
+        placeExpected += areaExpected;
+        placeCollected += areaCollected;
+
+        areaGroups.add(
+          AreaRoadmapGroup(
+            areaProgress: AreaProgress(
+              area: area,
+              customerCount: areaCusts.length,
+              expectedAmount: areaExpected,
+              collectedAmount: areaCollected,
+            ),
+            customers: cpList,
+          ),
+        );
       }
 
       list.add(PlaceProgress(
         place: p,
         customerCount: placeCusts.length,
-        expectedAmount: expected,
-        collectedAmount: collected,
+        expectedAmount: placeExpected,
+        collectedAmount: placeCollected,
+        areas: areaGroups,
       ));
     }
     return list;

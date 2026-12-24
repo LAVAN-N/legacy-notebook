@@ -238,11 +238,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         pendingVisits: data.pendingVisitsCount,
                         weekday: data.weekdayName,
                         onTapStart: () {
-                          if (data.todayPlaces.isNotEmpty) {
-                            context.go(Routes.place(data.weekdayName, data.todayPlaces.first.id));
-                          } else {
-                            context.go(Routes.weekday(data.weekdayName));
-                          }
+                          context.go(Routes.weekday(data.weekdayName));
                         },
                       ),
                       const SizedBox(height: AppSpacing.lg),

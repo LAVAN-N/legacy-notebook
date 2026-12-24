@@ -99,12 +99,10 @@ List<BreadcrumbItem> _buildBreadcrumbs(BuildContext context, GoRouterState state
         BreadcrumbItem(label: 'New Sale'),
       ];
     } else {
-      // Follows along its previous screen (client details: Dashboard -> Day -> Place -> Area -> Client -> New Sale)
+      // Route flow: Dashboard -> Day -> Client -> New Sale
       return [
         BreadcrumbItem(label: 'Dashboard', route: Routes.dashboard),
         BreadcrumbItem(label: day, route: Routes.weekday(day)),
-        BreadcrumbItem(label: _getPlaceName(context, placeId), route: Routes.place(day, placeId)),
-        BreadcrumbItem(label: _getAreaName(context, areaId), route: Routes.area(day, placeId, areaId)),
         BreadcrumbItem(label: _getCustomerName(context, customerId), route: Routes.customer(day, placeId, areaId, customerId)),
         BreadcrumbItem(label: 'New Sale'),
       ];
@@ -127,12 +125,14 @@ List<BreadcrumbItem> _buildBreadcrumbs(BuildContext context, GoRouterState state
   
   if (path.contains('/weekday/')) {
     breadcrumbs.add(BreadcrumbItem(
-      label: day, 
-      route: path.contains('/place/') ? Routes.weekday(day) : null
+      label: day,
+      route: (path.contains('/place/') || path.contains('/customer/'))
+          ? Routes.weekday(day)
+          : null,
     ));
   }
 
-  if (path.contains('/place/')) {
+  if (path.contains('/place/') && !path.contains('/customer/')) {
     final placeId = params['placeId'] ?? '';
     breadcrumbs.add(BreadcrumbItem(
       label: _getPlaceName(context, placeId),
@@ -140,7 +140,7 @@ List<BreadcrumbItem> _buildBreadcrumbs(BuildContext context, GoRouterState state
     ));
   }
 
-  if (path.contains('/area/')) {
+  if (path.contains('/area/') && !path.contains('/customer/')) {
     final areaId = params['areaId'] ?? '';
     final placeId = params['placeId'] ?? '';
     breadcrumbs.add(BreadcrumbItem(
@@ -211,11 +211,7 @@ String? _computeBackTarget(GoRouterState state) {
     } else if (source == 'clients') {
       return '/profile';
     }
-    return Routes.area(
-      params['day'] ?? 'Monday',
-      params['placeId'] ?? '',
-      params['areaId'] ?? '',
-    );
+    return Routes.weekday(params['day'] ?? 'Monday');
   }
   if (path.contains('/area/')) {
     return Routes.place(

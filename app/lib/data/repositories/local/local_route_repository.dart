@@ -60,6 +60,11 @@ class LocalSqliteRouteRepository implements RouteRepository {
     return Sqflite.firstIntValue(res) ?? 0;
   }
 
+  int _sumTotal(List<Map<String, Object?>> rows) {
+    if (rows.isEmpty) return 0;
+    return (rows.first['total'] as num?)?.toInt() ?? 0;
+  }
+
   @override
   Future<int> getExpectedCollectionForWeekday(String weekdayId) async {
     final db = await DatabaseHelper.instance.database;
@@ -69,7 +74,7 @@ class LocalSqliteRouteRepository implements RouteRepository {
       JOIN customers c ON c.id = v.customer_id
       WHERE c.weekday_id = ?
     ''', [weekdayId]);
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _sumTotal(res);
   }
 
   @override
@@ -81,7 +86,7 @@ class LocalSqliteRouteRepository implements RouteRepository {
       JOIN customers c ON c.id = v.customer_id
       WHERE c.place_id = ?
     ''', [placeId]);
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _sumTotal(res);
   }
 
   @override
@@ -93,7 +98,7 @@ class LocalSqliteRouteRepository implements RouteRepository {
       JOIN customers c ON c.id = v.customer_id
       WHERE c.area_id = ?
     ''', [areaId]);
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _sumTotal(res);
   }
 
   @override
@@ -105,7 +110,7 @@ class LocalSqliteRouteRepository implements RouteRepository {
       JOIN customers c ON c.id = col.customer_id
       WHERE c.weekday_id = ? AND col.status IN ('PAYMENT', 'PARTIAL_PAYMENT')
     ''', [weekdayId]);
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _sumTotal(res);
   }
 
   @override
@@ -117,7 +122,7 @@ class LocalSqliteRouteRepository implements RouteRepository {
       JOIN customers c ON c.id = col.customer_id
       WHERE c.place_id = ? AND col.status IN ('PAYMENT', 'PARTIAL_PAYMENT')
     ''', [placeId]);
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _sumTotal(res);
   }
 
   @override
@@ -129,7 +134,7 @@ class LocalSqliteRouteRepository implements RouteRepository {
       JOIN customers c ON c.id = col.customer_id
       WHERE c.area_id = ? AND col.status IN ('PAYMENT', 'PARTIAL_PAYMENT')
     ''', [areaId]);
-    return Sqflite.firstIntValue(res) ?? 0;
+    return _sumTotal(res);
   }
 
   @override

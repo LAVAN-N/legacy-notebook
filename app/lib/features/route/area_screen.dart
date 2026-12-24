@@ -14,6 +14,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/router/routes.dart';
 import '../../data/providers.dart';
 import 'controllers/route_controller.dart';
+import 'widgets/route_roadmap_step.dart';
 
 class AreaScreen extends ConsumerStatefulWidget {
   const AreaScreen({
@@ -139,6 +140,10 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
 
           final isFilteringActive =
               _searchQuery.isNotEmpty || _selectedStatus != 'All';
+
+          final nextVisitIdx = filtered.indexWhere(
+            (cp) => !cp.isVisitedToday && cp.outstanding.outstandingAmount > 0,
+          );
 
           return Column(
             children: [
@@ -408,30 +413,44 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
                                 return ReorderableDragStartListener(
                                   key: ValueKey('drag_${item.customer.id}'),
                                   index: index,
-                                  child: _buildClientCard(
-                                    context,
-                                    item,
-                                    getDisplayOutstanding(item),
-                                    colors,
+                                  child: RouteRoadmapStep(
+                                    stopNumber: index + 1,
+                                    isFirst: index == 0,
+                                    isLast: index == filtered.length - 1,
+                                    isCompleted: item.isVisitedToday,
+                                    isNext: index == nextVisitIdx,
+                                    child: _buildClientCard(
+                                      context,
+                                      item,
+                                      getDisplayOutstanding(item),
+                                      colors,
+                                      isNext: index == nextVisitIdx,
+                                    ),
                                   ),
                                 );
                               },
                             )
                           // Standard list view when search/filters are active
-                          : ListView.separated(
+                          : ListView.builder(
                               physics: const ClampingScrollPhysics(),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.md),
                               itemCount: filtered.length,
-                              separatorBuilder: (context, index) =>
-                                  const SizedBox(height: AppSpacing.sm),
                               itemBuilder: (context, index) {
                                 final item = filtered[index];
-                                return _buildClientCard(
-                                  context,
-                                  item,
-                                  getDisplayOutstanding(item),
-                                  colors,
+                                return RouteRoadmapStep(
+                                  stopNumber: index + 1,
+                                  isFirst: index == 0,
+                                  isLast: index == filtered.length - 1,
+                                  isCompleted: item.isVisitedToday,
+                                  isNext: index == nextVisitIdx,
+                                  child: _buildClientCard(
+                                    context,
+                                    item,
+                                    getDisplayOutstanding(item),
+                                    colors,
+                                    isNext: index == nextVisitIdx,
+                                  ),
                                 );
                               },
                             )),
@@ -449,8 +468,9 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
     BuildContext context,
     CustomerProgress item,
     int displayOutstanding,
-    AppColors colors,
-  ) {
+    AppColors colors, {
+    bool isNext = false,
+  }) {
     final c = item.customer;
     final totalOut = item.outstanding.outstandingAmount;
     final lendOut = item.outstanding.lendOutstanding;
@@ -496,11 +516,16 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
     return Card(
       key: ValueKey(c.id),
       elevation: 0,
-      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      margin: EdgeInsets.zero,
       color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: colors.border),
+        side: BorderSide(
+          color: isNext
+              ? colors.primary.withValues(alpha: 0.45)
+              : colors.border,
+          width: isNext ? 1.4 : 1.0,
+        ),
       ),
       child: InkWell(
         onTap: () {
