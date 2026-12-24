@@ -281,16 +281,29 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
         ? (o.totalCollected / o.totalFinanced).clamp(0.0, 1.0)
         : 1.0;
     final int paidPercent = (progress * 100).round();
-    final Color statusColor = hasDue ? colors.danger : colors.success;
-    final Color progressColor = hasDue ? colors.primary : colors.success;
+    final Color ringColor = hasDue ? colors.accent : colors.success;
+    final Color onHero = colors.primaryFg;
     final hasCredit = widget.customer.credit > 0;
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: colors.background,
+        gradient: LinearGradient(
+          colors: [
+            colors.primary,
+            colors.primary.withRed(30).withGreen(120),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: colors.border.withValues(alpha: 0.45)),
+        boxShadow: [
+          BoxShadow(
+            color: colors.primary.withValues(alpha: 0.24),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +319,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                     Text(
                       hasDue ? 'Amount Due' : 'Account Settled',
                       style: AppTypography.labelSmall.copyWith(
-                        color: colors.mutedFg,
+                        color: onHero.withValues(alpha: 0.78),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -317,7 +330,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         fontSize: 34,
                         height: 1.05,
                         letterSpacing: -0.8,
-                        color: statusColor,
+                        color: onHero,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -336,9 +349,8 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         value: progress,
                         strokeWidth: 6,
                         strokeCap: StrokeCap.round,
-                        backgroundColor: colors.muted.withValues(alpha: 0.45),
-                        valueColor:
-                            AlwaysStoppedAnimation<Color>(progressColor),
+                        backgroundColor: onHero.withValues(alpha: 0.16),
+                        valueColor: AlwaysStoppedAnimation<Color>(ringColor),
                       ),
                     ),
                     Column(
@@ -347,7 +359,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         Text(
                           '$paidPercent%',
                           style: AppTypography.labelLarge.copyWith(
-                            color: progressColor,
+                            color: onHero,
                             fontWeight: FontWeight.w800,
                             height: 1.0,
                           ),
@@ -356,7 +368,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         Text(
                           'PAID',
                           style: AppTypography.labelSmall.copyWith(
-                            color: colors.mutedFg,
+                            color: onHero.withValues(alpha: 0.75),
                             fontSize: 8.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.4,
@@ -375,7 +387,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
             child: Divider(
               height: 1,
               thickness: 1,
-              color: colors.border.withValues(alpha: 0.35),
+              color: onHero.withValues(alpha: 0.16),
             ),
           ),
           // Zone 2: Financed / Collected breakdown + optional Credit coupon
@@ -391,7 +403,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         Text(
                           'Financed',
                           style: AppTypography.labelSmall.copyWith(
-                            color: colors.mutedFg,
+                            color: onHero.withValues(alpha: 0.75),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -400,7 +412,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         AmountText(
                           amount: o.totalFinanced,
                           style: AppTypography.labelMedium.copyWith(
-                            color: colors.foreground,
+                            color: onHero,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -413,7 +425,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         Text(
                           'Collected',
                           style: AppTypography.labelSmall.copyWith(
-                            color: colors.mutedFg,
+                            color: onHero.withValues(alpha: 0.75),
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -422,7 +434,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                         AmountText(
                           amount: o.totalCollected,
                           style: AppTypography.labelMedium.copyWith(
-                            color: colors.success,
+                            color: colors.accent,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -435,7 +447,7 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
                 const SizedBox(width: AppSpacing.sm),
                 _CreditCouponBadge(
                   amount: widget.customer.credit,
-                  colors: colors,
+                  foregroundColor: onHero,
                 ),
               ],
             ],
@@ -547,18 +559,18 @@ class _StatBox extends StatelessWidget {
 class _CreditCouponBadge extends StatelessWidget {
   const _CreditCouponBadge({
     required this.amount,
-    required this.colors,
+    required this.foregroundColor,
   });
 
   final int amount;
-  final AppColors colors;
+  final Color foregroundColor;
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
       painter: _CouponPainter(
-        fillColor: colors.primary.withValues(alpha: 0.08),
-        borderColor: colors.primary.withValues(alpha: 0.4),
+        fillColor: foregroundColor.withValues(alpha: 0.14),
+        borderColor: foregroundColor.withValues(alpha: 0.42),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -569,13 +581,13 @@ class _CreditCouponBadge extends StatelessWidget {
             Icon(
               Icons.confirmation_number_outlined,
               size: 13,
-              color: colors.primary,
+              color: foregroundColor,
             ),
             const SizedBox(width: 5),
             Text(
               'Credit',
               style: AppTypography.labelSmall.copyWith(
-                color: colors.primary,
+                color: foregroundColor.withValues(alpha: 0.88),
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -583,7 +595,7 @@ class _CreditCouponBadge extends StatelessWidget {
             Text(
               rupees(amount),
               style: AppTypography.labelMedium.copyWith(
-                color: colors.primary,
+                color: foregroundColor,
                 fontWeight: FontWeight.w800,
               ),
             ),
