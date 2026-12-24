@@ -18,6 +18,8 @@ import '../../core/theme/app_typography.dart';
 import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/compact_dropdown_form_field.dart';
 import '../../core/widgets/custom_visual_loader.dart';
+import '../../core/widgets/status_badge.dart';
+import '../../core/utils/contact_actions.dart';
 import 'widgets/nominee_bottom_sheet.dart';
 import '../../core/router/routes.dart';
 import '../../data/providers.dart';
@@ -1595,21 +1597,13 @@ class _NomineesBlockState extends ConsumerState<_NomineesBlock> {
                           .copyWith(fontWeight: FontWeight.bold),
                     ),
                     if (linked != null)
-                      Container(
+                      StatusBadge(
+                        label: 'Client · ${linked.customerCode}',
+                        color: colors.primary,
+                        fontSize: 9,
+                        borderRadius: 4,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Client · ${linked.customerCode}',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.primary,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                       ),
                   ],
                 ),

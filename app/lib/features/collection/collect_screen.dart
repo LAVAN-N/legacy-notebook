@@ -10,6 +10,7 @@ import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/amount_text.dart';
 import '../../core/widgets/confirm_snackbar.dart';
 import '../../core/widgets/custom_visual_loader.dart';
+import '../../core/widgets/sliding_segmented_control.dart';
 import '../../core/router/navigation_shell.dart';
 import '../../core/router/routes.dart';
 import '../../core/utils/formatters.dart';
@@ -244,32 +245,29 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
               style: AppTypography.labelMedium.copyWith(color: colors.mutedFg),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Container(
-              decoration: BoxDecoration(
-                color: colors.border.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              padding: const EdgeInsets.all(4),
-              child: Row(
-                children: [
-                  _SegmentButton(
-                    label: 'Product Sale',
-                    isSelected: state.collectionTarget == 'SALE',
-                    enabled: state.outstanding.saleOutstanding > 0 || (state.outstanding.saleOutstanding <= 0 && state.outstanding.lendOutstanding <= 0),
-                    onTap: () => ref
-                        .read(collectControllerProvider(widget.customerId).notifier)
-                        .updateCollectionTarget('SALE'),
-                  ),
-                  _SegmentButton(
-                    label: 'Cash Loan / Lend',
-                    isSelected: state.collectionTarget == 'LEND',
-                    enabled: state.outstanding.lendOutstanding > 0,
-                    onTap: () => ref
-                        .read(collectControllerProvider(widget.customerId).notifier)
-                        .updateCollectionTarget('LEND'),
-                  ),
-                ],
-              ),
+            SlidingSegmentedControl(
+              options: [
+                SlidingSegmentOption(
+                  label: 'Product Sale',
+                  enabled: state.outstanding.saleOutstanding > 0 ||
+                      (state.outstanding.saleOutstanding <= 0 &&
+                          state.outstanding.lendOutstanding <= 0),
+                ),
+                SlidingSegmentOption(
+                  label: 'Cash Loan / Lend',
+                  enabled: state.outstanding.lendOutstanding > 0,
+                ),
+              ],
+              selectedIndex: state.collectionTarget == 'LEND' ? 1 : 0,
+              onTapSelected: (_) => AppHaptics.selectionClick(),
+              onChanged: (idx) => ref
+                  .read(collectControllerProvider(widget.customerId).notifier)
+                  .updateCollectionTarget(idx == 1 ? 'LEND' : 'SALE'),
+              trackColor: colors.border.withValues(alpha: 0.15),
+              pillColor: colors.primary,
+              activeFgColor: colors.primaryFg,
+              inactiveFgColor: colors.mutedFg,
+              height: 48,
             ),
             const SizedBox(height: AppSpacing.lg),
 
@@ -279,37 +277,31 @@ class _CollectScreenState extends ConsumerState<CollectScreen> {
               style: AppTypography.labelMedium.copyWith(color: colors.mutedFg),
             ),
             const SizedBox(height: AppSpacing.sm),
-            Container(
-              decoration: BoxDecoration(
-                color: colors.muted,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              padding: const EdgeInsets.all(4),
-              child: Row(
-                children: [
-                  _SegmentButton(
-                    label: 'Payment',
-                    isSelected: state.status == 'PAYMENT',
-                    onTap: () => ref
-                        .read(collectControllerProvider(widget.customerId).notifier)
-                        .updateStatus('PAYMENT'),
-                  ),
-                  _SegmentButton(
-                    label: 'Partial',
-                    isSelected: state.status == 'PARTIAL_PAYMENT',
-                    onTap: () => ref
-                        .read(collectControllerProvider(widget.customerId).notifier)
-                        .updateStatus('PARTIAL_PAYMENT'),
-                  ),
-                  _SegmentButton(
-                    label: 'Carry Fwd',
-                    isSelected: state.status == 'CARRY_FORWARD',
-                    onTap: () => ref
-                        .read(collectControllerProvider(widget.customerId).notifier)
-                        .updateStatus('CARRY_FORWARD'),
-                  ),
-                ],
-              ),
+            SlidingSegmentedControl(
+              options: const [
+                SlidingSegmentOption(label: 'Payment'),
+                SlidingSegmentOption(label: 'Partial'),
+                SlidingSegmentOption(label: 'Carry Fwd'),
+              ],
+              selectedIndex: state.status == 'PARTIAL_PAYMENT'
+                  ? 1
+                  : (state.status == 'CARRY_FORWARD' ? 2 : 0),
+              onTapSelected: (_) => AppHaptics.selectionClick(),
+              onChanged: (idx) {
+                const statuses = [
+                  'PAYMENT',
+                  'PARTIAL_PAYMENT',
+                  'CARRY_FORWARD',
+                ];
+                ref
+                    .read(collectControllerProvider(widget.customerId).notifier)
+                    .updateStatus(statuses[idx]);
+              },
+              trackColor: colors.muted,
+              pillColor: colors.primary,
+              activeFgColor: colors.primaryFg,
+              inactiveFgColor: colors.mutedFg,
+              height: 48,
             ),
             const SizedBox(height: AppSpacing.lg),
 
@@ -1038,55 +1030,6 @@ class _IndividualAllocationInputState extends State<IndividualAllocationInput> {
           }
           widget.onChanged(parsed);
         },
-      ),
-    );
-  }
-}
-
-class _SegmentButton extends StatelessWidget {
-  const _SegmentButton({
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-    this.enabled = true,
-  });
-
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-
-    return Expanded(
-      child: GestureDetector(
-        onTap: enabled
-            ? () {
-                AppHaptics.selectionClick();
-                onTap();
-              }
-            : null,
-        child: Container(
-          height: 40,
-          decoration: BoxDecoration(
-            color: isSelected 
-                ? (enabled ? colors.primary : colors.muted) 
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: AppTypography.labelMedium.copyWith(
-              color: isSelected 
-                  ? (enabled ? Colors.white : colors.mutedFg) 
-                  : (enabled ? colors.mutedFg : colors.mutedFg.withValues(alpha: 0.4)),
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-        ),
       ),
     );
   }

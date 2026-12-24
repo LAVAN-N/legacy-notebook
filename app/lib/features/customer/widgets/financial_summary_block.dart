@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/amount_text.dart';
+import '../../../core/widgets/sliding_segmented_control.dart';
 import '../../../data/models/activity.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/outstanding.dart';
@@ -251,29 +252,24 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
   }
 
   Widget _buildModeToggle(AppColors colors) {
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(
-        color: colors.muted.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _ToggleChip(
-            label: 'Balance',
-            selected: !_showPurchaseSummary,
-            onTap: () => setState(() => _showPurchaseSummary = false),
-            colors: colors,
-          ),
-          _ToggleChip(
-            label: 'Purchases',
-            selected: _showPurchaseSummary,
-            onTap: () => setState(() => _showPurchaseSummary = true),
-            colors: colors,
-          ),
-        ],
-      ),
+    return SlidingSegmentedControl(
+      fixedWidth: 148,
+      height: 32,
+      padding: 3,
+      options: const [
+        SlidingSegmentOption(label: 'Balance'),
+        SlidingSegmentOption(label: 'Purchases'),
+      ],
+      selectedIndex: _showPurchaseSummary ? 1 : 0,
+      onChanged: (idx) => setState(() => _showPurchaseSummary = idx == 1),
+      trackColor: colors.muted.withValues(alpha: 0.55),
+      pillColor: colors.surface,
+      activeFgColor: colors.primary,
+      inactiveFgColor: colors.mutedFg,
+      outerRadius: AppRadius.sm,
+      innerRadius: 6,
+      showShadow: true,
+      labelStyle: AppTypography.labelSmall,
     );
   }
 
@@ -517,42 +513,6 @@ class _FinancialSummaryBlockState extends State<FinancialSummaryBlock> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ToggleChip extends StatelessWidget {
-  const _ToggleChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    required this.colors,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: selected ? colors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          label,
-          style: AppTypography.labelSmall.copyWith(
-            color: selected ? colors.primary : colors.mutedFg,
-            fontWeight: selected ? FontWeight.bold : FontWeight.w500,
-          ),
         ),
       ),
     );

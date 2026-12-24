@@ -10,7 +10,7 @@ import '../../../core/config/category_icons.dart';
 import '../../../data/models/product.dart';
 import '../../../data/models/category.dart';
 import '../../../data/providers.dart';
-import 'add_product_sheet.dart';
+import 'product_form_sheet.dart';
 
 /// Opens the neat Product Details modal bottom sheet.
 void showProductDetailsSheet(BuildContext context, Product product) {

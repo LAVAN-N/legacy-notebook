@@ -3,6 +3,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/transaction_details.dart';
 import '../../../data/models/activity.dart';
 
 class TimelineEntryTile extends StatelessWidget {
@@ -28,7 +29,7 @@ class TimelineEntryTile extends StatelessWidget {
 
     activity.when(
       payment: (id, at, amount, note, collectorName) {
-        final col = _CollectionDetails.parse(note);
+        final col = CollectionDetails.parse(note);
         icon = Icons.check_circle_outline;
         iconColor = colors.success;
         iconBg = colors.success.withValues(alpha: 0.1);
@@ -43,7 +44,7 @@ class TimelineEntryTile extends StatelessWidget {
         );
       },
       partialPayment: (id, at, amount, note, collectorName) {
-        final col = _CollectionDetails.parse(note);
+        final col = CollectionDetails.parse(note);
         icon = Icons.pie_chart_outline;
         iconColor = col.target == 'LEND' ? colors.success : colors.primary;
         iconBg = iconColor.withValues(alpha: 0.1);
@@ -58,7 +59,7 @@ class TimelineEntryTile extends StatelessWidget {
         );
       },
       carryForward: (id, at, note, collectorName) {
-        final col = _CollectionDetails.parse(note);
+        final col = CollectionDetails.parse(note);
         icon = Icons.arrow_forward;
         iconColor = col.target == 'LEND' ? Colors.orange : colors.warning;
         iconBg = iconColor.withValues(alpha: 0.1);
@@ -74,7 +75,7 @@ class TimelineEntryTile extends StatelessWidget {
       },
       sale: (id, at, items, total, advance, creditAdded, saleType, collectorName, note) {
         if (saleType.toUpperCase() == 'LEND') {
-          final lend = _LendDetails.parse(note ?? '');
+          final lend = LendDetails.parse(note ?? '');
           icon = Icons.handshake_outlined;
           iconColor = Colors.orange;
           iconBg = Colors.orange.withValues(alpha: 0.1);
@@ -177,53 +178,5 @@ class TimelineEntryTile extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-class _LendDetails {
-  final int principal;
-  final int charge;
-  final String note;
-
-  _LendDetails({required this.principal, required this.charge, required this.note});
-
-  factory _LendDetails.parse(String remarks) {
-    if (!remarks.startsWith('LEND_DETAILS:')) {
-      return _LendDetails(principal: 0, charge: 0, note: remarks);
-    }
-    try {
-      final query = remarks.substring('LEND_DETAILS:'.length);
-      final params = Uri.splitQueryString(query);
-      return _LendDetails(
-        principal: int.parse(params['principal'] ?? '0'),
-        charge: int.parse(params['charge'] ?? '0'),
-        note: params['note'] ?? '',
-      );
-    } catch (_) {
-      return _LendDetails(principal: 0, charge: 0, note: remarks);
-    }
-  }
-}
-
-class _CollectionDetails {
-  final String target;
-  final String note;
-
-  _CollectionDetails({required this.target, required this.note});
-
-  factory _CollectionDetails.parse(String? reason) {
-    if (reason == null || !reason.startsWith('COLLECTION_TARGET:')) {
-      return _CollectionDetails(target: 'SALE', note: reason ?? '');
-    }
-    try {
-      final query = reason.substring('COLLECTION_TARGET:'.length);
-      final params = Uri.splitQueryString(query);
-      return _CollectionDetails(
-        target: params['target'] ?? 'SALE',
-        note: params['note'] ?? '',
-      );
-    } catch (_) {
-      return _CollectionDetails(target: 'SALE', note: reason);
-    }
   }
 }

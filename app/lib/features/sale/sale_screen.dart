@@ -10,6 +10,7 @@ import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/amount_text.dart';
 import '../../core/widgets/confirm_snackbar.dart';
 import '../../core/widgets/custom_visual_loader.dart';
+import '../../core/widgets/sliding_segmented_control.dart';
 import '../../core/router/navigation_shell.dart';
 import '../../core/router/routes.dart';
 import '../../core/utils/formatters.dart';
@@ -996,60 +997,25 @@ class _SaleScreenState extends ConsumerState<SaleScreen> {
 
   Widget _buildToggleBar(BuildContext context, WidgetRef ref, SaleScreenState state) {
     final colors = context.colors;
-    return Container(
+    return SlidingSegmentedControl(
+      options: const [
+        SlidingSegmentOption(label: 'Sale'),
+        SlidingSegmentOption(label: 'Lend'),
+      ],
+      selectedIndex: state.isLend ? 1 : 0,
+      onChanged: (idx) {
+        ref
+            .read(saleControllerProvider(widget.customerId).notifier)
+            .setLendMode(idx == 1);
+      },
+      trackColor: colors.muted.withValues(alpha: 0.1),
+      trackBorderColor: colors.border,
+      pillColor: colors.primary,
+      activeFgColor: colors.primaryFg,
+      inactiveFgColor: colors.mutedFg,
       height: 48,
-      decoration: BoxDecoration(
-        color: colors.muted.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: colors.border),
-      ),
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                ref.read(saleControllerProvider(widget.customerId).notifier).setLendMode(false);
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: !state.isLend ? colors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'Sale',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: !state.isLend ? colors.primaryFg : colors.mutedFg,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onTap: () {
-                ref.read(saleControllerProvider(widget.customerId).notifier).setLendMode(true);
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: state.isLend ? colors.primary : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  'Lend',
-                  style: AppTypography.labelMedium.copyWith(
-                    color: state.isLend ? colors.primaryFg : colors.mutedFg,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      outerRadius: 12,
+      innerRadius: 8,
     );
   }
 

@@ -36,7 +36,10 @@ class WeekdayScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(weekdayPlacesProvider(dayName).future),
         color: colors.primary,
         child: placesState.when(
-          loading: () => const _LoadingState(),
+          loading: () => const PageLoadingSkeleton(
+        showStatRow: true,
+        listItemCount: 4,
+      ),
           error: (err, stack) => ErrorState(
             message: err.toString(),
             onRetry: () => ref.refresh(weekdayPlacesProvider(dayName)),
@@ -198,31 +201,5 @@ class WeekdayScreen extends ConsumerWidget {
         },
       ),
     ));
-  }
-}
-
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                  child: LoadingSkeleton(width: double.infinity, height: 100)),
-              SizedBox(width: 16),
-              Expanded(
-                  child: LoadingSkeleton(width: double.infinity, height: 100)),
-            ],
-          ),
-          SizedBox(height: 24),
-          SkeletonList(itemCount: 4),
-        ],
-      ),
-    );
   }
 }

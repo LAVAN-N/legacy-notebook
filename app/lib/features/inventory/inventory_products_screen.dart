@@ -13,7 +13,7 @@ import '../../data/mock/mock_data.dart';
 import '../../data/models/product.dart';
 import '../../data/models/category.dart';
 import '../../data/providers.dart';
-import 'widgets/add_product_sheet.dart';
+import 'widgets/product_form_sheet.dart';
 import 'widgets/product_details_sheet.dart';
 
 class InventoryProductsScreen extends ConsumerStatefulWidget {

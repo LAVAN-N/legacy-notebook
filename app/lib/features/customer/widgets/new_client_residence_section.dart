@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/widgets/sliding_segmented_control.dart';
 import '../new_client_controller.dart';
 import 'place_photo_capture_screen.dart';
 import 'place_photo_preview_screen.dart';
@@ -80,10 +81,33 @@ class NewClientResidenceSection extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
-                  _ResidenceSegmentedControl(
-                    value: state.residenceType,
-                    onChanged: controller.setResidenceType,
-                    colors: colors,
+                  SlidingSegmentedControl(
+                    options: const [
+                      SlidingSegmentOption(
+                        label: 'Own',
+                        icon: Icons.home_rounded,
+                      ),
+                      SlidingSegmentOption(
+                        label: 'Rented',
+                        icon: Icons.apartment_rounded,
+                      ),
+                    ],
+                    selectedIndex: state.residenceType == 'OWN'
+                        ? 0
+                        : (state.residenceType == 'RENTED' ? 1 : null),
+                    onChanged: (idx) {
+                      final tapped = idx == 0 ? 'OWN' : 'RENTED';
+                      controller.setResidenceType(
+                        state.residenceType == tapped ? null : tapped,
+                      );
+                    },
+                    trackColor: colors.muted,
+                    pillColor: colors.surface,
+                    pillBorderColor: colors.primary.withValues(alpha: 0.35),
+                    activeFgColor: colors.primary,
+                    inactiveFgColor: colors.mutedFg,
+                    showShadow: true,
+                    height: 44,
                   ),
                 ],
               ),
@@ -244,123 +268,6 @@ class NewClientResidenceSection extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ResidenceSegmentedControl extends StatelessWidget {
-  const _ResidenceSegmentedControl({
-    required this.value,
-    required this.onChanged,
-    required this.colors,
-  });
-
-  final String? value;
-  final ValueChanged<String?> onChanged;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: colors.muted,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: _SegmentOption(
-              label: 'Own',
-              icon: Icons.home_rounded,
-              selected: value == 'OWN',
-              onTap: () => onChanged(value == 'OWN' ? null : 'OWN'),
-              colors: colors,
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: _SegmentOption(
-              label: 'Rented',
-              icon: Icons.apartment_rounded,
-              selected: value == 'RENTED',
-              onTap: () => onChanged(value == 'RENTED' ? null : 'RENTED'),
-              colors: colors,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SegmentOption extends StatelessWidget {
-  const _SegmentOption({
-    required this.label,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-    required this.colors,
-  });
-
-  final String label;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-  final AppColors colors;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? colors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          border: Border.all(
-            color: selected
-                ? colors.primary.withValues(alpha: 0.35)
-                : Colors.transparent,
-          ),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.06),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ]
-              : null,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? colors.primary : colors.mutedFg,
-            ),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.labelMedium.copyWith(
-                  color: selected ? colors.primary : colors.mutedFg,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

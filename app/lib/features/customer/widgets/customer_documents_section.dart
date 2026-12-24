@@ -4,17 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/contact_actions.dart';
 import '../../../core/utils/weekday_constants.dart';
+import '../../../core/widgets/icon_section_header.dart';
+import '../../../core/widgets/status_badge.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/id_proof.dart';
 import '../../../data/providers.dart';
-import 'nominee_bottom_sheet.dart';
 
 /// Nominees and ID proofs section extracted from [CustomerContextCard].
 class CustomerDocumentsSection extends ConsumerWidget {
@@ -24,29 +25,6 @@ class CustomerDocumentsSection extends ConsumerWidget {
   });
 
   final Customer customer;
-
-  Future<void> _callPhone(String phone) async {
-    try {
-      await launchUrl(Uri.parse('tel:$phone'));
-    } catch (_) {}
-  }
-
-  Widget _buildHeader(BuildContext context, String title, IconData icon) {
-    final colors = context.colors;
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: colors.primary),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: AppTypography.titleSmall.copyWith(
-            color: colors.foreground,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-      ],
-    );
-  }
 
   Widget _buildFilePlaceholder(AppColors colors, String type) {
     return Center(
@@ -226,7 +204,7 @@ class CustomerDocumentsSection extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           const Divider(),
           const SizedBox(height: AppSpacing.md),
-          _buildHeader(context, 'Nominees', Icons.people_outline),
+          const IconSectionHeader(title: 'Nominees', icon: Icons.people_outline),
           const SizedBox(height: AppSpacing.sm),
           ...customer.nominees.map((n) {
             final linked = findLinkedCustomerByPhone(
@@ -282,21 +260,13 @@ class CustomerDocumentsSection extends ConsumerWidget {
                           .copyWith(fontWeight: FontWeight.bold),
                     ),
                     if (linked != null)
-                      Container(
+                      StatusBadge(
+                        label: 'Client · ${linked.customerCode}',
+                        color: colors.primary,
+                        fontSize: 9,
+                        borderRadius: 4,
                         padding: const EdgeInsets.symmetric(
                             horizontal: 6, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          'Client · ${linked.customerCode}',
-                          style: AppTypography.labelSmall.copyWith(
-                            color: colors.primary,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
                       ),
                   ],
                 ),
@@ -310,7 +280,7 @@ class CustomerDocumentsSection extends ConsumerWidget {
                     if (n.phone.isNotEmpty)
                       IconButton(
                         icon: const Icon(Icons.phone_in_talk, size: 16),
-                        onPressed: () => _callPhone(n.phone),
+                        onPressed: () => callPhone(n.phone),
                         color: colors.primary,
                         constraints: const BoxConstraints(),
                         padding: const EdgeInsets.all(6),
@@ -331,7 +301,7 @@ class CustomerDocumentsSection extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           const Divider(),
           const SizedBox(height: AppSpacing.md),
-          _buildHeader(context, 'ID Proofs', Icons.badge_outlined),
+          const IconSectionHeader(title: 'ID Proofs', icon: Icons.badge_outlined),
           const SizedBox(height: AppSpacing.sm),
           ...customer.idProofs.map((p) {
             final hasDoc = p.document != null;

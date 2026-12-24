@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_radius.dart';
+import '../theme/app_spacing.dart';
 
 class LoadingSkeleton extends StatefulWidget {
   const LoadingSkeleton({
@@ -148,5 +149,65 @@ class _SkeletonListState extends State<SkeletonList>
         },
       ),
     );
+  }
+}
+
+/// Shared page-level skeleton layout replacing duplicate screen `_LoadingState`
+/// widgets across dashboard and route screens.
+class PageLoadingSkeleton extends StatelessWidget {
+  const PageLoadingSkeleton({
+    super.key,
+    this.showHeader = false,
+    this.showHero = false,
+    this.showStatRow = false,
+    this.listItemCount = 3,
+    this.scrollable = false,
+  });
+
+  final bool showHeader;
+  final bool showHero;
+  final bool showStatRow;
+  final int listItemCount;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Padding(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Column(
+        children: [
+          if (showHeader) ...[
+            const LoadingSkeleton(width: double.infinity, height: 48),
+            const SizedBox(height: 16),
+          ],
+          if (showHero) ...[
+            const LoadingSkeleton(
+              width: double.infinity,
+              height: 260,
+              borderRadius: 24,
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (showStatRow) ...[
+            const Row(
+              children: [
+                Expanded(
+                  child: LoadingSkeleton(width: double.infinity, height: 100),
+                ),
+                SizedBox(width: 16),
+                Expanded(
+                  child: LoadingSkeleton(width: double.infinity, height: 100),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
+          SkeletonList(itemCount: listItemCount),
+          if (scrollable) const SizedBox(height: AppSpacing.lg),
+        ],
+      ),
+    );
+
+    return scrollable ? SingleChildScrollView(child: content) : content;
   }
 }

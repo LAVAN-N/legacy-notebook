@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/router/routes.dart';
-import '../../inventory/widgets/add_product_sheet.dart';
+import '../../inventory/widgets/product_form_sheet.dart';
 
 import '../../../core/utils/formatters.dart';
 

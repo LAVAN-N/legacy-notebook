@@ -18,9 +18,23 @@ class ThemeToggleButton extends ConsumerWidget {
         width: 40,
         height: 40,
         child: IconButton(
-          icon: Icon(
-            themeMode == ThemeMode.light ? Icons.light_mode : Icons.dark_mode,
-            size: 20,
+          icon: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 240),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              return RotationTransition(
+                turns: Tween<double>(begin: 0.75, end: 1.0).animate(animation),
+                child: FadeTransition(opacity: animation, child: child),
+              );
+            },
+            child: Icon(
+              themeMode == ThemeMode.light
+                  ? Icons.light_mode
+                  : Icons.dark_mode,
+              key: ValueKey(themeMode),
+              size: 20,
+            ),
           ),
           color: colors.foreground,
           onPressed: () {

@@ -194,7 +194,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           child: dashboardState.when(
             loading: () {
               developer.log('showing loading state', name: 'DashboardScreen');
-              return const _LoadingState();
+              return const PageLoadingSkeleton(
+                showHeader: true,
+                showHero: true,
+                showStatRow: true,
+                listItemCount: 3,
+                scrollable: true,
+              );
             },
             error: (err, stack) {
               developer.log('showing error state: $err', name: 'DashboardScreen', error: err, stackTrace: stack);
@@ -332,37 +338,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               );
             },
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const SingleChildScrollView(
-      child: Padding(
-        padding: EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          children: [
-            LoadingSkeleton(width: double.infinity, height: 48),
-            SizedBox(height: 16),
-            LoadingSkeleton(width: double.infinity, height: 260, borderRadius: 24),
-            SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(child: LoadingSkeleton(width: double.infinity, height: 100)),
-                SizedBox(width: 16),
-                Expanded(child: LoadingSkeleton(width: double.infinity, height: 100)),
-              ],
-            ),
-            SizedBox(height: 24),
-            SkeletonList(itemCount: 3),
-            SizedBox(height: AppSpacing.lg),
-          ],
         ),
       ),
     );

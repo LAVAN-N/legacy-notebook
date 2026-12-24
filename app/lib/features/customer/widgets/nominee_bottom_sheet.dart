@@ -4,36 +4,13 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
+import '../../../core/utils/contact_actions.dart';
 import '../../../core/widgets/compact_dropdown_form_field.dart';
+import '../../../core/widgets/sliding_segmented_control.dart';
 import '../../../data/models/customer.dart';
 import '../../../data/models/nominee.dart';
 import '../../../data/providers.dart';
 import '../new_client_controller.dart';
-
-/// Finds an existing customer whose primary or alternate phone matches
-/// [rawPhone] (comparing the last 10 digits), excluding [excludeCustomerId].
-Customer? findLinkedCustomerByPhone(
-  List<Customer> customers,
-  String rawPhone, {
-  String? excludeCustomerId,
-}) {
-  final digits = rawPhone.replaceAll(RegExp(r'\D'), '');
-  if (digits.length < 10) return null;
-  final target = digits.substring(digits.length - 10);
-
-  String last10(String input) {
-    final d = input.replaceAll(RegExp(r'\D'), '');
-    return d.length >= 10 ? d.substring(d.length - 10) : d;
-  }
-
-  for (final c in customers) {
-    if (excludeCustomerId != null && c.id == excludeCustomerId) continue;
-    if (last10(c.phone) == target) return c;
-    final alt = c.alternatePhone;
-    if (alt != null && alt.isNotEmpty && last10(alt) == target) return c;
-  }
-  return null;
-}
 
 /// Opens the Add / Edit Nominee bottom sheet with a New vs Existing Customer
 /// toggle, live customer search, and automatic phone duplicate detection.
@@ -131,26 +108,6 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
     super.dispose();
   }
 
-  String _digitsOnly(String input) => input.replaceAll(RegExp(r'\D'), '');
-
-  String _last10(String input) {
-    final d = _digitsOnly(input);
-    return d.length >= 10 ? d.substring(d.length - 10) : d;
-  }
-
-  Customer? _findPhoneMatch(List<Customer> customers, String rawPhone) {
-    final normalized = _digitsOnly(rawPhone);
-    if (normalized.length < 10) return null;
-    final target = _last10(normalized);
-
-    for (final c in customers) {
-      if (_last10(c.phone) == target) return c;
-      final alt = c.alternatePhone;
-      if (alt != null && alt.isNotEmpty && _last10(alt) == target) return c;
-    }
-    return null;
-  }
-
   void _applyCustomer(Customer c) {
     setState(() {
       _selectedCustomer = c;
@@ -162,7 +119,7 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
 
   List<Customer> _filterCustomers(List<Customer> customers, String query) {
     final q = query.trim().toLowerCase();
-    final qDigits = _digitsOnly(query);
+    final qDigits = digitsOnly(query);
     if (q.isEmpty) return customers.take(8).toList();
 
     return customers
@@ -171,9 +128,9 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
           if (c.id.toLowerCase().contains(q)) return true;
           if (c.customerCode.toLowerCase().contains(q)) return true;
           if (qDigits.isNotEmpty) {
-            if (_digitsOnly(c.phone).contains(qDigits)) return true;
+            if (digitsOnly(c.phone).contains(qDigits)) return true;
             if (c.alternatePhone != null &&
-                _digitsOnly(c.alternatePhone!).contains(qDigits)) {
+                digitsOnly(c.alternatePhone!).contains(qDigits)) {
               return true;
             }
           }
@@ -184,9 +141,9 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
   }
 
   bool _isSelfPhone(String rawPhone, Set<String> ownPhonesLast10) {
-    final normalized = _digitsOnly(rawPhone);
+    final normalized = digitsOnly(rawPhone);
     if (normalized.length < 10) return false;
-    return ownPhonesLast10.contains(_last10(normalized));
+    return ownPhonesLast10.contains(last10Digits(normalized));
   }
 
   @override
@@ -201,7 +158,7 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
         formState.phone,
         formState.alternatePhone,
       ])
-        if (_digitsOnly(raw).length >= 10) _last10(raw),
+        if (digitsOnly(raw).length >= 10) last10Digits(raw),
     };
 
     final customersAsync = ref.watch(customersStreamProvider);
@@ -224,7 +181,7 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
     final phoneMatch = !isSelfNominee &&
             !_isExistingMode &&
             _selectedCustomer == null
-        ? _findPhoneMatch(allCustomers, _phoneCtrl.text)
+        ? findLinkedCustomerByPhone(allCustomers, _phoneCtrl.text)
         : null;
     final showPhoneMatchBanner =
         phoneMatch != null && phoneMatch.id != _dismissedMatchId;
@@ -268,10 +225,20 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
 
               // New vs Existing segmented toggle
               if (!_isEditing) ...[
-                _ModeToggle(
-                  isExisting: _isExistingMode,
-                  colors: colors,
-                  onChanged: (existing) {
+                SlidingSegmentedControl(
+                  options: const [
+                    SlidingSegmentOption(
+                      label: 'New',
+                      icon: Icons.person_add_outlined,
+                    ),
+                    SlidingSegmentOption(
+                      label: 'Existing',
+                      icon: Icons.person_search_rounded,
+                    ),
+                  ],
+                  selectedIndex: _isExistingMode ? 1 : 0,
+                  onChanged: (idx) {
+                    final existing = idx == 1;
                     setState(() {
                       _isExistingMode = existing;
                       if (!existing) {
@@ -279,6 +246,13 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
                       }
                     });
                   },
+                  trackColor: colors.muted,
+                  pillColor: colors.surface,
+                  pillBorderColor: colors.primary.withValues(alpha: 0.35),
+                  activeFgColor: colors.primary,
+                  inactiveFgColor: colors.mutedFg,
+                  showShadow: true,
+                  height: 44,
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
@@ -567,107 +541,6 @@ class _NomineeBottomSheetState extends ConsumerState<NomineeBottomSheet> {
           );
         },
         ),
-      ),
-    );
-  }
-}
-
-class _ModeToggle extends StatelessWidget {
-  const _ModeToggle({
-    required this.isExisting,
-    required this.colors,
-    required this.onChanged,
-  });
-
-  final bool isExisting;
-  final AppColors colors;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget buildOption({
-      required String label,
-      required IconData icon,
-      required bool selected,
-      required VoidCallback onTap,
-    }) {
-      return Expanded(
-        child: GestureDetector(
-          onTap: onTap,
-          behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: selected ? colors.surface : colors.surface.withValues(alpha: 0),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: Border.all(
-                color: selected
-                    ? colors.primary.withValues(alpha: 0.35)
-                    : colors.surface.withValues(alpha: 0),
-              ),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: colors.foreground.withValues(alpha: 0.06),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : null,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  icon,
-                  size: 16,
-                  color: selected ? colors.primary : colors.mutedFg,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTypography.labelMedium.copyWith(
-                      color: selected ? colors.primary : colors.mutedFg,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: colors.muted,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          buildOption(
-            label: 'New',
-            icon: Icons.person_add_outlined,
-            selected: !isExisting,
-            onTap: () => onChanged(false),
-          ),
-          const SizedBox(width: 4),
-          buildOption(
-            label: 'Existing',
-            icon: Icons.person_search_rounded,
-            selected: isExisting,
-            onTap: () => onChanged(true),
-          ),
-        ],
       ),
     );
   }

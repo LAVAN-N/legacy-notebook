@@ -13,6 +13,7 @@ import '../../core/widgets/app_scaffold.dart';
 import '../../core/widgets/error_state.dart';
 import '../../core/widgets/loading_skeleton.dart';
 import '../../core/widgets/section_header.dart';
+import '../../core/widgets/sliding_segmented_control.dart';
 import '../../data/models/activity.dart';
 import '../../data/models/outstanding.dart';
 import '../dashboard/controllers/dashboard_controller.dart';
@@ -227,56 +228,23 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const SectionHeader(title: 'Activity History'),
-            Container(
-              decoration: BoxDecoration(
-                color: colors.muted.withValues(alpha: 0.3),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    onTap: () => setState(() => _isCalendarView = false),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: !_isCalendarView
-                            ? colors.primary
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: Icon(
-                        Icons.list,
-                        size: 16,
-                        color: !_isCalendarView
-                            ? colors.primaryFg
-                            : colors.mutedFg,
-                      ),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: () => setState(() => _isCalendarView = true),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: _isCalendarView
-                            ? colors.primary
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(AppRadius.md),
-                      ),
-                      child: Icon(
-                        Icons.calendar_today,
-                        size: 16,
-                        color: _isCalendarView
-                            ? colors.primaryFg
-                            : colors.mutedFg,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            SlidingSegmentedControl(
+              fixedWidth: 80,
+              height: 32,
+              padding: 2,
+              options: const [
+                SlidingSegmentOption(icon: Icons.list),
+                SlidingSegmentOption(icon: Icons.calendar_today),
+              ],
+              selectedIndex: _isCalendarView ? 1 : 0,
+              onChanged: (idx) => setState(() => _isCalendarView = idx == 1),
+              trackColor: colors.muted.withValues(alpha: 0.3),
+              pillColor: colors.primary,
+              activeFgColor: colors.primaryFg,
+              inactiveFgColor: colors.mutedFg,
+              iconSize: 16,
+              outerRadius: AppRadius.md,
+              innerRadius: AppRadius.sm,
             ),
           ],
         ),
@@ -352,55 +320,21 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
       (label: 'History', count: data.timeline.length),
     ];
 
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: colors.muted.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Row(
-        children: [
-          for (int i = 0; i < tabs.length; i++)
-            Expanded(
-              child: GestureDetector(
-                onTap: () => setState(() => _selectedTab = i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: _selectedTab == i
-                        ? colors.surface
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    boxShadow: _selectedTab == i
-                        ? [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.05),
-                              blurRadius: 4,
-                              offset: const Offset(0, 1),
-                            ),
-                          ]
-                        : null,
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    tabs[i].count != null
-                        ? '${tabs[i].label} (${tabs[i].count})'
-                        : tabs[i].label,
-                    style: AppTypography.labelMedium.copyWith(
-                      color: _selectedTab == i
-                          ? colors.primary
-                          : colors.mutedFg,
-                      fontWeight: _selectedTab == i
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+    return SlidingSegmentedControl(
+      options: [
+        for (final t in tabs)
+          SlidingSegmentOption(
+            label: t.count != null ? '${t.label} (${t.count})' : t.label,
+          ),
+      ],
+      selectedIndex: _selectedTab,
+      onChanged: (idx) => setState(() => _selectedTab = idx),
+      trackColor: colors.muted.withValues(alpha: 0.5),
+      pillColor: colors.surface,
+      activeFgColor: colors.primary,
+      inactiveFgColor: colors.mutedFg,
+      height: 44,
+      showShadow: true,
     );
   }
 

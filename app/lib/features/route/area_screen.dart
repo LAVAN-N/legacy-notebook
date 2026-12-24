@@ -78,7 +78,10 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
         style: AppTypography.headlineMedium.copyWith(color: colors.foreground),
       ),
       body: customersState.when(
-        loading: () => const _LoadingState(),
+        loading: () => const PageLoadingSkeleton(
+        showHeader: true,
+        listItemCount: 5,
+      ),
         error: (err, stack) => ErrorState(
           message: err.toString(),
           onRetry: () => ref.refresh(areaCustomersProvider(widget.areaId)),
@@ -624,24 +627,6 @@ class _AreaScreenState extends ConsumerState<AreaScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _LoadingState extends StatelessWidget {
-  const _LoadingState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        children: [
-          LoadingSkeleton(width: double.infinity, height: 48),
-          SizedBox(height: 16),
-          SkeletonList(itemCount: 5),
-        ],
       ),
     );
   }

@@ -5,6 +5,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_radius.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/utils/transaction_details.dart';
 import '../../../data/models/activity.dart';
 
 class GroupedSales {
@@ -88,7 +89,7 @@ class PurchaseSummaryCard extends StatelessWidget {
                       final isCredit = sale.saleType.toUpperCase() == 'CREDIT';
                       final badgeColor = isLend ? Colors.orange : (isCredit ? colors.danger : colors.success);
                       
-                      final lend = isLend ? _LendDetails.parse(sale.note ?? '') : null;
+                      final lend = isLend ? LendDetails.parse(sale.note ?? '') : null;
                       final itemsTotal = isLend
                           ? lend!.principal
                           : sale.items.fold<int>(0, (sum, item) => sum + item.quantity * item.unitPrice);
@@ -507,30 +508,5 @@ class PurchaseSummaryCard extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-class _LendDetails {
-  final int principal;
-  final int charge;
-  final String note;
-
-  _LendDetails({required this.principal, required this.charge, required this.note});
-
-  factory _LendDetails.parse(String remarks) {
-    if (!remarks.startsWith('LEND_DETAILS:')) {
-      return _LendDetails(principal: 0, charge: 0, note: remarks);
-    }
-    try {
-      final query = remarks.substring('LEND_DETAILS:'.length);
-      final params = Uri.splitQueryString(query);
-      return _LendDetails(
-        principal: int.parse(params['principal'] ?? '0'),
-        charge: int.parse(params['charge'] ?? '0'),
-        note: params['note'] ?? '',
-      );
-    } catch (_) {
-      return _LendDetails(principal: 0, charge: 0, note: remarks);
-    }
   }
 }
