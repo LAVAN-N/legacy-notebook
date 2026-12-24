@@ -15,33 +15,36 @@ String rupees(int amount) {
 /// Format DateTime as short date.
 /// Example: dateShort(DateTime(2026, 7, 9)) → "09 Jul"
 String dateShort(DateTime date) {
-  return DateFormat('dd MMM').format(date);
+  return DateFormat('dd MMM').format(date.toLocal());
 }
 
 /// Format DateTime as full date with weekday.
 /// Example: dateFull(DateTime(2026, 7, 9)) → "Wednesday, 09 Jul"
 String dateFull(DateTime date) {
-  return DateFormat('EEEE, dd MMM').format(date);
+  return DateFormat('EEEE, dd MMM').format(date.toLocal());
 }
 
 /// Format DateTime as date with year.
 /// Example: dateWithYear(DateTime(2025, 12, 27)) → "Sat · 27 Dec 2025"
 String dateWithYear(DateTime date) {
-  return DateFormat('E · dd MMM yyyy').format(date);
+  return DateFormat('E · dd MMM yyyy').format(date.toLocal());
 }
 
 /// Format DateTime as time.
 /// Example: timeShort(DateTime(..., 9, 15)) → "09:15 AM"
 String timeShort(DateTime date) {
-  return DateFormat('hh:mm a').format(date);
+  return DateFormat('hh:mm a').format(date.toLocal());
 }
 
 /// Relative time from now.
 /// Example: relativeTime(now.subtract(Duration(hours: 2))) → "2 h ago"
 String relativeTime(DateTime date) {
   final now = DateTime.now();
-  final diff = now.difference(date);
+  final diff = now.difference(date.toLocal());
 
+  if (diff.isNegative) {
+    return diff.inSeconds > -60 ? 'Just now' : dateShort(date);
+  }
   if (diff.inSeconds < 60) return 'Just now';
   if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
   if (diff.inHours < 24) return '${diff.inHours} h ago';
@@ -66,27 +69,30 @@ String currentWeekdayName() {
 
 /// Check if a date is today.
 bool isToday(DateTime date) {
+  final local = date.toLocal();
   final now = DateTime.now();
-  return date.year == now.year &&
-      date.month == now.month &&
-      date.day == now.day;
+  return local.year == now.year &&
+      local.month == now.month &&
+      local.day == now.day;
 }
 
 /// Check if a date is yesterday.
 bool isYesterday(DateTime date) {
+  final local = date.toLocal();
   final yesterday = DateTime.now().subtract(const Duration(days: 1));
-  return date.year == yesterday.year &&
-      date.month == yesterday.month &&
-      date.day == yesterday.day;
+  return local.year == yesterday.year &&
+      local.month == yesterday.month &&
+      local.day == yesterday.day;
 }
 
 /// Get a friendly day label for timeline grouping.
 String dayLabel(DateTime date) {
-  if (isToday(date)) return 'Today · ${dateShort(date)}';
-  if (isYesterday(date)) return 'Yesterday · ${dateShort(date)}';
+  final local = date.toLocal();
+  if (isToday(local)) return 'Today · ${dateShort(local)}';
+  if (isYesterday(local)) return 'Yesterday · ${dateShort(local)}';
 
   final now = DateTime.now();
-  if (date.year != now.year) return dateWithYear(date);
+  if (local.year != now.year) return dateWithYear(local);
 
-  return '${DateFormat('E').format(date)} · ${dateShort(date)}';
+  return '${DateFormat('E').format(local)} · ${dateShort(local)}';
 }

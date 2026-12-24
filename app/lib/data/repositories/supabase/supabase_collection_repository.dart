@@ -118,7 +118,7 @@ class SupabaseCollectionRepository implements CollectionRepository {
           'p_payment_method': 'CASH',
           'p_payment_reference': null,
           'p_allocations': allocList,
-          'p_visit_datetime': date.toIso8601String(),
+          'p_visit_datetime': date.toUtc().toIso8601String(),
         });
       });
     });

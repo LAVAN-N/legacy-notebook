@@ -11,10 +11,12 @@ class TimelineEntryTile extends StatelessWidget {
     super.key,
     required this.activity,
     this.customTitle,
+    this.onTap,
   });
 
   final Activity activity;
   final String? customTitle;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -133,11 +135,14 @@ class TimelineEntryTile extends StatelessWidget {
       },
     );
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
           // Timeline indicator icon
           Container(
             width: 36,
@@ -177,6 +182,7 @@ class TimelineEntryTile extends StatelessWidget {
           if (trailing != null) trailing!,
         ],
       ),
+    ),
     );
   }
 }

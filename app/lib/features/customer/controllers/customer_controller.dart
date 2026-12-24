@@ -78,6 +78,11 @@ class CustomerDetailNotifier extends AsyncNotifier<CustomerDetailData> {
 
   @override
   Future<CustomerDetailData> build() async {
+    // Reactively rebuild whenever local/remote sales, collections, or customers change.
+    ref.watch(collectionsStreamProvider);
+    ref.watch(salesStreamProvider);
+    ref.watch(customerOutstandingProvider(arg));
+
     final customerRepo = ref.read(customerRepositoryProvider);
     final saleRepo = ref.read(saleRepositoryProvider);
     final productRepo = ref.read(productRepositoryProvider);

@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
+import '../../core/utils/formatters.dart';
 import '../../core/utils/idempotency.dart';
 import '../../core/widgets/app_pull_to_refresh.dart';
 import '../../core/widgets/app_scaffold.dart';
@@ -19,6 +20,8 @@ import '../../data/models/activity.dart';
 import '../../data/models/outstanding.dart';
 import '../dashboard/controllers/dashboard_controller.dart';
 import '../route/controllers/route_controller.dart';
+import '../transactions/models/transaction_item.dart';
+import '../transactions/widgets/transaction_summary_sheet.dart';
 import 'controllers/customer_controller.dart';
 import 'widgets/custom_calendar_view.dart';
 import 'widgets/customer_context_card.dart';
@@ -53,6 +56,98 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
   int _productLimit = 5;
   int _activityLimit = 5;
   double _maxSafeAreaBottom = 0.0;
+
+  void _openActivitySummary(
+    BuildContext context,
+    Activity activity, {
+    bool showBackButton = false,
+  }) {
+    final customer =
+        ref.read(customerDetailControllerProvider(widget.customerId)).asData?.value.customer;
+    if (customer == null) return;
+
+    late final TransactionItem item;
+    activity.when(
+      payment: (id, at, amount, note, collectorName) {
+        final col = CollectionDetails.parse(note);
+        final isLend = col.target == 'LEND';
+        item = TransactionItem(
+          id: id,
+          customerId: customer.id,
+          customerName: customer.name,
+          customer: customer,
+          date: at,
+          type: 'COLLECTION',
+          status: isLend ? 'LEND_COLLECTION' : 'PAYMENT',
+          amount: amount,
+          subtitle: isLend ? 'Loan Repayment' : 'Full Payment',
+          remarks: col.note,
+        );
+      },
+      partialPayment: (id, at, amount, note, collectorName) {
+        final col = CollectionDetails.parse(note);
+        final isLend = col.target == 'LEND';
+        item = TransactionItem(
+          id: id,
+          customerId: customer.id,
+          customerName: customer.name,
+          customer: customer,
+          date: at,
+          type: 'COLLECTION',
+          status: isLend ? 'LEND_COLLECTION' : 'PARTIAL_PAYMENT',
+          amount: amount,
+          subtitle: isLend ? 'Loan Partial Repayment' : 'Partial Payment',
+          remarks: col.note,
+        );
+      },
+      carryForward: (id, at, note, collectorName) {
+        final col = CollectionDetails.parse(note);
+        final isLend = col.target == 'LEND';
+        item = TransactionItem(
+          id: id,
+          customerId: customer.id,
+          customerName: customer.name,
+          customer: customer,
+          date: at,
+          type: 'COLLECTION',
+          status: isLend ? 'LEND_COLLECTION' : 'CARRY_FORWARD',
+          amount: 0,
+          subtitle: isLend ? 'Loan Carry Forward' : 'Carry Forward',
+          remarks: col.note,
+        );
+      },
+      sale: (id, at, items, total, advance, creditAdded, saleType, collectorName, note) {
+        final isLend = saleType == 'LEND' || (note?.startsWith('LEND_DETAILS:') ?? false);
+        final formattedRemarks = isLend
+            ? LendDetails.parse(note ?? '').toSimpleInfo()
+            : (note ?? '');
+        item = TransactionItem(
+          id: id,
+          customerId: customer.id,
+          customerName: customer.name,
+          customer: customer,
+          date: at,
+          type: 'SALE',
+          status: isLend ? 'LEND' : saleType,
+          amount: total,
+          subtitle: isLend
+              ? 'Cash Loan / Lend'
+              : (creditAdded > 0
+                  ? 'Credit Sale · Financed ${rupees(creditAdded)}'
+                  : 'Ready Sale'),
+          remarks: formattedRemarks,
+        );
+      },
+    );
+
+    showTransactionSummarySheet(
+      context,
+      item: item,
+      customer: customer,
+      source: 'client_profile',
+      showBackButton: showBackButton,
+    );
+  }
 
   void _showActivityDetailsPopUp(DateTime date, List<Activity> activities) {
     final colors = context.colors;
@@ -134,8 +229,14 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                             return Card(
                               elevation: 2,
                               margin: EdgeInsets.zero,
-                              child:
-                                  TimelineEntryTile(activity: activities[index]),
+                              child: TimelineEntryTile(
+                                activity: activities[index],
+                                onTap: () => _openActivitySummary(
+                                  context,
+                                  activities[index],
+                                  showBackButton: true,
+                                ),
+                              ),
                             );
                           },
                         ),
@@ -286,7 +387,13 @@ class _CustomerDetailScreenState extends ConsumerState<CustomerDetailScreen> {
                             children: [
                               for (int i = 0; i < visibleTimeline.length; i++) ...[
                                 if (i > 0) const Divider(height: 1),
-                                TimelineEntryTile(activity: visibleTimeline[i]),
+                                TimelineEntryTile(
+                                  activity: visibleTimeline[i],
+                                  onTap: () => _openActivitySummary(
+                                    context,
+                                    visibleTimeline[i],
+                                  ),
+                                ),
                               ],
                             ],
                           ),

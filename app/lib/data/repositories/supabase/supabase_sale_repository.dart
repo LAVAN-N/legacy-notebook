@@ -152,7 +152,7 @@ class SupabaseSaleRepository implements SaleRepository {
             ? '${remarks ?? ""}\n(Credit used: ₹$creditUsed)'.trim()
             : remarks,
         'p_items': rpcItems,
-        'p_sale_datetime': date.toIso8601String(),
+        'p_sale_datetime': date.toUtc().toIso8601String(),
       });
       });
     });

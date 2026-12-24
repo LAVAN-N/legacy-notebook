@@ -21,7 +21,7 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
     return maps.map((m) => Collection(
       id: m['id'] as String,
       customerId: m['customer_id'] as String,
-      visitDatetime: DateTime.parse(m['visit_datetime'] as String),
+      visitDatetime: DateTime.parse(m['visit_datetime'] as String).toLocal(),
       status: m['status'] as String,
       amount: (m['amount'] as num).toDouble(),
       reason: m['reason'] as String?,
@@ -50,7 +50,7 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
     return maps.map((m) => Collection(
       id: m['id'] as String,
       customerId: m['customer_id'] as String,
-      visitDatetime: DateTime.parse(m['visit_datetime'] as String),
+      visitDatetime: DateTime.parse(m['visit_datetime'] as String).toLocal(),
       status: m['status'] as String,
       amount: (m['amount'] as num).toDouble(),
       reason: m['reason'] as String?,
@@ -80,7 +80,7 @@ class LocalSqliteCollectionRepository implements CollectionRepository {
         finalReason += '&allocations=${jsonEncode(allocations)}';
       }
 
-      final visitDate = (customDate ?? DateTime.now()).toIso8601String();
+      final visitDate = (customDate ?? DateTime.now()).toUtc().toIso8601String();
       await db.transaction((txn) async {
         await txn.insert('collections', {
           'id': collectionId,

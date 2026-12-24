@@ -207,14 +207,19 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
       [customerId],
     );
 
-    final totalFinanced = Sqflite.firstIntValue(saleResult) ?? 0;
-    final totalCollected = Sqflite.firstIntValue(collectionResult) ?? 0;
+    int sumFrom(List<Map<String, Object?>> rows) {
+      if (rows.isEmpty) return 0;
+      return (rows.first['total'] as num?)?.toInt() ?? 0;
+    }
 
-    final totalLendFinanced = Sqflite.firstIntValue(lendSaleResult) ?? 0;
-    final totalSaleFinanced = Sqflite.firstIntValue(saleSaleResult) ?? 0;
+    final totalFinanced = sumFrom(saleResult);
+    final totalCollected = sumFrom(collectionResult);
 
-    final totalLendCollected = Sqflite.firstIntValue(lendCollectionResult) ?? 0;
-    final totalSaleCollected = Sqflite.firstIntValue(saleCollectionResult) ?? 0;
+    final totalLendFinanced = sumFrom(lendSaleResult);
+    final totalSaleFinanced = sumFrom(saleSaleResult);
+
+    final totalLendCollected = sumFrom(lendCollectionResult);
+    final totalSaleCollected = sumFrom(saleCollectionResult);
 
     return Outstanding(
       customerId: customerId,
@@ -250,7 +255,7 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
 
     for (final col in collectionMaps) {
       final id = col['id'] as String;
-      final at = DateTime.parse(col['visit_datetime'] as String);
+      final at = DateTime.parse(col['visit_datetime'] as String).toLocal();
       final status = col['status'] as String;
       final amount = (col['amount'] as num?)?.toInt() ?? 0;
       final reason = col['reason'] as String?;
@@ -291,7 +296,7 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
 
     for (final sale in saleMaps) {
       final id = sale['id'] as String;
-      final at = DateTime.parse(sale['sale_datetime'] as String);
+      final at = DateTime.parse(sale['sale_datetime'] as String).toLocal();
       final remarks = sale['remarks'] as String?;
       final dbSaleType = sale['sale_type'] as String;
       final isLend = remarks != null && remarks.startsWith('LEND_DETAILS:');

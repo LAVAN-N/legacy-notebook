@@ -31,7 +31,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
       return Sale(
         id: m['id'] as String,
         customerId: m['customer_id'] as String,
-        saleDatetime: DateTime.parse(m['sale_datetime'] as String),
+        saleDatetime: DateTime.parse(m['sale_datetime'] as String).toLocal(),
         saleType: isLend ? 'LEND' : dbSaleType,
         totalAmount: m['total_amount'] as int,
         advanceAmount: m['advance_amount'] as int,
@@ -52,7 +52,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
       return Sale(
         id: m['id'] as String,
         customerId: m['customer_id'] as String,
-        saleDatetime: DateTime.parse(m['sale_datetime'] as String),
+        saleDatetime: DateTime.parse(m['sale_datetime'] as String).toLocal(),
         saleType: isLend ? 'LEND' : dbSaleType,
         totalAmount: m['total_amount'] as int,
         advanceAmount: m['advance_amount'] as int,
@@ -122,7 +122,7 @@ class LocalSqliteSaleRepository implements SaleRepository {
         final finalFinancedAmount = totalAmount - finalAdvanceAmount < 0 ? 0 : totalAmount - finalAdvanceAmount;
         final finalSaleType = lendAmount != null ? 'LEND' : ((finalFinancedAmount == 0) ? 'READY' : 'CREDIT');
 
-        saleDate = (customDate ?? DateTime.now()).toIso8601String();
+        saleDate = (customDate ?? DateTime.now()).toUtc().toIso8601String();
         finalRemarks = creditUsed > 0
             ? '${remarks ?? ""}\n(Credit used: ₹$creditUsed)'.trim()
             : (remarks ?? '');
