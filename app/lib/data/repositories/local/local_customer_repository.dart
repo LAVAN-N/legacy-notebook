@@ -596,6 +596,7 @@ class LocalSqliteCustomerRepository implements CustomerRepository {
         'place_photos': customer.placePhotos,
         'notes': customer.notes,
         'credit': customer.credit,
+        'created_by': 'collector_local',
       },
       idempotencyKey: 'upsert_customer_${customer.id}_${DateTime.now().millisecondsSinceEpoch}',
     );

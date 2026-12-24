@@ -59,7 +59,7 @@ Future<String> _uploadFile(String bucket, String localPath, String remotePath) a
       fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
     );
     final publicUrl = client.storage.from(bucket).getPublicUrl(remotePath);
-    return publicUrl;
+    return '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
   } catch (e, stackTrace) {
     if (kDebugMode) {
       debugPrint('Error uploading file to Supabase storage: $e');

@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../data/local/database_helper.dart';
 import 'crash_logger.dart';
 import 'sync_outbox.dart';
 
@@ -39,15 +41,71 @@ class SyncWorker {
   final SyncOutboxService _outbox;
   final CrashLogger _crashLogger;
 
+  Future<String> _uploadLocalCustomerPhoto(
+    SupabaseClient client,
+    String localPath,
+    String remotePath,
+  ) async {
+    if (localPath.isEmpty ||
+        localPath.startsWith('http://') ||
+        localPath.startsWith('https://')) {
+      return localPath;
+    }
+    final cleanPath = localPath.startsWith('file://')
+        ? Uri.parse(localPath).toFilePath()
+        : localPath;
+    final file = File(cleanPath);
+    if (!await file.exists()) return localPath;
+
+    await client.storage.from('customer-photos').upload(
+          remotePath,
+          file,
+          fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
+        );
+    final publicUrl =
+        client.storage.from('customer-photos').getPublicUrl(remotePath);
+    return '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}';
+  }
+
   Future<void> _executeQueueItem(
     SyncQueueItem item,
     SupabaseClient client,
   ) async {
     switch (item.operation) {
       case 'upsert':
+        final payload = Map<String, dynamic>.from(item.payload);
+        if (item.entityType == 'customer') {
+          payload['created_by'] ??= 'collector_local';
+          final customerId = payload['id']?.toString() ?? item.entityId;
+          final profileUrl = payload['profile_url']?.toString();
+          if (profileUrl != null &&
+              profileUrl.isNotEmpty &&
+              !profileUrl.startsWith('http')) {
+            final ext = profileUrl.split('.').last.split('?').first.toLowerCase();
+            final remotePath = '$customerId/profile.$ext'.toLowerCase();
+            payload['profile_url'] =
+                await _uploadLocalCustomerPhoto(client, profileUrl, remotePath);
+          }
+          final placePhotos = payload['place_photos'];
+          if (placePhotos is List) {
+            final uploaded = <String>[];
+            for (var i = 0; i < placePhotos.length; i++) {
+              final p = placePhotos[i]?.toString() ?? '';
+              if (p.isNotEmpty && !p.startsWith('http')) {
+                final ext = p.split('.').last.split('?').first.toLowerCase();
+                final remotePath = '$customerId/place_$i.$ext'.toLowerCase();
+                uploaded.add(
+                    await _uploadLocalCustomerPhoto(client, p, remotePath));
+              } else if (p.isNotEmpty) {
+                uploaded.add(p);
+              }
+            }
+            payload['place_photos'] = uploaded;
+          }
+        }
         await client
             .from(_tableForEntity(item.entityType))
-            .upsert(item.payload, onConflict: 'id');
+            .upsert(payload, onConflict: 'id');
         break;
       case 'delete':
         await client
@@ -93,6 +151,14 @@ class SyncWorker {
   }
 
   Future<({int synced, int failed, int remaining})> flushOutbox() async {
+    // Re-enable any customer upserts that previously failed due to missing created_by.
+    try {
+      final db = await DatabaseHelper.instance.database;
+      await db.rawUpdate(
+        "UPDATE sync_queue SET status = 'PENDING', retry_count = 0 WHERE entity_type = 'customer' AND operation = 'upsert' AND status = 'FAILED'",
+      );
+    } catch (_) {}
+
     final pending = await _outbox.getPendingCount();
     if (pending == 0) {
       return (synced: 0, failed: 0, remaining: 0);
